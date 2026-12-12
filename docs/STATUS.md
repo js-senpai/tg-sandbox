@@ -92,3 +92,8 @@ Shared owner switch propagates across linked memberships and late attachment; di
 
 ## M1 — local webhook delivery (CI pending)
 Authenticated exact per-bot allowlist at /sandbox/v1/webhook/allow, literal HTTP 127.0.0.1 with explicit port and restricted path only. setWebhook/getWebhookInfo/deleteWebhook, max_connections=1, secret header, sticky update filters and drop_pending_updates. Automatic serial delivery; no DNS/proxy/redirect, bounded HTTP timeout and exponential retry. 2xx acknowledges only after durable commit; acknowledgement storage failure pauses delivery and preserves queue. No lock held during HTTP; polling and in-flight reconfiguration conflicts return 409. Authorization, URL and secret are memory-only and reset on restart; queue persists. At-least-once semantics, duplicates possible. Close cancels and joins active workers. Tests first at e0d194254ab3f20525e64b8baebe4f9a78e135e3; CI pending. No external HTTPS/certificates or webhook response API execution. No UI/branding changes, independent QA unavailable.
+
+- Webhook runtime ebcd200efc474cf8e1df39e2b7fbda3aaf3eda9c: both complete CI cycles passed (runtime 48985851765/48985860207, framework, SDK, packaging, foundation). RED 48985685980: 39 tests passed, four expected failures.
+
+## Webhook SDK (CI pending)
+Five matched Node/Python helpers: explicit authorization, authorization inspection, set, info and delete; TypeScript declarations and child-bot tests. No auto-grant or mutation replay. Test-first 1095a7b39b02cb268a3e15271b53d8028ca84002. Framework receiver scenarios next. No design changes; independent QA unavailable.

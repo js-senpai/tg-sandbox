@@ -59,3 +59,6 @@ Shared identity activation, cross-bot revocation, attach inheritance and migrati
 
 ## Loopback webhook slice
 Local allowlisted delivery, configuration, secret token, retries, queue acknowledgement, polling conflict and restart safety implemented; CI pending. Next: SDK webhook helpers and real framework webhook integration, then files/media.
+
+## Webhook SDK
+Matching scoped helpers implemented; CI pending. Real framework HTTP receiver scenarios next, then media/files.

@@ -99,6 +99,11 @@ class Sandbox {
  async businessReads(id){return this.#business('reads?business_connection_id='+encodeURIComponent(connectionId(id)))}
  async businessClock(){return this.#business('clock')}
  async advanceBusinessClock(seconds){return this.#business('clock',{advance_seconds:positiveId(seconds)})}
+ async allowWebhook(url){this.#ensure();if(typeof url!=='string')throw Error('Invalid webhook URL');return request(this.apiRoot,this.#control('/webhook/allow'),{url},this.config.control_key)}
+ async webhookAuthorization(){this.#ensure();return request(this.apiRoot,this.#control('/webhook/allow'),undefined,this.config.control_key)}
+ async setWebhook(url,options={}){if(typeof url!=='string'||!url||!options||typeof options!=='object'||Array.isArray(options))throw Error('Invalid webhook configuration');return this.botApi('setWebhook',{...options,url})}
+ async webhookInfo(){return this.botApi('getWebhookInfo')}
+ async deleteWebhook(dropPendingUpdates=false){return this.botApi('deleteWebhook',{drop_pending_updates:enabledFlag(dropPendingUpdates)})}
  async listBots(){this.#ensure();return request(this.apiRoot,'/sandbox/v1/bots',undefined,this.config.control_key)}
  async createBot(profile){this.#ensure();const result=await request(this.apiRoot,'/sandbox/v1/bots',profile,this.config.control_key);return Sandbox.attach({...this.config,bot_token:result.bot_token})}
  async forBot(botId){this.#ensure();if(!Number.isSafeInteger(botId)||botId<123456||botId>123487)throw Error('Invalid bot ID');const result=await request(this.apiRoot,'/sandbox/v1/bots/'+botId,undefined,this.config.control_key);return Sandbox.attach({...this.config,bot_token:result.bot_token})}

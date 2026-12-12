@@ -25,6 +25,8 @@ export interface BusinessBotRights { can_reply?: boolean; can_read_messages?: bo
 export interface BusinessConnection { id: string; user: Message['from']; user_chat_id: number; date: number; rights: BusinessBotRights; is_enabled: boolean; }
 export interface BusinessChat { business_connection_id: string; chat_id: number; enabled: boolean; last_incoming?: number; }
 export interface BusinessMessage extends Message { business_connection_id: string; }
+export interface WebhookOptions { secret_token?: string; allowed_updates?: string[]; drop_pending_updates?: boolean; max_connections?: 1; }
+export interface WebhookInfo { url: string; has_custom_certificate: boolean; pending_update_count: number; max_connections?: number; ip_address?: string; allowed_updates?: string[]; last_error_date?: number; last_error_message?: string; }
 export class Sandbox {
  private constructor();
  static start(options?: {binary?: string; timeout?: number; databasePath?: string}): Promise<Sandbox>;
@@ -61,6 +63,11 @@ export class Sandbox {
  businessReads(id: string): Promise<number[]>;
  businessClock(): Promise<{unix_time: number}>;
  advanceBusinessClock(seconds: number): Promise<{unix_time: number}>;
+ allowWebhook(url: string): Promise<{url: string}>;
+ webhookAuthorization(): Promise<{url: string}>;
+ setWebhook(url: string, options?: WebhookOptions): Promise<boolean>;
+ webhookInfo(): Promise<WebhookInfo>;
+ deleteWebhook(dropPendingUpdates?: boolean): Promise<boolean>;
  listBots(): Promise<Message['from'][]>;
  createBot(profile: {first_name: string; username: string}): Promise<Sandbox>;
  forBot(botId: number): Promise<Sandbox>;

@@ -332,6 +332,25 @@ class Sandbox:
     def advance_business_clock(self, seconds):
         return self._business("clock", {"advance_seconds": _positive_id(seconds)})
 
+    def allow_webhook(self, url):
+        if not isinstance(url, str):
+            raise ValueError("Invalid webhook URL")
+        return self._request(self._control("/webhook/allow"), {"url": url}, self.config["control_key"])
+
+    def webhook_authorization(self):
+        return self._request(self._control("/webhook/allow"), key=self.config["control_key"])
+
+    def set_webhook(self, url, **options):
+        if not isinstance(url, str) or not url:
+            raise ValueError("Invalid webhook URL")
+        return self.bot_api("setWebhook", url=url, **options)
+
+    def webhook_info(self):
+        return self.bot_api("getWebhookInfo")
+
+    def delete_webhook(self, drop_pending_updates=False):
+        return self.bot_api("deleteWebhook", drop_pending_updates=_enabled_flag(drop_pending_updates))
+
     def list_bots(self):
         return self._request("/sandbox/v1/bots", key=self.config["control_key"])
 
