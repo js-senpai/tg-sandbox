@@ -29,4 +29,20 @@ jobs:
         run: python -m pip install -r compatibility/python/requirements.txt
       - run: node scripts/framework-smoke.mjs ${{ matrix.suite }}
         timeout-minutes: 3
-
+      - name: Native Node polling through SDK
+        if: matrix.suite == 'node'
+        env:
+          TG_SANDBOX_BINARY: ${{ github.workspace }}/sandbox
+        run: |
+          node compatibility/node/polling.mjs telegraf
+          node compatibility/node/polling.mjs grammy
+        timeout-minutes: 3
+      - name: Native Python polling through SDK
+        if: matrix.suite == 'python'
+        env:
+          TG_SANDBOX_BINARY: ${{ github.workspace }}/sandbox
+          PYTHONPATH: sdk/python
+        run: |
+          python compatibility/python/polling.py aiogram
+          python compatibility/python/polling.py ptb
+        timeout-minutes: 3
