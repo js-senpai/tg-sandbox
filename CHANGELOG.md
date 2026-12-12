@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — 2026-12-12
+- Added group role transition events, sticky subscriptions and deterministic privacy controls (CI pending).
 - Added per-bot group/supergroup fixtures, membership roles, text messaging and chat queries (CI pending).
 - Added native album SDK helpers and exact framework multipart/download compatibility corrections (CI pending).
 - Added named multipart attachment resolution and atomic photo/document media groups (CI pending).

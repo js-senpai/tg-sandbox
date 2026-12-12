@@ -67,6 +67,8 @@ func(s *server)webhookInfo()map[string]any{
  if !s.businessMessageUpdatesDisabled{kinds=append(kinds,"business_message")}
  if !s.editedBusinessUpdatesDisabled{kinds=append(kinds,"edited_business_message")}
  if !s.deletedBusinessUpdatesDisabled{kinds=append(kinds,"deleted_business_messages")}
+ if s.chatMemberUpdates{kinds=append(kinds,"chat_member")}
+ if !s.myChatMemberUpdatesDisabled{kinds=append(kinds,"my_chat_member")}
  info["allowed_updates"]=kinds
  return info
 }
@@ -93,14 +95,14 @@ func(s *server)setWebhook(w http.ResponseWriter,r *http.Request){
   secret,ok=v.(string);if !ok||!webhookSecretRE.MatchString(secret){fail(w,400,"Bad Request: invalid webhook secret");return}
  }
  allowed,hasAllowed:=p["allowed_updates"]
- m,c,b,bm,e,d:=true,true,true,true,true,true
- if hasAllowed{var valid bool;m,c,b,bm,e,d,valid=allowedKinds(allowed);if !valid{fail(w,400,"Bad Request: invalid allowed_updates");return}}
+ m,c,b,bm,e,d,cm,mm:=true,true,true,true,true,true,false,true
+ if hasAllowed{var valid bool;m,c,b,bm,e,d,cm,mm,valid=allowedKinds(allowed);if !valid{fail(w,400,"Bad Request: invalid allowed_updates");return}}
  s.mu.Lock();defer s.mu.Unlock()
  if s.webhookClosed{fail(w,503,"Sandbox is closing");return}
  if raw!=s.webhookAllowed{fail(w,403,"Forbidden: webhook destination is not authorized");return}
  if s.polling||s.webhook!=nil&&s.webhook.inFlight{fail(w,409,"Conflict: polling or webhook delivery active");return}
  before:=s.checkpoint()
- if hasAllowed{s.messageUpdates=m;s.callbackUpdates=c;s.businessUpdatesDisabled=!b;s.businessMessageUpdatesDisabled=!bm;s.editedBusinessUpdatesDisabled=!e;s.deletedBusinessUpdatesDisabled=!d}
+ if hasAllowed{s.messageUpdates=m;s.callbackUpdates=c;s.businessUpdatesDisabled=!b;s.businessMessageUpdatesDisabled=!bm;s.editedBusinessUpdatesDisabled=!e;s.deletedBusinessUpdatesDisabled=!d;s.chatMemberUpdates=cm;s.myChatMemberUpdatesDisabled=!mm}
  if drop{s.updates=[]Update{}}
  if !s.commitState(w,before){return}
  if s.webhook!=nil{s.webhook.cancel()}

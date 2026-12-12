@@ -45,7 +45,8 @@ func(s *server)getMe(w http.ResponseWriter){
  result:=struct{
   User
   CanConnectToBusiness bool `json:"can_connect_to_business"`
- }{s.effectiveBot(""),s.businessEligible}
+  CanReadAllGroupMessages bool `json:"can_read_all_group_messages"`
+ }{s.effectiveBot(""),s.businessEligible,!s.groupPrivacy}
  s.mu.Unlock()
  send(w,200,result,"")
 }

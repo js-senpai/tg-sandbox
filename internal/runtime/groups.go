@@ -6,6 +6,7 @@ import (
  "strconv"
  "strings"
  "unicode/utf8"
+ "time"
 )
 
 const maxGroups=100
@@ -61,6 +62,7 @@ func(s *server)validGroups()bool{
 func memberPresent(m GroupMembership)bool{return m.Status=="creator"||m.Status=="administrator"||m.Status=="member"}
 
 func(s *server)controlGroups(w http.ResponseWriter,r *http.Request){
+ if r.URL.Path=="/sandbox/v1/groups/privacy"{s.controlGroupPrivacy(w,r);return}
  if r.URL.Path=="/sandbox/v1/groups"{
   switch r.Method{
   case "GET":
@@ -111,9 +113,19 @@ func(s *server)setGroupMember(w http.ResponseWriter,r *http.Request,id int64){
  if !ok{fail(w,404,"Sandbox group not found");return}
  if p.UserID==g.OwnerID{fail(w,400,"Bad Request: group owner is immutable");return}
  if p.UserID!=s.bot.ID{if _,ok:=s.accounts[p.UserID];!ok{fail(w,400,"Bad Request: user not found");return}}
- before:=s.checkpoint()
  m:=GroupMembership{Status:p.Status,CanSendMessages:canSend}
+ previous:=g.Members[p.UserID]
+ oldStatus:=previous.Status;if oldStatus==""{oldStatus="left"}
+ statusChanged:=oldStatus!=m.Status
+ own:=p.UserID==s.bot.ID
+ deliver:=statusChanged&&(own&&!s.myChatMemberUpdatesDisabled||!own&&s.chatMemberUpdates&&g.Members[s.bot.ID].Status=="administrator")
+ if deliver&&len(s.updates)>=10000{fail(w,429,"Sandbox update capacity reached");return}
+ before:=s.checkpoint()
  g.Members[p.UserID]=m
+ if deliver{
+  event:=&ChatMemberUpdated{Chat:g.Chat,From:s.accounts[g.OwnerID].User,Date:time.Now().Unix(),OldChatMember:s.groupMemberWire(p.UserID,previous),NewChatMember:s.groupMemberWire(p.UserID,m)}
+  if own{s.enqueue(Update{MyChatMember:event})}else{s.enqueue(Update{ChatMember:event})}
+ }
  if !s.commitState(w,before){return}
  send(w,200,g,"")
 }
@@ -162,8 +174,8 @@ func(s *server)groupQuery(w http.ResponseWriter,r *http.Request,method string){
  }
 }
 func(s *server)injectGroupText(w http.ResponseWriter,r *http.Request,id int64){
- var p struct{UserID int64 `json:"user_id"`;Text string `json:"text"`}
- if !strictJSON(w,r,&p)||!validText(p.Text){fail(w,400,"Bad Request: invalid group message");return}
+ var p struct{UserID int64 `json:"user_id"`;Text string `json:"text"`;ReplyToMessageID int64 `json:"reply_to_message_id"`}
+ if !strictJSON(w,r,&p)||!validText(p.Text)||p.ReplyToMessageID<0{fail(w,400,"Bad Request: invalid group message");return}
  s.mu.Lock();defer s.mu.Unlock()
  g,ok:=s.groups[id];if !ok{fail(w,404,"Sandbox group not found");return}
  account,ok:=s.accounts[p.UserID]
@@ -172,10 +184,16 @@ func(s *server)injectGroupText(w http.ResponseWriter,r *http.Request,id int64){
  if !memberPresent(member)||!member.CanSendMessages{fail(w,403,"Forbidden: group member cannot send");return}
  // Fixture history remains available even when the bot has left. Only a
  // joined bot receives updates; no private chat state is changed.
- deliver:=s.messageUpdates&&memberPresent(g.Members[s.bot.ID])
+ var reply *Message
+ if p.ReplyToMessageID!=0{
+  index:=s.messageIndex(id,p.ReplyToMessageID)
+  if index<0{fail(w,400,"Bad Request: message to reply not found");return}
+  copy:=s.messages[index];copy.ReplyToMessage=nil;reply=&copy
+ }
+ deliver:=s.messageUpdates&&memberPresent(g.Members[s.bot.ID])&&s.groupTextVisible(g,p.Text,reply)
  if len(s.messages)>=10000||deliver&&len(s.updates)>=10000{fail(w,429,"Sandbox capacity reached");return}
  before:=s.checkpoint()
- m:=s.addMessage(account.User,g.Chat,p.Text)
+ m:=s.addMessage(account.User,g.Chat,p.Text);m.ReplyToMessage=reply;s.messages[len(s.messages)-1]=m
  if deliver{s.enqueue(Update{Message:&m})}
  if !s.commitState(w,before){return}
  send(w,200,m,"")

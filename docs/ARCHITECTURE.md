@@ -58,3 +58,6 @@ Shared bounded multipart collector resolves exact opaque attachment names before
 
 ## Group foundation
 Per-partition VirtualGroup map and monotonic sequence in snapshots; deterministic negative IDs separate basic groups and supergroups and bot partitions. Deep clone membership maps for atomic rollback. Local accounts provide user projections, group membership and send permission are independent of private Started/Blocked. Ordinary message history and queue reused; no cross-bot group sharing yet. Scope explicitly transitional before shared membership and moderation model.
+
+## Group events and privacy
+Member transition payloads capture immutable old/new wire role projections with fixture owner actor. Default my_chat_member subscription, opt-in admin-only chat_member, both persisted and applied to polling/webhooks. Group privacy is a persisted per-bot control switch, disabled by default for legacy fixture compatibility. Delivery filter runs before enqueue, not before history insertion; same-chat reply snapshots permit deterministic reply routing. Queue capacity is checked before role mutation; no cross-bot group semantics yet.
