@@ -177,11 +177,45 @@ async def ptb_webhook():
 
         await webhook_receiver(dispatch, lambda: count)
 
+async def media_fixture(kind):
+    import base64
+    data = b"framework media fixture"
+    png = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC")
+    if kind == "aiogram":
+        from aiogram import Bot
+        from aiogram.types import BufferedInputFile
+        from aiogram.client.session.aiohttp import AiohttpSession
+        from aiogram.client.telegram import TelegramAPIServer
+        async with Bot(token=TOKEN, session=AiohttpSession(api=TelegramAPIServer.from_base(ROOT))) as bot:
+            document = await bot.send_document(100001, BufferedInputFile(data, filename="fixture.txt"))
+            photo = await bot.send_photo(100001, BufferedInputFile(png, filename="fixture.png"))
+            for file_id, expected in ((document.document.file_id, data), (photo.photo[0].file_id, png)):
+                file = await bot.get_file(file_id)
+                actual = await bot.download_file(file.file_path)
+                assert actual.read() == expected
+            reused = await bot.send_document(100001, document.document.file_id, caption="reused")
+            assert reused.document.file_id == document.document.file_id
+    elif kind == "ptb":
+        from telegram import Bot, InputFile
+        async with Bot(TOKEN, base_url=ROOT + "/bot", base_file_url=ROOT + "/file/bot") as bot:
+            document = await bot.send_document(100001, InputFile(data, filename="fixture.txt"))
+            photo = await bot.send_photo(100001, InputFile(png, filename="fixture.png"))
+            for file_id, expected in ((document.document.file_id, data), (photo.photo[0].file_id, png)):
+                file = await bot.get_file(file_id)
+                assert bytes(await file.download_as_bytearray()) == expected
+            reused = await bot.send_document(100001, document.document.file_id, caption="reused")
+            assert reused.document.file_id == document.document.file_id
+    else:
+        raise ValueError("Unknown fixture")
+
 if __name__ == "__main__":
     kind = sys.argv[1]
     fixtures = {"aiogram": aiogram_business, "ptb": ptb_business} if BUSINESS_ID else {"aiogram": aiogram_fixture, "ptb": ptb_fixture}
     if os.environ.get("TG_TEST_WEBHOOK") == "1":
         fixtures = {"aiogram": aiogram_webhook, "ptb": ptb_webhook}
-    asyncio.run(fixtures[kind]())
+    if os.environ.get("TG_TEST_MEDIA") == "1":
+        asyncio.run(media_fixture(kind))
+    else:
+        asyncio.run(fixtures[kind]())
     print(kind + " command dispatch passed")
 

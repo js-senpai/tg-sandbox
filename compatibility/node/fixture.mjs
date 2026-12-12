@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import {once} from 'node:events';
 import {Telegraf} from 'telegraf';
-import {Bot} from 'grammy';
+import {Bot,InputFile} from 'grammy';
 
 const {TG_TEST_API_ROOT:root,TG_TEST_BOT_TOKEN:token}=process.env;
 assert.match(root,/^http:\/\/127\.0\.0\.1:\d+$/);
@@ -10,7 +10,32 @@ assert.match(token,/^123456:[a-f0-9]+$/);
 const kind=process.argv[2];
 const reply='reply from '+kind;
 const businessId=process.env.TG_TEST_BUSINESS_ID;
-if(process.env.TG_TEST_WEBHOOK==='1'){
+if(process.env.TG_TEST_MEDIA==='1'){
+ const data=Buffer.from('framework media fixture');
+ const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC','base64');
+ let document,photo,lookup,reuse;
+ if(kind==='telegraf'){
+  const bot=new Telegraf(token,{telegram:{apiRoot:root}});
+  document=await bot.telegram.sendDocument(100001,{source:data,filename:'fixture.txt'});
+  photo=await bot.telegram.sendPhoto(100001,{source:png,filename:'fixture.png'});
+  lookup=id=>bot.telegram.getFile(id);
+  reuse=id=>bot.telegram.sendDocument(100001,id,{caption:'reused'});
+ }else if(kind==='grammy'){
+  const bot=new Bot(token,{client:{apiRoot:root}});
+  document=await bot.api.sendDocument(100001,new InputFile(data,'fixture.txt'));
+  photo=await bot.api.sendPhoto(100001,new InputFile(png,'fixture.png'));
+  lookup=id=>bot.api.getFile(id);
+  reuse=id=>bot.api.sendDocument(100001,id,{caption:'reused'});
+ }else throw Error('Unknown fixture');
+ for(const [id,expected] of [[document.document.file_id,data],[photo.photo[0].file_id,png]]){
+  const file=await lookup(id);
+  assert.match(file.file_path,/^(documents|photos)\/sandbox-(doc|photo)-[a-f0-9]{64}$/);
+  const response=await fetch(root+'/file/bot'+token+'/'+file.file_path,{redirect:'error'});
+  assert.equal(response.status,200);
+  assert.deepEqual(Buffer.from(await response.arrayBuffer()),expected);
+ }
+ assert.equal((await reuse(document.document.file_id)).document.file_id,document.document.file_id);
+}else if(process.env.TG_TEST_WEBHOOK==='1'){
  let bot;
  let handled=0;
  if(kind==='telegraf'){

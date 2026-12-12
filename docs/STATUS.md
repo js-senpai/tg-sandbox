@@ -114,3 +114,5 @@ Added sendPhoto, incoming multipart /photos, single original PhotoSize, PNG/JPEG
 
 ## Native media SDK (CI pending)
 Six byte-only helpers per SDK: inject and bot-send document/photo, getFile and binary download. Existing direct loopback transport extended with bounded multipart/binary handling, no redirects, explicit synthetic path and exact byte-size validation; no local path reads or mutation retry. Node TS media types and optional text, deterministic valid PNG fixture, child isolation and negative tests. No framework media evidence yet, no independent QA or design changes.
+
+- Added pinned native framework media scenarios: document and photo multipart uploads, getFile, byte equality on download (native Python download, explicit local Node HTTP using returned path), and file_id reuse in all four frameworks. CI pending; no dependency upgrades or full parity claim.

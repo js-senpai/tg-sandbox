@@ -94,6 +94,18 @@ for(const kind of cases){
    clearTimeout(hookTimer);
    console.log(hookLog.replaceAll(token,'[synthetic-token]').replaceAll(key,'[control-key]'));
   }
+  fixture=spawn(cmd,args,{env:{...process.env,TG_TEST_API_ROOT:root,TG_TEST_BOT_TOKEN:token,TG_TEST_MEDIA:'1'},stdio:['ignore','pipe','pipe']});
+  let mediaLog='';fixture.stdout.on('data',s=>{mediaLog+=s});fixture.stderr.on('data',s=>{mediaLog+=s});
+  const mediaTimer=setTimeout(()=>fixture.kill('SIGKILL'),30000);
+  let mediaCode;try{[mediaCode]=await once(fixture,'exit')}finally{clearTimeout(mediaTimer)}
+  console.log(mediaLog.replaceAll(token,'[synthetic-token]').replaceAll(key,'[control-key]'));
+  assert.equal(mediaCode,0,kind+' media fixture failed');
+  const mediaHistory=(await api('/sandbox/v1/messages',null,true)).slice(-3);
+  assert.equal(mediaHistory[0].document.file_name,'fixture.txt');
+  assert.equal(mediaHistory[1].photo[0].width,1);
+  assert.equal(mediaHistory[2].document.file_id,mediaHistory[0].document.file_id);
+  assert.equal(mediaHistory[2].caption,'reused');
+  console.log(kind+': native media upload, file lookup, download bytes and reuse verified');
  }finally{
   if(fixture?.exitCode===null&&fixture?.signalCode===null)fixture.kill('SIGKILL');
   child.kill('SIGTERM');

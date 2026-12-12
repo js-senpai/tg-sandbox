@@ -220,3 +220,5 @@ Use multipart sendPhoto with chat_id, photo file part and optional caption, or r
 
 ## Native media SDK
 Node: `await sandbox.injectDocument(Buffer.from('fixture'), 'sample.txt', {caption:'Incoming'})`, `await sandbox.sendPhoto(chatId, pngBytes, 'sample.png')`, `await sandbox.downloadFile(message.document.file_id)`. Python: `sandbox.inject_document(b'fixture', 'sample.txt', caption='Incoming')`, `sandbox.send_photo(chat_id, png_bytes, 'sample.png')`, `sandbox.download_file(message['document']['file_id'])`. Equivalent injectPhoto/inject_photo, sendDocument/send_document and getFile/get_file helpers. Caller supplies bytes, not a filesystem path or URL. Download returns Buffer/bytes, validates synthetic path and size. Reuse file IDs through generic botApi/bot_api. Shared runtime quotas remain. TypeScript Message.text is optional on media.
+
+Framework media smoke covers native uploads and file lookup in Telegraf, grammY, aiogram and PTB, plus byte-equal download and file_id reuse. Node tests use a direct local HTTP download; Python tests use framework download helpers. CI verification pending.
