@@ -8,7 +8,7 @@ import queue
 from pathlib import Path
 from types import MappingProxyType
 from urllib.request import Request, build_opener, ProxyHandler, HTTPRedirectHandler
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 
 class _NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
@@ -155,8 +155,16 @@ class Sandbox:
                 if response.status != 200 or result.get("ok") is not True:
                     raise RuntimeError("Sandbox request failed")
                 return result["result"]
-        except (URLError, OSError, ValueError, KeyError, AttributeError):
-            raise RuntimeError("Local sandbox request failed") from None
+        except HTTPError as exc:
+            raise RuntimeError(f"Sandbox request failed (HTTP {exc.code})") from None
+        except (URLError, OSError) as exc:
+            reason = exc.reason if isinstance(exc, URLError) else exc
+            number = getattr(reason, "winerror", None) or getattr(reason, "errno", None)
+            error_code = number if isinstance(number, int) else "unknown"
+            exit_code = self._process.poll() if self._process is not None else None
+            raise RuntimeError(f"Local sandbox transport failed ({type(reason).__name__}; code={error_code}; child_exit={exit_code})") from None
+        except (ValueError, KeyError, AttributeError):
+            raise RuntimeError("Invalid sandbox response") from None
 
     def _verify(self):
         health = self._request("/health")

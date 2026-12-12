@@ -47,7 +47,8 @@ const {Sandbox}=require('tg-sandbox');
         run([python, "-c", """
 from tg_sandbox import Sandbox
 with Sandbox.start() as s:
-    assert s.bot_api("getMe")["is_bot"]
+    for _ in range(10):
+        assert s.bot_api("getMe")["is_bot"]
     s.send_message("/start")
     assert s.messages()[0]["text"] == "/start"
 """], work, env)
