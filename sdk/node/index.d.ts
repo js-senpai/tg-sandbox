@@ -22,6 +22,8 @@ export interface Message {
 }
 export interface Document { file_id: string; file_unique_id: string; file_name: string; mime_type: string; file_size: number; }
 export interface PhotoSize { file_id: string; file_unique_id: string; width: number; height: number; file_size: number; }
+export interface MediaUpload { type: 'photo' | 'document'; bytes: Uint8Array; filename: string; caption?: string; }
+export interface MediaReuse { type: 'photo' | 'document'; fileId: string; caption?: string; }
 export interface SandboxFile { file_id: string; file_unique_id: string; file_size: number; file_path: string; }
 export interface ReplyKeyboardState { keyboard: string[][]; one_time_keyboard: boolean; resize_keyboard: boolean; hidden: boolean; }
 export interface UserProfile { first_name: string; username?: string; language_code?: string; is_premium?: boolean; }
@@ -81,6 +83,8 @@ export class Sandbox {
  sendPhoto(chatId: number, bytes: Uint8Array, filename: string, options?: {caption?: string}): Promise<Message & {photo: PhotoSize[]}>;
  getFile(id: string): Promise<SandboxFile>;
  downloadFile(id: string): Promise<Uint8Array>;
+ injectMediaGroup(items: MediaUpload[], options?: {userId?: number}): Promise<Message[]>;
+ sendMediaGroup(chatId: number, items: (MediaUpload | MediaReuse)[]): Promise<Message[]>;
  listBots(): Promise<Message['from'][]>;
  createBot(profile: {first_name: string; username: string}): Promise<Sandbox>;
  forBot(botId: number): Promise<Sandbox>;

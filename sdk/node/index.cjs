@@ -48,17 +48,42 @@ function startup(child,timeout){
   child.stdout.setEncoding('utf8');child.stdout.on('data',onData);child.once('close',onClose);child.on('error',()=>finish(Error('Unable to start sandbox executable')));
  });
 }
-function multipart(kind,bytes,filename,fields){
- if(!(bytes instanceof Uint8Array)||bytes.length<1||bytes.length>1048576)throw Error('Invalid media bytes');
- if(typeof filename!=='string'||!filename||filename==='.'||filename==='..'||Buffer.byteLength(filename)>255||/[\x00-\x1f\x7f"\\/:]/.test(filename))throw Error('Invalid media filename');
+function multipartFiles(files,fields){
  const boundary='sandbox-'+randomBytes(24).toString('hex');
  const chunks=[];
  for(const [key,value] of Object.entries(fields)){
   if(value===undefined)continue;
   chunks.push(Buffer.from('--'+boundary+'\r\nContent-Disposition: form-data; name="'+key+'"\r\n\r\n'+String(value)+'\r\n'));
  }
- chunks.push(Buffer.from('--'+boundary+'\r\nContent-Disposition: form-data; name="'+kind+'"; filename="'+filename+'"\r\nContent-Type: application/octet-stream\r\n\r\n'),Buffer.from(bytes),Buffer.from('\r\n--'+boundary+'--\r\n'));
+ for(const {kind,bytes,filename} of files){
+  if(!(bytes instanceof Uint8Array)||bytes.length<1||bytes.length>1048576)throw Error('Invalid media bytes');
+  if(typeof filename!=='string'||!filename||filename==='.'||filename==='..'||Buffer.byteLength(filename)>255||/[\x00-\x1f\x7f"\\/:]/.test(filename))throw Error('Invalid media filename');
+  chunks.push(Buffer.from('--'+boundary+'\r\nContent-Disposition: form-data; name="'+kind+'"; filename="'+filename+'"\r\nContent-Type: application/octet-stream\r\n\r\n'),Buffer.from(bytes),Buffer.from('\r\n'));
+ }
+ chunks.push(Buffer.from('--'+boundary+'--\r\n'));
  return {data:Buffer.concat(chunks),contentType:'multipart/form-data; boundary='+boundary};
+}
+function multipart(kind,bytes,filename,fields){return multipartFiles([{kind,bytes,filename}],fields)}
+function albumParts(items,incoming){
+ if(!Array.isArray(items)||items.length<2||items.length>10)throw Error('Invalid media group size');
+ const files=[],media=[];
+ let groupKind;
+ for(const item of items){
+  if(!item||typeof item!=='object'||!['photo','document'].includes(item.type)||groupKind&&item.type!==groupKind)throw Error('Invalid media group type');
+  groupKind=item.type;
+  for(const key of Object.keys(item))if(!['type','bytes','filename','fileId','caption'].includes(key))throw Error('Invalid media group field');
+  let ref;
+  if(item.fileId!==undefined){
+   if(incoming||item.bytes!==undefined||item.filename!==undefined)throw Error('Invalid media group source');
+   ref=localFileId(item.fileId);
+  }else{
+   const kind='file'+files.length;
+   files.push({kind,bytes:item.bytes,filename:item.filename});
+   ref='attach://'+kind;
+  }
+  media.push({type:item.type,media:ref,caption:mediaCaption(item.caption)});
+ }
+ return {files,media};
 }
 function mediaCaption(caption){if(caption!==undefined&&(typeof caption!=='string'||Array.from(caption).length>1024))throw Error('Invalid media caption');return caption}
 function localFileId(id){if(typeof id!=='string'||!/^sandbox-(doc|photo)-[a-f0-9]{64}$/.test(id))throw Error('Invalid local file ID');return id}
@@ -127,6 +152,9 @@ class Sandbox {
  async sendPhoto(chatId,bytes,filename,{caption}={}){return this.#media('photo',bytes,filename,{chat_id:positiveId(chatId),caption:mediaCaption(caption)},false)}
  async getFile(id){return this.botApi('getFile',{file_id:localFileId(id)})}
  async downloadFile(id){this.#ensure();const info=await this.getFile(id);const path=filePath(info,id);const bytes=await request(this.apiRoot,'/file/bot'+this.token+'/'+path,undefined,undefined,{raw:true});if(bytes.length!==info.file_size)throw Error('Incomplete sandbox file');return bytes}
+ async #album(items,fields,incoming){this.#ensure();const {files,media}=albumParts(items,incoming);if(!files.length)return this.botApi('sendMediaGroup',{...fields,media});const {data,contentType}=multipartFiles(files,{...fields,media:JSON.stringify(media)});const path=incoming?this.#control('/media-groups'):'/bot'+this.token+'/sendMediaGroup';return request(this.apiRoot,path,data,incoming?this.config.control_key:undefined,{contentType})}
+ async injectMediaGroup(items,{userId}={}){return this.#album(items,{user_id:userId===undefined?undefined:positiveId(userId)},true)}
+ async sendMediaGroup(chatId,items){return this.#album(items,{chat_id:positiveId(chatId)},false)}
  async listBots(){this.#ensure();return request(this.apiRoot,'/sandbox/v1/bots',undefined,this.config.control_key)}
  async createBot(profile){this.#ensure();const result=await request(this.apiRoot,'/sandbox/v1/bots',profile,this.config.control_key);return Sandbox.attach({...this.config,bot_token:result.bot_token})}
  async forBot(botId){this.#ensure();if(!Number.isSafeInteger(botId)||botId<123456||botId>123487)throw Error('Invalid bot ID');const result=await request(this.apiRoot,'/sandbox/v1/bots/'+botId,undefined,this.config.control_key);return Sandbox.attach({...this.config,bot_token:result.bot_token})}

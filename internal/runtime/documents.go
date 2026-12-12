@@ -83,6 +83,8 @@ func(s *server)sendMedia(w http.ResponseWriter,r *http.Request,incoming bool,kin
  if errors.Is(err,errDocumentSize){fail(w,413,"Sandbox document exceeds size limit");return}
  if err!=nil{fail(w,400,"Bad Request: invalid document upload");return}
  p:=input.params
+ method:="sendDocument";if kind=="photo"{method="sendPhoto"}
+ if !validMultipartMethod(r,p,method,incoming){fail(w,400,"Bad Request: invalid multipart method");return}
  chatField:="chat_id";defaultID:=int64(0)
  if incoming{chatField="user_id";defaultID=defaultUserID}
  for k:=range p{if k!=chatField&&k!="caption"&&k!=kind{fail(w,400,"Bad Request: unsupported document parameter");return}}
@@ -136,7 +138,12 @@ func(s *server)getFile(w http.ResponseWriter,r *http.Request){
 }
 func(s *server)downloadDocument(w http.ResponseWriter,r *http.Request){
  parts:=strings.Split(strings.TrimPrefix(r.URL.Path,"/file/bot"),"/")
- if len(parts)!=3||(parts[1]!="documents"&&parts[1]!="photos")||r.URL.RawPath!=""||r.URL.RawQuery!=""{fail(w,404,"Not Found");return}
+ if len(parts)!=3||(parts[1]!="documents"&&parts[1]!="photos")||r.URL.RawQuery!=""{fail(w,404,"Not Found");return}
+ if r.URL.RawPath!=""{
+  prefix:="/file/bot"+strings.ReplaceAll(parts[0],":","%3A")+"/"+parts[1]+"/"+parts[2]
+  alternate:="/file/bot"+strings.ReplaceAll(parts[0],":","%3a")+"/"+parts[1]+"/"+parts[2]
+  if r.URL.RawPath!=prefix&&r.URL.RawPath!=alternate{fail(w,404,"Not Found");return}
+ }
  if !equal(parts[0],s.token){
   if s.registry!=nil{if b:=s.registry.byToken(parts[0]);b!=nil&&b!=s{b.downloadDocument(w,r);return}}
   fail(w,401,"Unauthorized");return

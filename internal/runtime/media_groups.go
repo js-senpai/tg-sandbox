@@ -55,6 +55,16 @@ func readMediaParts(w http.ResponseWriter,r *http.Request,maxFiles int)(map[stri
  }
 }
 
+// Some clients include the method in multipart even with a method-specific
+// URL. Accept only an exact match on bot requests, never on control routes.
+func validMultipartMethod(r *http.Request,p map[string]any,method string,incoming bool)bool{
+ v,exists:=p["method"]
+ if !exists{return true}
+ if incoming||!strings.HasPrefix(r.Header.Get("Content-Type"),"multipart/form-data")||v!=method{return false}
+ delete(p,"method")
+ return true
+}
+
 type groupItem struct{kind,ref,caption string;uploaded *StoredDocument}
 
 func(s *server)prepareMediaGroup(v any,files map[string]mediaAttachment,incoming bool)([]groupItem,error){
@@ -98,6 +108,7 @@ func(s *server)sendMediaGroup(w http.ResponseWriter,r *http.Request,incoming boo
  p,files,err:=readMediaParts(w,r,maxMediaGroup)
  if errors.Is(err,errDocumentSize){fail(w,413,"Sandbox media exceeds size limit");return}
  if err!=nil{fail(w,400,"Bad Request: invalid media group upload");return}
+ if !validMultipartMethod(r,p,"sendMediaGroup",incoming){fail(w,400,"Bad Request: invalid multipart method");return}
  chatField:="chat_id";defaultID:=int64(0)
  if incoming{chatField="user_id";defaultID=defaultUserID}
  for k:=range p{if k!=chatField&&k!="media"{fail(w,400,"Bad Request: unsupported media group parameter");return}}

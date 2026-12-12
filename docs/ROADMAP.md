@@ -74,3 +74,6 @@ Byte-only multipart upload/download helpers implemented; CI pending. Next real f
 
 ## Media groups
 Named attachment compatibility and atomic photo/document albums implemented; CI pending. Next: verify all framework media scenarios and add native group helpers/tests, then groups/channels.
+
+## Album SDK
+Native album helpers and precise framework multipart/download corrections implemented; CI pending. Next verify framework evidence, then groups/channels.

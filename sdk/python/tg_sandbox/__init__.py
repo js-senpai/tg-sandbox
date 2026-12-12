@@ -97,21 +97,52 @@ def _connection_id(value):
         raise ValueError("Invalid business connection ID")
     return value
 
-def _multipart(kind, data, filename, fields):
-    if not isinstance(data, (bytes, bytearray)) or not 1 <= len(data) <= 1048576:
-        raise ValueError("Invalid media bytes")
-    if (not isinstance(filename, str) or not filename or filename in (".", "..")
-        or len(filename.encode("utf-8")) > 255
-        or any(ord(c) < 32 or ord(c) == 127 or c in '"\\ /:'.replace(" ", "") for c in filename)):
-        raise ValueError("Invalid media filename")
+def _multipart_files(files, fields):
     boundary = "sandbox-" + secrets.token_hex(24)
     parts = []
     for key, value in fields.items():
         if value is not None:
             parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{key}"\r\n\r\n{value}\r\n'.encode())
-    parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{kind}"; filename="{filename}"\r\nContent-Type: application/octet-stream\r\n\r\n'.encode())
-    parts.extend((bytes(data), f"\r\n--{boundary}--\r\n".encode()))
+    for kind, data, filename in files:
+        if not isinstance(data, (bytes, bytearray)) or not 1 <= len(data) <= 1048576:
+            raise ValueError("Invalid media bytes")
+        if (not isinstance(filename, str) or not filename or filename in (".", "..")
+            or len(filename.encode("utf-8")) > 255
+            or any(ord(c) < 32 or ord(c) == 127 or c in '"\\ /:'.replace(" ", "") for c in filename)):
+            raise ValueError("Invalid media filename")
+        parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{kind}"; filename="{filename}"\r\nContent-Type: application/octet-stream\r\n\r\n'.encode())
+        parts.extend((bytes(data), b"\r\n"))
+    parts.append(f"--{boundary}--\r\n".encode())
     return b"".join(parts), "multipart/form-data; boundary=" + boundary
+
+def _multipart(kind, data, filename, fields):
+    return _multipart_files([(kind, data, filename)], fields)
+
+def _album_parts(items, incoming):
+    if not isinstance(items, (list, tuple)) or not 2 <= len(items) <= 10:
+        raise ValueError("Invalid media group size")
+    files, media = [], []
+    group_kind = None
+    for item in items:
+        if not isinstance(item, dict) or item.get("type") not in ("photo", "document") or group_kind and item["type"] != group_kind:
+            raise ValueError("Invalid media group type")
+        if set(item) - {"type", "data", "filename", "file_id", "caption"}:
+            raise ValueError("Invalid media group field")
+        group_kind = item["type"]
+        if "file_id" in item:
+            if incoming or "data" in item or "filename" in item:
+                raise ValueError("Invalid media group source")
+            ref = _local_file_id(item["file_id"])
+        else:
+            part = "file" + str(len(files))
+            files.append((part, item.get("data"), item.get("filename")))
+            ref = "attach://" + part
+        entry = {"type": group_kind, "media": ref}
+        caption = _media_caption(item.get("caption"))
+        if caption is not None:
+            entry["caption"] = caption
+        media.append(entry)
+    return files, media
 
 def _media_caption(caption):
     if caption is not None and (not isinstance(caption, str) or len(caption) > 1024):
@@ -413,6 +444,21 @@ class Sandbox:
         if len(data) != size:
             raise RuntimeError("Incomplete sandbox file")
         return data
+
+    def _album(self, items, fields, incoming):
+        self._ensure()
+        files, media = _album_parts(items, incoming)
+        if not files:
+            return self.bot_api("sendMediaGroup", **fields, media=media)
+        body, content_type = _multipart_files(files, {**fields, "media": json.dumps(media)})
+        path = self._control("/media-groups") if incoming else "/bot" + self.token + "/sendMediaGroup"
+        return self._request_once(path, body, self.config["control_key"] if incoming else None, content_type=content_type)
+
+    def inject_media_group(self, items, *, user_id=None):
+        return self._album(items, {"user_id": _positive_id(user_id) if user_id is not None else None}, True)
+
+    def send_media_group(self, chat_id, items):
+        return self._album(items, {"chat_id": _positive_id(chat_id)}, False)
 
     def list_bots(self):
         return self._request("/sandbox/v1/bots", key=self.config["control_key"])
