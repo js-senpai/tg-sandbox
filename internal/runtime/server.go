@@ -59,6 +59,7 @@ type server struct {
  bot User
  accounts map[int64]Account
  keyboards map[int64]ReplyKeyboardState
+ commandLists map[string][]BotCommand
  nextUser int64
  messages []Message
  updates []Update
@@ -81,7 +82,7 @@ func New(token, controlKey string) http.Handler {
 }
 func newPartition(token, controlKey string)*server {
  id,_:=strconv.ParseInt(strings.SplitN(token,":",2)[0],10,64)
- return &server{token:token,key:controlKey,bot:User{ID:id,IsBot:true,FirstName:"Sandbox Bot",Username:"sandbox_fixture_bot"},accounts:defaultAccounts(),keyboards:map[int64]ReplyKeyboardState{},nextUser:defaultUserID,messages:[]Message{},updates:[]Update{},notify:make(chan struct{}),messageUpdates:true,callbackUpdates:true,callbacks:[]CallbackState{}}
+ return &server{token:token,key:controlKey,bot:User{ID:id,IsBot:true,FirstName:"Sandbox Bot",Username:"sandbox_fixture_bot"},accounts:defaultAccounts(),keyboards:map[int64]ReplyKeyboardState{},commandLists:map[string][]BotCommand{},nextUser:defaultUserID,messages:[]Message{},updates:[]Update{},notify:make(chan struct{}),messageUpdates:true,callbackUpdates:true,callbacks:[]CallbackState{}}
 }
 func send(w http.ResponseWriter,code int,result any,description string) {
  w.Header().Set("Content-Type","application/json")
@@ -146,6 +147,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter,r *http.Request) {
  if r.Method!="POST"&&r.Method!="GET"{fail(w,405,"Method not allowed");return}
  switch parts[1] {
  case "getMe":send(w,200,s.bot,"")
+ case "setMyCommands","getMyCommands","deleteMyCommands":s.botCommandSettings(w,r,parts[1])
  case "getUpdates":
   s.getUpdates(w,r)
  case "getWebhookInfo":

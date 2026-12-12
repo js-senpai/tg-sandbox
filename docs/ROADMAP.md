@@ -29,3 +29,6 @@ For every milestone create an execution plan with exact signatures and red/green
 
 
 
+
+## Command settings slice
+Implemented scoped bot command settings ahead of the shared-identity migration because the settings are independent of user identity. CI verification pending. Shared identities, normalized storage, remaining bot profile settings, Business and webhook delivery remain planned. No final design changes.

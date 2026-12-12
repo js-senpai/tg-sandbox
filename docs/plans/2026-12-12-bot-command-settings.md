@@ -7,3 +7,5 @@ Scope: setMyCommands, getMyCommands, deleteMyCommands for default and all_privat
 Acceptance: empty array for unset list, valid replacement/deletion, per-language and scope isolation, strict validation, token isolation, restart and stale-write rollback. Source: https://core.telegram.org/bots/api#setmycommands.
 
 Order: add HTTP regression tests first, push red commit; implement handlers and storage; run go test -race -v ./..., go vet ./..., go build ./cmd/sandbox and existing CI regression. Update status with actual results only. Rollback by reverting the feature commits; old snapshots omit command settings. No independent agents available in this session.
+
+Progress: tests committed first at 62ce4ba6e7a2b3190ca479bf15087a66f77682b3. RED CI queued/in progress at observation; implementation added in following commit. GREEN, race/vet/build and independent QA not yet confirmed. No real Telegram calls, UI changes or external logos.

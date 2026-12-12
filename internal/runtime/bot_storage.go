@@ -19,6 +19,7 @@ func(s *server)loadBots()error{
   var state snapshot
   if json.Unmarshal(payload,&state)!=nil||state.BotID!=id||!validAccounts(state.Accounts,state.NextUser)||state.Messages==nil||state.Updates==nil||state.Callbacks==nil||state.NextMessage<0||state.NextUpdate<0||state.NextCallback<0||len(state.Messages)>10000||len(state.Updates)>10000||len(state.Callbacks)>10000{return errors.New("invalid stored bot state")}
   if state.Keyboards==nil{state.Keyboards=map[int64]ReplyKeyboardState{}}
+  if !validCommandLists(state.CommandLists){return errors.New("invalid stored bot command settings")}
   token,e:=freshBotToken(id);if e!=nil{return e}
   b:=newPartition(token,s.key);b.bot.FirstName=name;b.bot.Username=username;b.restore(state)
   b.store=&stateStore{db:db,revision:rev,botID:id};s.registry.bots[id]=b

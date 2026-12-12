@@ -18,6 +18,7 @@ type snapshot struct {
  BotID int64 `json:"bot_id"`
  Accounts map[int64]Account `json:"accounts,omitempty"`
  Keyboards map[int64]ReplyKeyboardState `json:"keyboards,omitempty"`
+ CommandLists map[string][]BotCommand `json:"command_lists,omitempty"`
  NextUser int64 `json:"next_user,omitempty"`
  Messages []Message `json:"messages"`
  Updates []Update `json:"updates"`
@@ -64,6 +65,7 @@ func Open(path,token,key string)(*server,error){
  if state.Accounts==nil{state.Accounts=defaultAccounts();state.NextUser=defaultUserID}
  if !validAccounts(state.Accounts,state.NextUser){return nil,errors.New("invalid sandbox accounts")}
  if state.Keyboards==nil{state.Keyboards=map[int64]ReplyKeyboardState{}}
+ if !validCommandLists(state.CommandLists){return nil,errors.New("invalid sandbox command settings")}
  s.restore(state)
  s.store=&stateStore{db:db,revision:revision}
  if err=s.loadBots();err!=nil{return nil,err}
@@ -80,10 +82,10 @@ func(s *server)Close()error{
 // All snapshot operations require the server mutex. Nested message payloads
 // are immutable in this slice; callback state values must be copied.
 func(s *server)capture()snapshot{
- return snapshot{BotID:s.bot.ID,Accounts:cloneAccounts(s.accounts),Keyboards:cloneKeyboards(s.keyboards),NextUser:s.nextUser,Messages:append([]Message{},s.messages...),Updates:append([]Update{},s.updates...),Callbacks:append([]CallbackState{},s.callbacks...),NextMessage:s.nextMessage,NextUpdate:s.nextUpdate,NextCallback:s.nextCallback,MessageUpdates:s.messageUpdates,CallbackUpdates:s.callbackUpdates}
+ return snapshot{BotID:s.bot.ID,Accounts:cloneAccounts(s.accounts),Keyboards:cloneKeyboards(s.keyboards),CommandLists:cloneCommandLists(s.commandLists),NextUser:s.nextUser,Messages:append([]Message{},s.messages...),Updates:append([]Update{},s.updates...),Callbacks:append([]CallbackState{},s.callbacks...),NextMessage:s.nextMessage,NextUpdate:s.nextUpdate,NextCallback:s.nextCallback,MessageUpdates:s.messageUpdates,CallbackUpdates:s.callbackUpdates}
 }
 func(s *server)restore(v snapshot){
- s.accounts=v.Accounts;s.nextUser=v.NextUser;s.keyboards=v.Keyboards
+ s.accounts=v.Accounts;s.nextUser=v.NextUser;s.keyboards=v.Keyboards;s.commandLists=cloneCommandLists(v.CommandLists)
  s.messages=v.Messages;s.updates=v.Updates;s.callbacks=v.Callbacks
  s.nextMessage=v.NextMessage;s.nextUpdate=v.NextUpdate;s.nextCallback=v.NextCallback
  s.messageUpdates=v.MessageUpdates;s.callbackUpdates=v.CallbackUpdates
