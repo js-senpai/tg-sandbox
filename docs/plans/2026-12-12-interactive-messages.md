@@ -1,0 +1,6 @@
+# M1 interactive message slice
+Baseline 29d1ac731f18b3dd6d375e4e24f70b6a899ed053; functionality first, no visual changes. Work independently from M0 lifecycle verification; if M0 fails, keep it open.
+- RED: tests for strict callback-only inline keyboards on sendMessage, authenticated click by message ID and row/column, real callback_query Update, answerCallbackQuery and observable answer state. Reject malformed/unsupported markup, unknown callbacks and invalid coordinates. Verify sticky filter for both supported update types.
+- GREEN: preserve existing message wire shape; callback-only Update must omit message. Bounded memory and unique callback IDs per process. Support JSON and form JSON markup; no URL/web app buttons, inline mode, reply keyboards, edits, expiry or full Telegram parity yet. Callback click is an explicit synthetic user action, not arbitrary data injection.
+- SDK methods clickButton/click_button and callbacks for automated tests. Test through compiled runtime in both SDK suites. No design changes or deployment.
+- Run go test -race, vet, build, process smoke, framework integration, SDK and artifact tests. Record exact CI outcomes, no full compatibility claim. Independent QA unavailable; draft PR only.
