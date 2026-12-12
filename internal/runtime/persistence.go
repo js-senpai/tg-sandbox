@@ -98,6 +98,7 @@ func Open(path,token,key string)(*server,error){
   if err=s.migrateAccounts();err!=nil{return nil,err}
  }else if err=s.loadRelationalAccounts();err!=nil{return nil,err}
  for _,b:=range s.registry.bots{if !b.validBusinessState()||!b.validBusinessMessages()||!b.validDocuments()||!b.validGroups(){return nil,errors.New("invalid business, media or group state")}}
+ if !s.registry.validSharedGroups(){return nil,errors.New("inconsistent shared groups")}
  if err=s.normalizeBusinessOwners();err!=nil{return nil,err}
  success=true
  return s,nil

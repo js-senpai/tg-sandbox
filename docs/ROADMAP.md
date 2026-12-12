@@ -83,3 +83,6 @@ Per-bot group/supergroup creation, member role/send permission, text injection, 
 
 ## Group events/privacy
 Role transition updates, sticky subscriptions and explicit privacy controls implemented; CI pending. Next moderation and shared group model, SDK and framework coverage; channels after group architecture.
+
+## Shared groups
+Explicit group attachment, shared membership/history and independent update delivery implemented; CI pending. Next moderation rights and methods, group SDK/framework scenarios and channels.
