@@ -20,7 +20,7 @@ func TestPollingBootstrap(t *testing.T) {
  if code,res:=call(t,h,"POST",botPath+"getWebhookInfo","{}","");code!=200 || res["result"].(map[string]any)["pending_update_count"]!=float64(1){t.Fatal(code,res)}
  if code,res:=call(t,h,"POST",botPath+"deleteWebhook",`{"drop_pending_updates":true}`,"");code!=200||res["result"]!=true{t.Fatal(code,res)}
  if code,res:=call(t,h,"POST",botPath+"getUpdates","{}","");code!=200||len(res["result"].([]any))!=0{t.Fatal(code,res)}
- if code,_:=call(t,h,"POST",botPath+"setWebhook",`{"url":"https://example.com"}`,"");code!=404{t.Fatal(code)}
+ if code,_:=call(t,h,"POST",botPath+"setWebhook",`{"url":"https://example.com"}`,"");code!=400{t.Fatal(code)}
 }
 func TestNegativeOffsetAndFilter(t *testing.T){
  h:=New("123456:local_test",controlKey)
