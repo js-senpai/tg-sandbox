@@ -85,3 +85,29 @@ func TestGlobalBusinessOwnerRollbackAndRestart(t *testing.T){
   if res["result"].([]any)[0].(map[string]any)["is_enabled"]!=false{t.Fatal(res)}
  }
 }
+
+func TestLegacyBusinessOwnerReconciliation(t *testing.T){
+ path:=filepath.Join(t.TempDir(),"legacy-business.sqlite")
+ h,err:=Open(path,"123456:local_test",controlKey);if err!=nil{t.Fatal(err)}
+ child,token:=addBot(t,h,"Support","legacy_global_bot")
+ owner:=createAccount(t,h,"Owner")
+ requireBusinessCode(t,h,fmt.Sprintf("%s/%d/attach",scopedUserPath(child),owner),`{"source_bot_id":123456}`,200)
+ requireBusinessCode(t,h,businessPath+"accounts",fmt.Sprintf(`{"user_id":%d,"enabled":true}`,owner),200)
+ requireBusinessCode(t,h,businessPath+"eligibility",`{"enabled":true}`,200)
+ requireBusinessCode(t,h,businessPath+"connections",fmt.Sprintf(`{"user_id":%d,"is_enabled":true}`,owner),200)
+ // Construct the divergent projection that older development builds stored.
+ b:=h.registry.byToken(token)
+ b.mu.Lock();delete(b.businessOwners,owner)
+ err=b.persistPartition(false);b.mu.Unlock()
+ if err!=nil{t.Fatal(err)}
+ previousRoot:=h.store.revision;previousChild:=b.store.revision
+ if err=h.Close();err!=nil{t.Fatal(err)}
+ h,err=Open(path,"123456:local_test",controlKey);if err!=nil{t.Fatal(err)}
+ b=h.registry.bots[child]
+ if !b.businessOwners[owner]||!h.businessConnections[owner].IsEnabled||len(b.businessConnections)!=0||len(b.updates)!=0{t.Fatal("legacy reconciliation changed connections or emitted events")}
+ if h.store.revision!=previousRoot+1||b.store.revision!=previousChild+1{t.Fatal("reconciliation did not advance revisions")}
+ revision:=h.store.revision
+ if err=h.Close();err!=nil{t.Fatal(err)}
+ h,err=Open(path,"123456:local_test",controlKey);if err!=nil{t.Fatal(err)};defer h.Close()
+ if !h.registry.bots[child].businessOwners[owner]||h.store.revision!=revision{t.Fatal("migration was not persisted or idempotent")}
+}

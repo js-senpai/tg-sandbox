@@ -6,3 +6,5 @@ Progress: test-first commit 472a22a850fb29496dee1d93769a62e62f997ebc; SDK wrappe
 Added separate Business fixture runs for grammY, aiogram and PTB; no dependency version changes. CI pending.
 
 Correction: Python framework RED from 48983176609: legacy aiogram requires can_reply. Compatibility-only pins updated to rights-aware aiogram 3.20.0.post0 and PTB 22.4, no runtime shim. Both Python handlers assert rights.can_reply. Older ordinary-command evidence remains historical; new verification pending.
+
+Verification: 48984833959 both framework jobs passed with actual Business dispatch/lookup/reply/isolation/acknowledgement in grammY, aiogram and PTB; ordinary commands passed in all four. SDK, packaging, runtime and foundation passed in the same corrected cycle. No full compatibility claim.
