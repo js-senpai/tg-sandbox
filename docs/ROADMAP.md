@@ -77,3 +77,6 @@ Named attachment compatibility and atomic photo/document albums implemented; CI 
 
 ## Album SDK
 Native album helpers and precise framework multipart/download corrections implemented; CI pending. Next verify framework evidence, then groups/channels.
+
+## Group foundation
+Per-bot group/supergroup creation, member role/send permission, text injection, queries, reply and history implemented; CI pending. Next shared groups, membership events, privacy and moderation, then channels. Group media/keyboard support separate.

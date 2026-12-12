@@ -29,7 +29,8 @@ type User struct {
 type Chat struct {
  ID int64 `json:"id"`
  Type string `json:"type"`
- FirstName string `json:"first_name"`
+ FirstName string `json:"first_name,omitempty"`
+ Title string `json:"title,omitempty"`
  Username string `json:"username,omitempty"`
 }
 type Message struct {
@@ -97,6 +98,8 @@ type server struct {
  webhook *webhookDelivery
  webhookClosed bool
  documents map[string]StoredDocument
+ groups map[int64]VirtualGroup
+ nextGroup int64
  store *stateStore
  registry *botRegistry
  environment *botRegistry
@@ -111,7 +114,7 @@ func New(token, controlKey string) http.Handler {
 }
 func newPartition(token, controlKey string)*server {
  id,_:=strconv.ParseInt(strings.SplitN(token,":",2)[0],10,64)
- return &server{token:token,key:controlKey,bot:User{ID:id,IsBot:true,FirstName:"Sandbox Bot",Username:"sandbox_fixture_bot"},accounts:defaultAccounts(),documents:map[string]StoredDocument{},keyboards:map[int64]ReplyKeyboardState{},commandLists:map[string][]BotCommand{},profileOverrides:map[string]string{},businessOwners:map[int64]bool{},businessConnections:map[int64]BusinessConnection{},businessChats:map[string]BusinessChatState{},businessReads:map[int64]bool{},businessMessages:[]Message{},nextUser:defaultUserID,messages:[]Message{},updates:[]Update{},notify:make(chan struct{}),messageUpdates:true,callbackUpdates:true,callbacks:[]CallbackState{}}
+ return &server{token:token,key:controlKey,bot:User{ID:id,IsBot:true,FirstName:"Sandbox Bot",Username:"sandbox_fixture_bot"},accounts:defaultAccounts(),documents:map[string]StoredDocument{},groups:map[int64]VirtualGroup{},keyboards:map[int64]ReplyKeyboardState{},commandLists:map[string][]BotCommand{},profileOverrides:map[string]string{},businessOwners:map[int64]bool{},businessConnections:map[int64]BusinessConnection{},businessChats:map[string]BusinessChatState{},businessReads:map[int64]bool{},businessMessages:[]Message{},nextUser:defaultUserID,messages:[]Message{},updates:[]Update{},notify:make(chan struct{}),messageUpdates:true,callbackUpdates:true,callbacks:[]CallbackState{}}
 }
 func send(w http.ResponseWriter,code int,result any,description string) {
  w.Header().Set("Content-Type","application/json")
@@ -145,6 +148,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter,r *http.Request) {
   if !equal(r.Header.Get("Authorization"),"Bearer "+s.key)||s.key==""{fail(w,401,"Unauthorized");return}
   if s.registry!=nil&&(r.URL.Path=="/sandbox/v1/bots"||strings.HasPrefix(r.URL.Path,"/sandbox/v1/bots/")){s.controlBots(w,r);return}
   if r.URL.Path=="/sandbox/v1/users"||strings.HasPrefix(r.URL.Path,"/sandbox/v1/users/"){s.controlUsers(w,r);return}
+  if r.URL.Path=="/sandbox/v1/groups"||strings.HasPrefix(r.URL.Path,"/sandbox/v1/groups/"){s.controlGroups(w,r);return}
   if r.URL.Path=="/sandbox/v1/documents"{s.sendMedia(w,r,true,"document");return}
   if r.URL.Path=="/sandbox/v1/photos"{s.sendMedia(w,r,true,"photo");return}
   if r.URL.Path=="/sandbox/v1/media-groups"{s.sendMediaGroup(w,r,true);return}
@@ -182,6 +186,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter,r *http.Request) {
  if r.Method!="POST"&&r.Method!="GET"{fail(w,405,"Method not allowed");return}
  switch parts[1] {
  case "getMe":s.getMe(w)
+ case "getChat","getChatMember","getChatMemberCount","getChatAdministrators":s.groupQuery(w,r,parts[1])
  case "sendDocument":s.sendMedia(w,r,false,"document")
  case "sendPhoto":s.sendMedia(w,r,false,"photo")
  case "sendMediaGroup":s.sendMediaGroup(w,r,false)
@@ -209,6 +214,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter,r *http.Request) {
   var markup *InlineKeyboard;var keyboard *ReplyKeyboardState;remove:=false
   if value,exists:=p["reply_markup"];exists{var valid bool;markup,keyboard,remove,valid=parseSendMarkup(value);if !valid{fail(w,400,"Bad Request: invalid or unsupported reply_markup");return}}
   replyID,allowMissing,valid:=parseReply(p);if !valid{fail(w,400,"Bad Request: invalid or unsupported reply parameters");return}
+  if id<0{if markup!=nil||keyboard!=nil||remove||p["reply_markup"]!=nil{fail(w,400,"Bad Request: group markup not implemented");return};s.sendGroupText(w,id,text,replyID,allowMissing);return}
   s.mu.Lock();account,exists:=s.accounts[id];if !exists{s.mu.Unlock();fail(w,400,"Bad Request: chat not found");return};if !account.Started||account.Blocked{s.mu.Unlock();fail(w,403,"Forbidden: bot cannot send to this user");return};if len(s.messages)>=10000{s.mu.Unlock();fail(w,429,"Sandbox capacity reached");return};var reply *Message;if replyID!=0{index:=s.messageIndex(id,replyID);if index<0&&!allowMissing{s.mu.Unlock();fail(w,400,"Bad Request: message to reply not found");return};if index>=0{copy:=s.messages[index];copy.ReplyToMessage=nil;reply=&copy}}
   before:=s.checkpoint();m:=s.addMessage(s.effectiveBot(""),account.chat(),text);m.ReplyMarkup=markup;m.ReplyToMessage=reply;s.messages[len(s.messages)-1]=m;if keyboard!=nil{s.keyboards[id]=*keyboard};if remove{delete(s.keyboards,id)};if !s.commitState(w,before){s.mu.Unlock();return};s.mu.Unlock();send(w,200,m,"")
  default:fail(w,404,"Not Found: method not implemented")

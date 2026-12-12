@@ -55,3 +55,6 @@ PhotoSize is a typed projection over the same immutable byte store and combined 
 
 ## Media groups
 Shared bounded multipart collector resolves exact opaque attachment names before mutation. Group preparation validates file bytes and item types; under the partition mutex all references, capacity and combined quota are checked before a single snapshot commit. Group IDs derive from bot and first message ID (no new persisted counter), ordinary history and update filters apply. No partial album delivery to queue on a rejected transaction.
+
+## Group foundation
+Per-partition VirtualGroup map and monotonic sequence in snapshots; deterministic negative IDs separate basic groups and supergroups and bot partitions. Deep clone membership maps for atomic rollback. Local accounts provide user projections, group membership and send permission are independent of private Started/Blocked. Ordinary message history and queue reused; no cross-bot group sharing yet. Scope explicitly transitional before shared membership and moderation model.

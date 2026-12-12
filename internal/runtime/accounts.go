@@ -66,10 +66,11 @@ func(s *server)controlHistory(w http.ResponseWriter,r *http.Request){
  q:=r.URL.Query();var id int64
  if values,exists:=q["chat_id"];exists{
   if len(values)!=1{fail(w,400,"Bad Request: invalid chat ID");return}
-  var err error;id,err=strconv.ParseInt(values[0],10,64);if err!=nil||id<1{fail(w,400,"Bad Request: invalid chat ID");return}
+  var err error;id,err=strconv.ParseInt(values[0],10,64);if err!=nil||id==0{fail(w,400,"Bad Request: invalid chat ID");return}
  }
  s.mu.Lock()
- if id!=0{if _,exists:=s.accounts[id];!exists{s.mu.Unlock();fail(w,400,"Bad Request: chat not found");return}}
+ if id>0{if _,exists:=s.accounts[id];!exists{s.mu.Unlock();fail(w,400,"Bad Request: chat not found");return}}
+ if id<0{if _,exists:=s.groups[id];!exists{s.mu.Unlock();fail(w,400,"Bad Request: chat not found");return}}
  messages:=[]Message{}
  for _,m:=range s.messages{if id==0||m.Chat.ID==id{messages=append(messages,m)}}
  s.mu.Unlock();send(w,200,messages,"")

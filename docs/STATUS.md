@@ -126,3 +126,8 @@ Bounded multipart parser accepts direct single-file uploads and exact attach:// 
 
 ## Native album SDK (CI pending)
 Matched injectMediaGroup/sendMediaGroup and inject_media_group/send_media_group, typed Node upload/reuse items, byte-only multipart shared builder, existing ID reuse, 2–10 homogeneous items, scoped incoming fixtures and child isolation regression. No implicit filesystem access, network fetch or mutation retry. Runtime transport fixes and SDK verification pending. Independent QA unavailable.
+
+- Album SDK/transport correction 268a7c4cc3350e51dcce8879dc75b4c75a29665a passed all ten CI runs (runtime 48995170182/48995174400, frameworks 48995170232/48995174286, SDK, packaging, foundation). Pinned Telegraf, grammY, aiogram and PTB media upload/lookup/download/reuse fixtures passed. Runtime 53 tests passed.
+
+## Group foundation (CI pending)
+Per-bot group/supergroup fixtures, deterministic negative IDs, immutable owner, member/admin/left status and local send permission, authenticated creation/list/membership/text injection. getChat, getChatMember, getChatMemberCount, getChatAdministrators, sendMessage with plain text and same-chat reply, scoped history. Incoming group contact does not start private chat, no update for absent bot. Group state deep-cloned in snapshots, restart and rollback tests. Test-first 4dc81e7299e933f51386c4a6360fdced1cfac15d. Not shared across bots yet; no actual admin actions, join/leave updates, privacy-mode filtering, channels, group media, keyboards, edits or callbacks. Admin metadata is limited, not full rights parity; independent QA unavailable. No UI/branding changes.

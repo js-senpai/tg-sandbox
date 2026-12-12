@@ -18,6 +18,8 @@ const maxSnapshotBytes = 64 << 20
 type snapshot struct {
  BotID int64 `json:"bot_id"`
  Documents map[string]StoredDocument `json:"documents,omitempty"`
+ Groups map[int64]VirtualGroup `json:"groups,omitempty"`
+ NextGroup int64 `json:"next_group,omitempty"`
  Accounts map[int64]Account `json:"accounts,omitempty"`
  Keyboards map[int64]ReplyKeyboardState `json:"keyboards,omitempty"`
  CommandLists map[string][]BotCommand `json:"command_lists,omitempty"`
@@ -92,7 +94,7 @@ func Open(path,token,key string)(*server,error){
   if !s.registry.validSharedAccounts(){return nil,errors.New("inconsistent shared virtual identities")}
   if err=s.migrateAccounts();err!=nil{return nil,err}
  }else if err=s.loadRelationalAccounts();err!=nil{return nil,err}
- for _,b:=range s.registry.bots{if !b.validBusinessState()||!b.validBusinessMessages()||!b.validDocuments(){return nil,errors.New("invalid business or media state")}}
+ for _,b:=range s.registry.bots{if !b.validBusinessState()||!b.validBusinessMessages()||!b.validDocuments()||!b.validGroups(){return nil,errors.New("invalid business, media or group state")}}
  if err=s.normalizeBusinessOwners();err!=nil{return nil,err}
  success=true
  return s,nil
@@ -108,10 +110,10 @@ func(s *server)Close()error{
 // All snapshot operations require the server mutex. Nested message payloads
 // are immutable in this slice; callback state values must be copied.
 func(s *server)capture()snapshot{
- return snapshot{BotID:s.bot.ID,Documents:cloneDocuments(s.documents),Accounts:cloneAccounts(s.accounts),Keyboards:cloneKeyboards(s.keyboards),CommandLists:cloneCommandLists(s.commandLists),ProfileOverrides:cloneProfileOverrides(s.profileOverrides),BusinessEligible:s.businessEligible,BusinessOwners:cloneBusinessMap(s.businessOwners),BusinessConnections:cloneBusinessMap(s.businessConnections),BusinessUpdatesDisabled:s.businessUpdatesDisabled,BusinessMessageUpdatesDisabled:s.businessMessageUpdatesDisabled,EditedBusinessUpdatesDisabled:s.editedBusinessUpdatesDisabled,DeletedBusinessUpdatesDisabled:s.deletedBusinessUpdatesDisabled,BusinessReads:cloneBusinessMap(s.businessReads),BusinessChats:cloneBusinessChats(s.businessChats),BusinessMessages:append([]Message{},s.businessMessages...),BusinessClock:s.businessClock,NextBusinessMessage:s.nextBusinessMessage,NextUser:s.nextUser,Messages:append([]Message{},s.messages...),Updates:append([]Update{},s.updates...),Callbacks:append([]CallbackState{},s.callbacks...),NextMessage:s.nextMessage,NextUpdate:s.nextUpdate,NextCallback:s.nextCallback,MessageUpdates:s.messageUpdates,CallbackUpdates:s.callbackUpdates}
+ return snapshot{BotID:s.bot.ID,Documents:cloneDocuments(s.documents),Groups:cloneGroups(s.groups),NextGroup:s.nextGroup,Accounts:cloneAccounts(s.accounts),Keyboards:cloneKeyboards(s.keyboards),CommandLists:cloneCommandLists(s.commandLists),ProfileOverrides:cloneProfileOverrides(s.profileOverrides),BusinessEligible:s.businessEligible,BusinessOwners:cloneBusinessMap(s.businessOwners),BusinessConnections:cloneBusinessMap(s.businessConnections),BusinessUpdatesDisabled:s.businessUpdatesDisabled,BusinessMessageUpdatesDisabled:s.businessMessageUpdatesDisabled,EditedBusinessUpdatesDisabled:s.editedBusinessUpdatesDisabled,DeletedBusinessUpdatesDisabled:s.deletedBusinessUpdatesDisabled,BusinessReads:cloneBusinessMap(s.businessReads),BusinessChats:cloneBusinessChats(s.businessChats),BusinessMessages:append([]Message{},s.businessMessages...),BusinessClock:s.businessClock,NextBusinessMessage:s.nextBusinessMessage,NextUser:s.nextUser,Messages:append([]Message{},s.messages...),Updates:append([]Update{},s.updates...),Callbacks:append([]CallbackState{},s.callbacks...),NextMessage:s.nextMessage,NextUpdate:s.nextUpdate,NextCallback:s.nextCallback,MessageUpdates:s.messageUpdates,CallbackUpdates:s.callbackUpdates}
 }
 func(s *server)restore(v snapshot){
- s.documents=cloneDocuments(v.Documents)
+ s.documents=cloneDocuments(v.Documents);s.groups=cloneGroups(v.Groups);s.nextGroup=v.NextGroup
  s.accounts=v.Accounts;s.nextUser=v.NextUser;s.keyboards=v.Keyboards;s.commandLists=cloneCommandLists(v.CommandLists);s.profileOverrides=cloneProfileOverrides(v.ProfileOverrides)
  s.businessEligible=v.BusinessEligible;s.businessOwners=cloneBusinessMap(v.BusinessOwners);s.businessConnections=cloneBusinessMap(v.BusinessConnections);s.businessUpdatesDisabled=v.BusinessUpdatesDisabled
  s.businessMessageUpdatesDisabled=v.BusinessMessageUpdatesDisabled;s.editedBusinessUpdatesDisabled=v.EditedBusinessUpdatesDisabled;s.deletedBusinessUpdatesDisabled=v.DeletedBusinessUpdatesDisabled;s.businessReads=cloneBusinessMap(v.BusinessReads);s.businessChats=cloneBusinessChats(v.BusinessChats);s.businessMessages=append([]Message{},v.BusinessMessages...);s.businessClock=v.BusinessClock;s.nextBusinessMessage=v.NextBusinessMessage
