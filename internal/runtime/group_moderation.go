@@ -5,12 +5,15 @@ import "net/http"
 // Deliberately limited rights. The control plane can grant these to an admin;
 // Bot API promotion cannot grant rights the acting bot does not possess.
 type GroupAdminRights struct {
+ CanPostMessages bool `json:"can_post_messages,omitempty"`
+ CanEditMessages bool `json:"can_edit_messages,omitempty"`
  CanDeleteMessages bool `json:"can_delete_messages,omitempty"`
  CanRestrictMembers bool `json:"can_restrict_members,omitempty"`
  CanPromoteMembers bool `json:"can_promote_members,omitempty"`
 }
 
 func groupCanSend(g VirtualGroup,m GroupMembership)bool{
+ if g.Chat.Type=="channel"{return m.Status=="creator"||m.Status=="administrator"&&m.Rights.CanPostMessages}
  return memberPresent(m)&&m.CanSendMessages&&(!g.MessagesDisabled||m.Status=="administrator"||m.Status=="creator")
 }
 
@@ -68,6 +71,7 @@ func(s *server)moderateGroup(w http.ResponseWriter,r *http.Request,method string
  if actor.Status!="administrator"||(method=="promoteChatMember"&&!actor.Rights.CanPromoteMembers)||(method!="promoteChatMember"&&!actor.Rights.CanRestrictMembers){
   fail(w,403,"Forbidden: insufficient group administration rights");return
  }
+ if g.Chat.Type=="channel"&&(method=="setChatPermissions"||method=="restrictChatMember"||method=="promoteChatMember"){fail(w,400,"Bad Request: unsupported channel moderation method");return}
  if (method=="restrictChatMember"||method=="promoteChatMember")&&g.Chat.Type!="supergroup"{fail(w,400,"Bad Request: supergroup required");return}
  linked:=linkedGroups(all,id)
  if method=="setChatPermissions"{

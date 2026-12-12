@@ -6,7 +6,8 @@ export interface SandboxConfig {
 }
 export interface Message {
  message_id: number;
- from: { id: number; is_bot: boolean; first_name: string; username?: string; language_code?: string; is_premium?: boolean };
+ from?: User;
+ sender_chat?: Chat;
  chat: Chat;
  date: number;
  text?: string;
@@ -16,14 +17,15 @@ export interface Message {
  photo?: PhotoSize[];
  edit_date?: number;
  business_connection_id?: string;
- sender_business_bot?: Message['from'];
+ sender_business_bot?: User;
  reply_to_message?: Message;
  reply_markup?: {inline_keyboard: Array<Array<{text: string; callback_data: string}>>};
 }
+export interface User { id: number; is_bot: boolean; first_name: string; username?: string; language_code?: string; is_premium?: boolean; }
 export interface Chat { id: number; type: string; first_name?: string; title?: string; username?: string; }
-export interface GroupAdminRights { can_restrict_members?: boolean; can_promote_members?: boolean; can_delete_messages?: boolean; }
+export interface GroupAdminRights { can_post_messages?: boolean; can_edit_messages?: boolean; can_restrict_members?: boolean; can_promote_members?: boolean; can_delete_messages?: boolean; }
 export interface GroupMembership { status: 'creator' | 'administrator' | 'member' | 'left' | 'restricted' | 'kicked'; can_send_messages: boolean; rights?: GroupAdminRights; promoted_by?: number; }
-export interface VirtualGroup { chat: Chat & {type: 'group' | 'supergroup'; title: string}; owner_id: number; members: Record<string, GroupMembership>; messages_disabled?: boolean; }
+export interface VirtualGroup { chat: Chat & {type: 'group' | 'supergroup' | 'channel'; title: string}; owner_id: number; members: Record<string, GroupMembership>; messages_disabled?: boolean; }
 export interface Document { file_id: string; file_unique_id: string; file_name: string; mime_type: string; file_size: number; }
 export interface PhotoSize { file_id: string; file_unique_id: string; width: number; height: number; file_size: number; }
 export interface MediaUpload { type: 'photo' | 'document'; bytes: Uint8Array; filename: string; caption?: string; }
@@ -31,11 +33,11 @@ export interface MediaReuse { type: 'photo' | 'document'; fileId: string; captio
 export interface SandboxFile { file_id: string; file_unique_id: string; file_size: number; file_path: string; }
 export interface ReplyKeyboardState { keyboard: string[][]; one_time_keyboard: boolean; resize_keyboard: boolean; hidden: boolean; }
 export interface UserProfile { first_name: string; username?: string; language_code?: string; is_premium?: boolean; }
-export interface Account { user: Message['from']; started: boolean; blocked: boolean; shared_identity?: boolean; }
-export interface CallbackQuery { id: string; from: Message['from']; message: Message; chat_instance: string; data: string; }
+export interface Account { user: User; started: boolean; blocked: boolean; shared_identity?: boolean; }
+export interface CallbackQuery { id: string; from: User; message: Message; chat_instance: string; data: string; }
 export interface CallbackState { id: string; answered: boolean; text?: string; show_alert: boolean; }
 export interface BusinessBotRights { can_reply?: boolean; can_read_messages?: boolean; can_delete_sent_messages?: boolean; can_delete_all_messages?: boolean; }
-export interface BusinessConnection { id: string; user: Message['from']; user_chat_id: number; date: number; rights: BusinessBotRights; is_enabled: boolean; }
+export interface BusinessConnection { id: string; user: User; user_chat_id: number; date: number; rights: BusinessBotRights; is_enabled: boolean; }
 export interface BusinessChat { business_connection_id: string; chat_id: number; enabled: boolean; last_incoming?: number; }
 export interface BusinessMessage extends Message { business_connection_id: string; }
 export interface WebhookOptions { secret_token?: string; allowed_updates?: string[]; drop_pending_updates?: boolean; max_connections?: 1; }
@@ -61,7 +63,7 @@ export class Sandbox {
  replyKeyboard(chatId: number): Promise<ReplyKeyboardState | null>;
  pressReplyButton(chatId: number, row: number, column: number): Promise<Message>;
  messages(chatId?: number): Promise<Message[]>;
- createGroup(title: string, type: 'group' | 'supergroup', ownerId: number): Promise<VirtualGroup>;
+ createGroup(title: string, type: 'group' | 'supergroup' | 'channel', ownerId: number): Promise<VirtualGroup>;
  groups(): Promise<VirtualGroup[]>;
  group(chatId: number): Promise<VirtualGroup>;
  attachGroup(chatId: number, botId: number): Promise<VirtualGroup>;
@@ -98,7 +100,7 @@ export class Sandbox {
  downloadFile(id: string): Promise<Uint8Array>;
  injectMediaGroup(items: MediaUpload[], options?: {userId?: number}): Promise<Message[]>;
  sendMediaGroup(chatId: number, items: (MediaUpload | MediaReuse)[]): Promise<Message[]>;
- listBots(): Promise<Message['from'][]>;
+ listBots(): Promise<User[]>;
  createBot(profile: {first_name: string; username: string}): Promise<Sandbox>;
  forBot(botId: number): Promise<Sandbox>;
  stop(): Promise<void>;

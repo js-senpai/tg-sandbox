@@ -352,7 +352,7 @@ class Sandbox:
         return self._request(self._control("/groups" + path), body, self.config["control_key"])
 
     def create_group(self, title, type, owner_id):
-        if not isinstance(title, str) or not title.strip() or type not in ("group", "supergroup"):
+        if not isinstance(title, str) or not title.strip() or type not in ("group", "supergroup", "channel"):
             raise ValueError("Invalid group profile")
         return self._group(body={"title": title, "type": type, "owner_id": _positive_id(owner_id)})
 

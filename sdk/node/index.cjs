@@ -126,7 +126,7 @@ class Sandbox {
  async pressReplyButton(chatId,row,column){this.#ensure();return request(this.apiRoot,this.#control('/keyboards'),{chat_id:chatId,row,column},this.config.control_key)}
  async messages(chatId){this.#ensure();if(chatId!==undefined&&(!Number.isSafeInteger(chatId)||chatId===0))throw Error('Invalid chat ID');return request(this.apiRoot,this.#control('/messages')+(chatId===undefined?'':'?chat_id='+chatId),undefined,this.config.control_key)}
  async #group(path='',body){this.#ensure();return request(this.apiRoot,this.#control('/groups'+path),body,this.config.control_key)}
- async createGroup(title,type,ownerId){if(typeof title!=='string'||!title.trim()||!['group','supergroup'].includes(type))throw Error('Invalid group profile');return this.#group('',{title,type,owner_id:positiveId(ownerId)})}
+ async createGroup(title,type,ownerId){if(typeof title!=='string'||!title.trim()||!['group','supergroup','channel'].includes(type))throw Error('Invalid group profile');return this.#group('',{title,type,owner_id:positiveId(ownerId)})}
  async groups(){return this.#group()}
  async group(chatId){return this.#group('/'+groupId(chatId))}
  async attachGroup(chatId,botId){return this.#group('/'+groupId(chatId)+'/attach',{bot_id:positiveId(botId)})}

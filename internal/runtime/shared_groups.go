@@ -9,7 +9,7 @@ import (
 // IDs retain their allocating bot and sequence after attachment.
 func groupOrigin(chat Chat)(int64,int64){
  n:=-chat.ID
- if chat.Type=="supergroup"{n-=1000000000000}
+ if chat.Type=="supergroup"||chat.Type=="channel"{n-=1000000000000}
  if n<=0{return 0,0}
  return n/1000,n%1000
 }
@@ -64,7 +64,7 @@ func emitMembership(b *server,g VirtualGroup,uid int64,old,next GroupMembership)
  emitMembershipAs(b,g,uid,old,next,b.accounts[g.OwnerID].User)
 }
 func emitMembershipAs(b *server,g VirtualGroup,uid int64,old,next GroupMembership,actor User){
- event:=&ChatMemberUpdated{Chat:g.Chat,From:actor,Date:time.Now().Unix(),OldChatMember:b.groupMemberWire(uid,old),NewChatMember:b.groupMemberWire(uid,next)}
+ event:=&ChatMemberUpdated{Chat:g.Chat,From:actor,Date:time.Now().Unix(),OldChatMember:b.groupMemberWire(uid,old,g.Chat.Type),NewChatMember:b.groupMemberWire(uid,next,g.Chat.Type)}
  if uid==b.bot.ID{b.enqueue(Update{MyChatMember:event})}else{b.enqueue(Update{ChatMember:event})}
 }
 func(s *server)attachGroup(w http.ResponseWriter,r *http.Request,id int64){
@@ -106,6 +106,7 @@ func(s *server)changeGroupMembership(w http.ResponseWriter,id,uid int64,next Gro
  all,unlock:=s.lockAccountPartitions();defer unlock()
  g,ok:=s.groups[id];if !ok{fail(w,404,"Sandbox group not found");return}
  if uid==g.OwnerID{fail(w,400,"Bad Request: group owner is immutable");return}
+ if g.Chat.Type!="channel"&&(next.Rights.CanPostMessages||next.Rights.CanEditMessages){fail(w,400,"Bad Request: channel rights require channel");return}
  linked:=linkedGroups(all,id)
  if other:=s.environment.bots[uid];other!=nil{
   if _,ok:=other.groups[id];!ok{fail(w,409,"Sandbox bot must attach to group first");return}
@@ -142,6 +143,7 @@ func(s *server)sharedGroupText(w http.ResponseWriter,id,uid int64,text string,re
  }
  member:=g.Members[uid]
  if !groupCanSend(g,member){fail(w,403,"Forbidden: group member cannot send");return}
+ if g.Chat.Type=="channel"&&replyID!=0{fail(w,400,"Bad Request: channel replies not implemented");return}
  var reply *Message
  if replyID!=0{
   index:=s.messageIndex(id,replyID)
@@ -153,16 +155,18 @@ func(s *server)sharedGroupText(w http.ResponseWriter,id,uid int64,text string,re
  next:=int64(0)
  for _,b:=range linked{
   if b.nextMessage>next{next=b.nextMessage}
-  deliver[b]=incoming&&b.messageUpdates&&memberPresent(g.Members[b.bot.ID])&&b.groupTextVisible(g,text,reply)
+  if g.Chat.Type=="channel"{deliver[b]=incoming&&!b.channelPostUpdatesDisabled&&memberPresent(g.Members[b.bot.ID])}else{deliver[b]=incoming&&b.messageUpdates&&memberPresent(g.Members[b.bot.ID])&&b.groupTextVisible(g,text,reply)}
   if len(b.messages)>=10000||deliver[b]&&len(b.updates)>=10000{fail(w,429,"Sandbox capacity reached");return}
  }
  before:=map[*server]snapshot{}
  for _,b:=range linked{before[b]=b.capture()}
  s.nextMessage=next
- m:=s.addMessage(from,g.Chat,text);m.ReplyToMessage=reply;s.messages[len(s.messages)-1]=m
+ m:=s.addMessage(from,g.Chat,text);m.ReplyToMessage=reply
+ if g.Chat.Type=="channel"{m.From=User{};sender:=g.Chat;m.SenderChat=&sender;m.Entities=nil}
+ s.messages[len(s.messages)-1]=m
  for _,b:=range linked{
   if b!=s{b.nextMessage=m.ID;b.messages=append(b.messages,m)}
-  if deliver[b]{b.enqueue(Update{Message:&m})}
+  if deliver[b]{if g.Chat.Type=="channel"{b.enqueue(Update{ChannelPost:&m})}else{b.enqueue(Update{Message:&m})}}
  }
  if !s.commitAccounts(w,before){return}
  send(w,200,m,"")

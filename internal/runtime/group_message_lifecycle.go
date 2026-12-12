@@ -20,24 +20,28 @@ func(s *server)editGroupText(w http.ResponseWriter,chat,id,actor int64,text stri
  index:=s.messageIndex(chat,id)
  if index<0{fail(w,400,"Bad Request: message not found");return}
  m:=s.messages[index]
- if m.From.ID!=actor||m.From.IsBot==incoming||!groupCanSend(g,g.Members[actor]){fail(w,403,"Forbidden: group edit not permitted");return}
+ if g.Chat.Type=="channel"{
+  member:=g.Members[actor]
+  if !(incoming&&member.Status=="creator"||member.Status=="administrator"&&member.Rights.CanEditMessages){fail(w,403,"Forbidden: channel edit not permitted");return}
+  if incoming{if _,ok:=s.accounts[actor];!ok{fail(w,400,"Bad Request: unknown publisher");return}}
+ }else if m.From.ID!=actor||m.From.IsBot==incoming||!groupCanSend(g,g.Members[actor]){fail(w,403,"Forbidden: group edit not permitted");return}
  if m.Document!=nil||len(m.Photo)>0||m.Text==text{fail(w,400,"Bad Request: unsupported or unchanged text");return}
  linked:=linkedGroups(all,chat)
  positions:=map[*server]int{}
  deliver:=map[*server]bool{}
  m.Text=text;m.Entities=nil;m.EditDate=time.Now().Unix()
- if incoming{if match:=commandRE.FindStringSubmatch(text);len(match)>1{m.Entities=[]Entity{{Type:"bot_command",Offset:0,Length:len(match[1])}}}}
+ if incoming&&g.Chat.Type!="channel"{if match:=commandRE.FindStringSubmatch(text);len(match)>1{m.Entities=[]Entity{{Type:"bot_command",Offset:0,Length:len(match[1])}}}}
  for _,b:=range linked{
   positions[b]=b.messageIndex(chat,id)
   if positions[b]<0{fail(w,503,"Sandbox group history inconsistent");return}
-  deliver[b]=incoming&&!b.editedMessageUpdatesDisabled&&memberPresent(g.Members[b.bot.ID])&&b.groupTextVisible(g,text,m.ReplyToMessage)
+  if g.Chat.Type=="channel"{deliver[b]=incoming&&!b.editedChannelPostUpdatesDisabled&&memberPresent(g.Members[b.bot.ID])}else{deliver[b]=incoming&&!b.editedMessageUpdatesDisabled&&memberPresent(g.Members[b.bot.ID])&&b.groupTextVisible(g,text,m.ReplyToMessage)}
   if deliver[b]&&len(b.updates)>=10000{fail(w,429,"Sandbox update capacity reached");return}
  }
  before:=map[*server]snapshot{}
  for _,b:=range linked{
   before[b]=b.capture()
   b.messages[positions[b]]=m
-  if deliver[b]{b.enqueue(Update{EditedMessage:&m})}
+  if deliver[b]{if g.Chat.Type=="channel"{b.enqueue(Update{EditedChannelPost:&m})}else{b.enqueue(Update{EditedMessage:&m})}}
  }
  if !s.commitAccounts(w,before){return}
  send(w,200,m,"")
@@ -58,6 +62,7 @@ func(s *server)deleteGroupBatch(w http.ResponseWriter,chat int64,ids []int64){
  if !ok{fail(w,400,"Bad Request: chat not found");return}
  actor:=g.Members[s.bot.ID]
  if !memberPresent(actor){fail(w,403,"Forbidden: bot is not a group member");return}
+ if g.Chat.Type=="channel"&&(actor.Status!="administrator"||!actor.Rights.CanDeleteMessages){fail(w,403,"Forbidden: channel deletion requires administrator right");return}
  admin:=actor.Status=="administrator"&&actor.Rights.CanDeleteMessages
  now:=time.Now().Unix()
  remove:=map[int64]bool{}

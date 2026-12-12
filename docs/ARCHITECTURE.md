@@ -70,3 +70,6 @@ Admin rights and promotion provenance are persisted in comparable GroupMembershi
 
 ## Group message lifecycle
 Shared edit/delete preflight under registry and ordered partition locks, copy-on-write deletion and immutable historical payloads. One root-guarded SQLite transaction updates all linked projections, separate persisted edited_message subscription and per-bot privacy delivery for human edits. Deletion has no update echo; no partial batch commits.
+
+## Channel text projection
+Channel chat type shares the high-negative ID namespace with supergroups (unique origin sequence); shared replica locking, history and membership reused. Wire JSON omits value-typed sender for channel posts and includes sender_chat. No author provenance retained in this subset; edit/delete requires explicit rights. Per-bot channel_post/edited_channel_post delivery filters independent of ordinary messages and group privacy; snapshot rollback applies across all linked projections.

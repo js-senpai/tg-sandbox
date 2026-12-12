@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — 2026-12-12
+- Added shared text channels, posting/editing rights and independent channel post events (CI pending).
 - Added native group control helpers, signed history IDs and group SDK types (CI pending).
 - Added shared group text edits, independent edited_message filtering and atomic authorized deletion (CI pending).
 - Added permanent group moderation, explicit admin rights and shared permission transactions (CI pending).
