@@ -1,6 +1,6 @@
-# Local development — M0 slice
+# Local development — M0/M1
 
-This is an unreleased in-memory proof of concept. Requires Go 1.23+. From source:
+This is an unreleased local runtime with optional SQLite storage. Requires Go 1.23+. From source:
 
 ```sh
 go run ./cmd/sandbox
@@ -13,7 +13,7 @@ curl -X POST "http://127.0.0.1:7777/bot<SYNTHETIC_TOKEN>/getUpdates" -H 'Content
 curl -X POST "http://127.0.0.1:7777/bot<SYNTHETIC_TOKEN>/sendMessage" -H 'Content-Type: application/json' -d '{"chat_id":100001,"text":"Hello!"}'
 ```
 
-The Studio displays the actual stored reply. No automatic bot response is fabricated. The runtime supports getMe, getUpdates (immediate or long polling up to 50 seconds, offset and limit, sticky allowed_updates), sendMessage with text and callback-only inline keyboards, answerCallbackQuery, getWebhookInfo, deleteWebhook (polling bootstrap only), and authenticated control message/callback endpoints; unsupported methods and parameters fail explicitly. One private chat, bounded in-memory messages; no persistence, file, webhook delivery, business or full framework support yet. Four pinned frameworks passed native polling and callback scenarios; see [compatibility](COMPATIBILITY.md). Bind is loopback only. Use separate processes for independent environments. Terminal credentials are local and ephemeral; do not share logs.
+The Studio displays the actual stored reply. No automatic bot response is fabricated. The runtime supports getMe, getUpdates (immediate or long polling up to 50 seconds, offset and limit, sticky allowed_updates), sendMessage with text and callback-only inline keyboards, answerCallbackQuery, getWebhookInfo, deleteWebhook (polling bootstrap only), and authenticated control message/callback endpoints; unsupported methods and parameters fail explicitly. One bot and multiple virtual private chats; bounded state, optional SQLite persistence. No file, webhook delivery, Business or full framework support yet. Four pinned frameworks passed native polling and callback scenarios; see [compatibility](COMPATIBILITY.md). Bind is loopback only. Use separate processes for independent environments. Terminal credentials are local and ephemeral; do not share logs.
 
 ```sh
 go test -race -v ./...
@@ -21,5 +21,12 @@ go vet ./...
 go build ./cmd/sandbox
 ```
 
-Click callbacks through the SDK or POST /sandbox/v1/callbacks with message_id, row and column (zero-based); GET the same path for answer state. The current Studio does not render interactive buttons. See SDK.md. The embedded Studio uses plain HTML/CSS/JS for the initial vertical slice; React remains the target for the expanded Studio. The public Pages build remains separate.
+Click callbacks through the SDK or POST /sandbox/v1/callbacks with message_id, row and column (zero-based); GET the same path for answer state. The current Studio does not render interactive buttons or provide account selection. See SDK.md. The embedded Studio uses plain HTML/CSS/JS for the initial vertical slice; React remains the target for the expanded Studio. The public Pages build remains separate.
 
+
+## Persistent mode
+
+```sh
+go run ./cmd/sandbox -db ./sandbox.sqlite
+```
+Use one process per database. Fresh credentials are printed each start. Stop the first process before reopening; stale writes are rejected rather than overwritten. The file contains synthetic state in a schema-versioned snapshot, not real Telegram credentials. Back up the stopped database before upgrades. No encryption at rest is provided. Default startup without -db remains ephemeral. Use SDK account methods for additional private chats. Do not commit test databases.

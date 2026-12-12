@@ -23,3 +23,7 @@ Loopback by default, randomized control credentials, strict origin checks/CSRF p
 ## Planned layout
 cmd/sandbox, internal/{botapi,controlapi,domain,storage,updates,webhooks,business,payments,miniapps,simulation,mcp}, apps/studio, sdk/{node,python}, schemas, compatibility, packaging, site, docs. Create modules as needed rather than empty scaffolding.
 
+
+## M1 storage decision (2026-12-12)
+
+Use a pure-Go SQLite adapter with pinned dependencies and an opt-in local file. A single schema-versioned state snapshot and optimistic revision provide atomic commit of domain state plus queue for the early prototype. This deliberately precedes the normalized users/bots/chats/messages/updates schema. State remains bounded; full snapshot serialization is not a performance target. Mutations are committed under the runtime mutex and rolled back in memory on failure. Single active writer per file; revision check prevents stale overwrite, not multi-process read coherence. Credentials remain outside storage. Multi-user private chat state is separated from Telegram wire objects; multiple bots and per-bot queues require the next domain migration. See ADR 0002.

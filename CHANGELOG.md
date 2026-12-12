@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased — 2026-12-12
+- Added optional SQLite state persistence with atomic writes, revision conflict detection, rollback and SDK restart options.
+- Added multiple virtual private users, targeted histories, language/Premium fields, first-contact and block settings; callbacks route to the correct user.
+- Added bounded Python read-only transport retries for transient connection resets; no automatic retry of mutations or getUpdates.
 - Verified native framework polling lifecycle through both SDKs and callback roundtrips for all four pinned frameworks.
 - Added callback-only inline keyboards, authenticated button clicks, callback updates, answer state and SDK methods. Strict unsupported behavior remains explicit.
 - Two subsequent Windows wheel installation checks passed; initial transport failure remains documented with unconfirmed cause.

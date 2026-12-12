@@ -47,7 +47,7 @@ The SDK is synchronous. Async applications can use asyncio.to_thread to call SDK
 - stop/close terminates an owned process and prevents further requests through that client. Explicit lifecycle cleanup is required; no guarantee of cleanup after an abrupt host crash.
 - config contains local credentials; never log or commit it. Bot API calls do not follow redirects or use proxy configuration. Only explicit loopback URLs are accepted.
 - botApi/bot_api accepts method names and JSON parameters, not arbitrary URLs. Unsupported methods are rejected by the runtime.
-- The current SDK supports the M0 runtime and early M1 callbacks: one bot, one private chat, bounded in-memory state, no durable database or webhook delivery.
+- The current SDK supports the M0 runtime and early M1 callbacks: one bot, multiple virtual users/private chats, bounded state, optional SQLite database, no webhook delivery.
 
 ## Development packaging spike
 
@@ -77,4 +77,29 @@ See docs/STATUS.md and the CI runs for verified results. Source-only SDK tests c
 
 A bot sends a message with reply_markup.inline_keyboard containing callback_data buttons. The test client selects a real stored button using message ID, zero-based row and column. This enqueues a callback_query update when subscribed. The bot can answer using answerCallbackQuery and the test can inspect the actual stored answer.
 
-Node: await sandbox.clickButton(messageId, 0, 0); await sandbox.callbacks(). Python: sandbox.click_button(message_id, 0, 0); sandbox.callbacks(). The click returns the callback query object. No arbitrary callback data injection. Current slice supports text and show_alert answers; nonzero cache_time, URL/Web App buttons and expiry are unsupported. State is in-memory. Studio rendering is deferred.
+Node: await sandbox.clickButton(messageId, 0, 0); await sandbox.callbacks(). Python: sandbox.click_button(message_id, 0, 0); sandbox.callbacks(). The click returns the callback query object. No arbitrary callback data injection. Current slice supports text and show_alert answers; nonzero cache_time, URL/Web App buttons and expiry are unsupported. State can be persisted via the database option. Studio rendering is deferred.
+
+## Persistent environments and virtual accounts
+
+The default is ephemeral. Start with databasePath (Node) or database_path (Python) to restore a SQLite environment. One active writer per database; state is persisted before mutations are acknowledged. Credentials rotate on restart. SQLite uses a transitional versioned snapshot; no normalized multi-bot schema yet.
+
+Node (development SDK):
+```js
+const sandbox = await Sandbox.start({binary: './sandbox-sdk.exe', databasePath: './sandbox.sqlite'});
+try {
+  const alice = await sandbox.createUser({first_name: 'Alice', language_code: 'en', is_premium: true});
+  await sandbox.sendMessage('/start', alice.user.id);
+  console.log(await sandbox.messages(alice.user.id));
+  await sandbox.updateUserSettings(alice.user.id, {blocked: true});
+} finally { await sandbox.stop(); }
+```
+Python:
+```python
+with Sandbox.start('./sandbox-sdk.exe', database_path='./sandbox.sqlite') as sandbox:
+    alice = sandbox.create_user('Alice', language_code='en', is_premium=True)
+    user_id = alice['user']['id']
+    sandbox.send_message('/start', user_id=user_id)
+    print(sandbox.messages(user_id))
+    sandbox.update_user_settings(user_id, blocked=True)
+```
+New users must initiate a private chat; blocked users cannot interact until explicitly unblocked. The default test user 100001 remains pre-started. Without a chat ID, history returns all messages for this sandbox. Account list methods users() return user, started and blocked. Premium is represented in User.is_premium, not a full subscription simulation. Blocking does not generate my_chat_member events yet. Python retries only transient connection reset/abort on read-only calls, at most twice after the first attempt; mutating methods and getUpdates are never automatically retried. Studio account selection is deferred.
