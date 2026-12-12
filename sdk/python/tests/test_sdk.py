@@ -2,6 +2,8 @@ import os
 import unittest
 import tempfile
 from pathlib import Path
+from unittest.mock import patch
+from urllib.error import URLError
 from tg_sandbox import Sandbox
 
 BINARY = os.environ["TG_SANDBOX_BINARY"]
@@ -54,6 +56,47 @@ class SandboxTests(unittest.TestCase):
                 s.bot_api("getUpdates", offset=2)
             with Sandbox.start(BINARY, database_path=db) as s:
                 self.assertEqual(s.bot_api("getUpdates"), [])
+
+    def test_virtual_accounts(self):
+        with Sandbox.start(BINARY) as s:
+            alice = s.create_user("Alice", is_premium=True, language_code="en")["user"]["id"]
+            bob = s.create_user("Bob")["user"]["id"]
+            self.assertNotEqual(alice, bob)
+            with self.assertRaises(RuntimeError):
+                s.bot_api("sendMessage", chat_id=alice, text="early")
+            s.send_message("/start", user_id=alice)
+            s.send_message("/start", user_id=bob)
+            s.bot_api("sendMessage", chat_id=alice, text="Alice only")
+            self.assertEqual([m["text"] for m in s.messages(alice)], ["/start", "Alice only"])
+            self.assertEqual([m["text"] for m in s.messages(bob)], ["/start"])
+            s.update_user_settings(alice, blocked=True, is_premium=False)
+            with self.assertRaises(RuntimeError):
+                s.send_message("blocked", user_id=alice)
+            self.assertTrue(next(a for a in s.users() if a["user"]["id"] == alice)["blocked"])
+
+    def test_retry_only_safe_reads(self):
+        with Sandbox.start(BINARY) as s:
+            original = s._opener.open
+            reset = URLError(ConnectionResetError(10054, "connection reset"))
+            attempts = 0
+            def flaky(*args, **kwargs):
+                nonlocal attempts
+                attempts += 1
+                if attempts == 1:
+                    raise reset
+                return original(*args, **kwargs)
+            with patch.object(s._opener, "open", side_effect=flaky) as read:
+                self.assertEqual(s._request("/health")["status"], "ready")
+                self.assertEqual(read.call_count, 2)
+            with patch.object(s._opener, "open", side_effect=reset) as write:
+                with self.assertRaises(RuntimeError):
+                    s.send_message("must not retry")
+                self.assertEqual(write.call_count, 1)
+            with patch.object(s._opener, "open", side_effect=reset) as poll:
+                with self.assertRaises(RuntimeError):
+                    s.bot_api("getUpdates", offset=2)
+                self.assertEqual(poll.call_count, 1)
+            self.assertEqual(s.messages(), [])
 
     def test_missing_binary(self):
         with self.assertRaises(OSError):

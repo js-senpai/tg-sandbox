@@ -62,3 +62,21 @@ test('persistent history and queue survive owned process restart',async()=>{
   assert.deepEqual(await s.botApi('getUpdates'),[]);
  }finally{if(s)await s.stop();await fs.rm(dir,{recursive:true,force:true})}
 });
+
+test('virtual accounts, private histories and blocked state through SDK',async()=>{
+ const s=await Sandbox.start({binary});
+ try{
+  const alice=(await s.createUser({first_name:'Alice',is_premium:true,language_code:'en'})).user.id;
+  const bob=(await s.createUser({first_name:'Bob'})).user.id;
+  assert.notEqual(alice,bob);
+  await assert.rejects(s.botApi('sendMessage',{chat_id:alice,text:'early'}));
+  await s.sendMessage('/start',alice);
+  await s.sendMessage('/start',bob);
+  await s.botApi('sendMessage',{chat_id:alice,text:'Alice only'});
+  assert.deepEqual((await s.messages(alice)).map(m=>m.text),['/start','Alice only']);
+  assert.deepEqual((await s.messages(bob)).map(m=>m.text),['/start']);
+  await s.updateUserSettings(alice,{blocked:true,is_premium:false});
+  await assert.rejects(s.sendMessage('blocked',alice));
+  assert.equal((await s.users()).find(a=>a.user.id===alice).blocked,true);
+ }finally{await s.stop()}
+});

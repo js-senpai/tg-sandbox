@@ -4,11 +4,15 @@ import os
 import re
 import subprocess
 import threading
+import time
 import queue
 from pathlib import Path
 from types import MappingProxyType
 from urllib.request import Request, build_opener, ProxyHandler, HTTPRedirectHandler
 from urllib.error import HTTPError, URLError
+
+class _TransientTransport(RuntimeError):
+    pass
 
 class _NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
@@ -144,6 +148,22 @@ class Sandbox:
 
     def _request(self, path, body=None, key=None):
         self._ensure()
+        # Only non-mutating reads are safe to replay after a lost connection.
+        # getUpdates can acknowledge events and is deliberately excluded.
+        safe = (body is None or path in (
+            "/bot" + self.token + "/getMe",
+            "/bot" + self.token + "/getWebhookInfo",
+        ))
+        for attempt in range(3 if safe else 1):
+            try:
+                return self._request_once(path, body, key)
+            except _TransientTransport as exc:
+                if not safe or attempt == 2:
+                    raise RuntimeError(str(exc)) from None
+                time.sleep(0.05 * (attempt + 1))
+
+    def _request_once(self, path, body=None, key=None):
+        self._ensure()
         data = None if body is None else json.dumps(body).encode()
         headers = {}
         if data is not None:
@@ -167,7 +187,10 @@ class Sandbox:
             number = getattr(reason, "winerror", None) or getattr(reason, "errno", None)
             error_code = number if isinstance(number, int) else "unknown"
             exit_code = self._process.poll() if self._process is not None else None
-            raise RuntimeError(f"Local sandbox transport failed ({type(reason).__name__}; code={error_code}; child_exit={exit_code})") from None
+            message = f"Local sandbox transport failed ({type(reason).__name__}; code={error_code}; child_exit={exit_code})"
+            if isinstance(reason, (ConnectionResetError, ConnectionAbortedError)) or number in (10054, 10053):
+                raise _TransientTransport(message) from None
+            raise RuntimeError(message) from None
         except (ValueError, KeyError, AttributeError):
             raise RuntimeError("Invalid sandbox response") from None
 
