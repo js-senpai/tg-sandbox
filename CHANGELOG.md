@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — 2026-12-12
+- Added selected business chats, inbound business_message updates, isolated history, text replies and deterministic 24-hour permission window (CI pending).
 - Added experimental Business eligibility, owner switch, connection lifecycle, scoped rights metadata, getBusinessConnection and persisted business_connection update filtering (CI pending).
 - Added SQLite schema v2 with relational user identities and memberships, atomic v1 migration and rollback (CI pending).
 - Added explicit shared virtual users, global ID allocation, isolated memberships, atomic Premium propagation and Node/Python attach methods (CI pending).

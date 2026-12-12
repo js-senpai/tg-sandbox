@@ -44,3 +44,6 @@ User identities and bot memberships normalized in SQLite; migration, atomic writ
 
 ## Business connection slice
 Added local eligibility, owner switch, connection lifecycle, supported rights metadata and business_connection updates; CI pending. Next: account-global owner settings and selected chats, business messages and 24-hour rights enforcement, SDK helpers. No final design changes.
+
+## Business messaging slice
+Added selected private chats, incoming business_message events, isolated history and text replies with can_reply and deterministic 24-hour window enforcement; CI pending. Next: business edit/delete/read, global owner settings and native SDK/framework scenarios.

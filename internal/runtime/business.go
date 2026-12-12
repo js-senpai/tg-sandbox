@@ -8,7 +8,7 @@ import (
 )
 
 // BusinessBotRights is the supported subset of the Bot API rights object.
-// Rights are metadata until business message delivery is implemented.
+// can_reply is enforced by the text messaging slice; can_read_messages is metadata.
 type BusinessBotRights struct {
  CanReply bool `json:"can_reply,omitempty"`
  CanReadMessages bool `json:"can_read_messages,omitempty"`
@@ -81,6 +81,9 @@ func(s *server)disableBusiness(ids []int64){
  }
 }
 func(s *server)controlBusiness(w http.ResponseWriter,r *http.Request){
+ switch r.URL.Path{
+ case "/sandbox/v1/business/chats","/sandbox/v1/business/messages","/sandbox/v1/business/clock":s.controlBusinessMessages(w,r);return
+ }
  if r.Method=="GET"{
   s.mu.Lock();defer s.mu.Unlock()
   switch r.URL.Path{

@@ -25,6 +25,11 @@ type snapshot struct {
  BusinessOwners map[int64]bool `json:"business_owners,omitempty"`
  BusinessConnections map[int64]BusinessConnection `json:"business_connections,omitempty"`
  BusinessUpdatesDisabled bool `json:"business_updates_disabled,omitempty"`
+ BusinessMessageUpdatesDisabled bool `json:"business_message_updates_disabled,omitempty"`
+ BusinessChats map[string]BusinessChatState `json:"business_chats,omitempty"`
+ BusinessMessages []Message `json:"business_messages,omitempty"`
+ BusinessClock int64 `json:"business_clock,omitempty"`
+ NextBusinessMessage int64 `json:"next_business_message,omitempty"`
  NextUser int64 `json:"next_user,omitempty"`
  Messages []Message `json:"messages"`
  Updates []Update `json:"updates"`
@@ -83,7 +88,7 @@ func Open(path,token,key string)(*server,error){
   if !s.registry.validSharedAccounts(){return nil,errors.New("inconsistent shared virtual identities")}
   if err=s.migrateAccounts();err!=nil{return nil,err}
  }else if err=s.loadRelationalAccounts();err!=nil{return nil,err}
- for _,b:=range s.registry.bots{if !b.validBusinessState(){return nil,errors.New("invalid business connection state")}}
+ for _,b:=range s.registry.bots{if !b.validBusinessState()||!b.validBusinessMessages(){return nil,errors.New("invalid business connection state")}}
  success=true
  return s,nil
 }
@@ -97,11 +102,12 @@ func(s *server)Close()error{
 // All snapshot operations require the server mutex. Nested message payloads
 // are immutable in this slice; callback state values must be copied.
 func(s *server)capture()snapshot{
- return snapshot{BotID:s.bot.ID,Accounts:cloneAccounts(s.accounts),Keyboards:cloneKeyboards(s.keyboards),CommandLists:cloneCommandLists(s.commandLists),ProfileOverrides:cloneProfileOverrides(s.profileOverrides),BusinessEligible:s.businessEligible,BusinessOwners:cloneBusinessMap(s.businessOwners),BusinessConnections:cloneBusinessMap(s.businessConnections),BusinessUpdatesDisabled:s.businessUpdatesDisabled,NextUser:s.nextUser,Messages:append([]Message{},s.messages...),Updates:append([]Update{},s.updates...),Callbacks:append([]CallbackState{},s.callbacks...),NextMessage:s.nextMessage,NextUpdate:s.nextUpdate,NextCallback:s.nextCallback,MessageUpdates:s.messageUpdates,CallbackUpdates:s.callbackUpdates}
+ return snapshot{BotID:s.bot.ID,Accounts:cloneAccounts(s.accounts),Keyboards:cloneKeyboards(s.keyboards),CommandLists:cloneCommandLists(s.commandLists),ProfileOverrides:cloneProfileOverrides(s.profileOverrides),BusinessEligible:s.businessEligible,BusinessOwners:cloneBusinessMap(s.businessOwners),BusinessConnections:cloneBusinessMap(s.businessConnections),BusinessUpdatesDisabled:s.businessUpdatesDisabled,BusinessMessageUpdatesDisabled:s.businessMessageUpdatesDisabled,BusinessChats:cloneBusinessChats(s.businessChats),BusinessMessages:append([]Message{},s.businessMessages...),BusinessClock:s.businessClock,NextBusinessMessage:s.nextBusinessMessage,NextUser:s.nextUser,Messages:append([]Message{},s.messages...),Updates:append([]Update{},s.updates...),Callbacks:append([]CallbackState{},s.callbacks...),NextMessage:s.nextMessage,NextUpdate:s.nextUpdate,NextCallback:s.nextCallback,MessageUpdates:s.messageUpdates,CallbackUpdates:s.callbackUpdates}
 }
 func(s *server)restore(v snapshot){
  s.accounts=v.Accounts;s.nextUser=v.NextUser;s.keyboards=v.Keyboards;s.commandLists=cloneCommandLists(v.CommandLists);s.profileOverrides=cloneProfileOverrides(v.ProfileOverrides)
  s.businessEligible=v.BusinessEligible;s.businessOwners=cloneBusinessMap(v.BusinessOwners);s.businessConnections=cloneBusinessMap(v.BusinessConnections);s.businessUpdatesDisabled=v.BusinessUpdatesDisabled
+ s.businessMessageUpdatesDisabled=v.BusinessMessageUpdatesDisabled;s.businessChats=cloneBusinessChats(v.BusinessChats);s.businessMessages=append([]Message{},v.BusinessMessages...);s.businessClock=v.BusinessClock;s.nextBusinessMessage=v.NextBusinessMessage
  s.messages=v.Messages;s.updates=v.Updates;s.callbacks=v.Callbacks
  s.nextMessage=v.NextMessage;s.nextUpdate=v.NextUpdate;s.nextCallback=v.NextCallback
  s.messageUpdates=v.MessageUpdates;s.callbackUpdates=v.CallbackUpdates
