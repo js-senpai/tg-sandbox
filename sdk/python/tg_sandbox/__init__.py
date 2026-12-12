@@ -82,6 +82,11 @@ class _Adapters:
         from aiogram.client.telegram import TelegramAPIServer
         return AiohttpSession(api=TelegramAPIServer.from_base(self._sandbox.api_root))
 
+def _group_id(value):
+    if type(value) is not int or not -9007199254740991 <= value < 0:
+        raise ValueError("Invalid group ID")
+    return value
+
 def _positive_id(value):
     if type(value) is not int or not 1 <= value <= 9007199254740991:
         raise ValueError("Invalid positive ID")
@@ -338,10 +343,52 @@ class Sandbox:
         return self._request(self._control("/keyboards"), {"chat_id": chat_id, "row": row, "column": column}, self.config["control_key"])
 
     def messages(self, chat_id=None):
-        if chat_id is not None and (type(chat_id) is not int or chat_id < 1):
+        if chat_id is not None and (type(chat_id) is not int or chat_id == 0 or abs(chat_id) > 9007199254740991):
             raise ValueError("Invalid chat ID")
         path = self._control("/messages") if chat_id is None else self._control(f"/messages?chat_id={chat_id}")
         return self._request(path, key=self.config["control_key"])
+
+    def _group(self, path="", body=None):
+        return self._request(self._control("/groups" + path), body, self.config["control_key"])
+
+    def create_group(self, title, type, owner_id):
+        if not isinstance(title, str) or not title.strip() or type not in ("group", "supergroup"):
+            raise ValueError("Invalid group profile")
+        return self._group(body={"title": title, "type": type, "owner_id": _positive_id(owner_id)})
+
+    def groups(self):
+        return self._group()
+
+    def group(self, chat_id):
+        return self._group(f"/{_group_id(chat_id)}")
+
+    def attach_group(self, chat_id, bot_id):
+        return self._group(f"/{_group_id(chat_id)}/attach", {"bot_id": _positive_id(bot_id)})
+
+    def set_group_member(self, chat_id, user_id, status, *, can_send_messages=None, rights=None):
+        if status not in ("member", "administrator", "left"):
+            raise ValueError("Invalid group member status")
+        body = {"user_id": _positive_id(user_id), "status": status}
+        if can_send_messages is not None:
+            body["can_send_messages"] = _enabled_flag(can_send_messages)
+        if rights is not None:
+            body["rights"] = rights
+        return self._group(f"/{_group_id(chat_id)}/members", body)
+
+    def group_privacy(self):
+        return self._group("/privacy")
+
+    def set_group_privacy(self, enabled):
+        return self._group("/privacy", {"enabled": _enabled_flag(enabled)})
+
+    def inject_group_message(self, chat_id, user_id, text, *, reply_to_message_id=None):
+        body = {"user_id": _positive_id(user_id), "text": text}
+        if reply_to_message_id is not None:
+            body["reply_to_message_id"] = _positive_id(reply_to_message_id)
+        return self._group(f"/{_group_id(chat_id)}/messages", body)
+
+    def edit_group_message(self, chat_id, user_id, message_id, text):
+        return self._group(f"/{_group_id(chat_id)}/edit", {"user_id": _positive_id(user_id), "message_id": _positive_id(message_id), "text": text})
 
     def _business(self, path, body=None):
         return self._request(self._control("/business/" + path), body, self.config["control_key"])

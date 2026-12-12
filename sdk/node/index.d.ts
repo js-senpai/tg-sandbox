@@ -7,7 +7,7 @@ export interface SandboxConfig {
 export interface Message {
  message_id: number;
  from: { id: number; is_bot: boolean; first_name: string; username?: string; language_code?: string; is_premium?: boolean };
- chat: { id: number; type: string; first_name: string };
+ chat: Chat;
  date: number;
  text?: string;
  caption?: string;
@@ -20,6 +20,10 @@ export interface Message {
  reply_to_message?: Message;
  reply_markup?: {inline_keyboard: Array<Array<{text: string; callback_data: string}>>};
 }
+export interface Chat { id: number; type: string; first_name?: string; title?: string; username?: string; }
+export interface GroupAdminRights { can_restrict_members?: boolean; can_promote_members?: boolean; can_delete_messages?: boolean; }
+export interface GroupMembership { status: 'creator' | 'administrator' | 'member' | 'left' | 'restricted' | 'kicked'; can_send_messages: boolean; rights?: GroupAdminRights; promoted_by?: number; }
+export interface VirtualGroup { chat: Chat & {type: 'group' | 'supergroup'; title: string}; owner_id: number; members: Record<string, GroupMembership>; messages_disabled?: boolean; }
 export interface Document { file_id: string; file_unique_id: string; file_name: string; mime_type: string; file_size: number; }
 export interface PhotoSize { file_id: string; file_unique_id: string; width: number; height: number; file_size: number; }
 export interface MediaUpload { type: 'photo' | 'document'; bytes: Uint8Array; filename: string; caption?: string; }
@@ -57,6 +61,15 @@ export class Sandbox {
  replyKeyboard(chatId: number): Promise<ReplyKeyboardState | null>;
  pressReplyButton(chatId: number, row: number, column: number): Promise<Message>;
  messages(chatId?: number): Promise<Message[]>;
+ createGroup(title: string, type: 'group' | 'supergroup', ownerId: number): Promise<VirtualGroup>;
+ groups(): Promise<VirtualGroup[]>;
+ group(chatId: number): Promise<VirtualGroup>;
+ attachGroup(chatId: number, botId: number): Promise<VirtualGroup>;
+ setGroupMember(chatId: number, userId: number, status: 'member' | 'administrator' | 'left', options?: {canSendMessages?: boolean; rights?: GroupAdminRights}): Promise<VirtualGroup>;
+ groupPrivacy(): Promise<{enabled: boolean}>;
+ setGroupPrivacy(enabled: boolean): Promise<{enabled: boolean}>;
+ injectGroupMessage(chatId: number, userId: number, text: string, options?: {replyToMessageId?: number}): Promise<Message>;
+ editGroupMessage(chatId: number, userId: number, messageId: number, text: string): Promise<Message>;
  setBusinessEligibility(enabled: boolean): Promise<{enabled: boolean}>;
  businessEligibility(): Promise<{enabled: boolean}>;
  setBusinessAccount(userId: number, enabled: boolean): Promise<{user_id: number; enabled: boolean}>;

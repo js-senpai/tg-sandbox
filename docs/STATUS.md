@@ -151,3 +151,8 @@ Explicit can_restrict_members/can_promote_members control rights; permanent ban/
 
 ## Group message lifecycle (CI pending)
 Added explicit can_delete_messages admin right and promotion constraint; own group bot text edits, authenticated own human text edits, independently filtered edited_message updates, own-message deletion and authorized admin deletion with 48h limit, atomic strict group deleteMessages batches (all IDs must exist). All linked histories updated in one transaction; queued update and reply snapshots remain immutable. No group markup/media, ordinary deletion events or timed moderation. Test-first aea0d6fa1bc00f23a60f414425809c9341309bb7. Moderation compile correction and new tests awaiting CI. Independent QA unavailable.
+
+- Group lifecycle c5cad4f7c7ee69a15ae0034622efccd07e554792: all ten CI runs successful (runtime 49001391628/49001396174, framework, SDK, packaging and foundation); 63 runtime tests. Both moderation and group mutations now verified at runtime.
+
+## Group SDK (CI pending)
+Nine matched native group control helpers for Node/Python, negative safe chat IDs in history, TypeScript Chat and VirtualGroup/member/admin-rights types. Scoped group creation/list/get, attach, role/rights, privacy, incoming text/reply and edit; Bot API moderation stays generic. Shared history/moderation/negative-ID tests in both SDKs. Test-first f6529e1355a1b661c7dd51fcf73700790bb8eecc. CI pending, independent QA unavailable.

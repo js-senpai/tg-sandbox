@@ -92,3 +92,6 @@ Permanent text moderation and explicit scoped admin rights implemented; CI pendi
 
 ## Group message lifecycle
 Shared text edits and authorized atomic deletions implemented; CI pending. Next group SDK/framework evidence and channels.
+
+## Native group SDK
+Matched group control helpers and types implemented; CI pending. Next native framework group dispatch/moderation scenarios, then channels.

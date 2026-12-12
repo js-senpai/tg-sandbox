@@ -88,6 +88,7 @@ function albumParts(items,incoming){
 function mediaCaption(caption){if(caption!==undefined&&(typeof caption!=='string'||Array.from(caption).length>1024))throw Error('Invalid media caption');return caption}
 function localFileId(id){if(typeof id!=='string'||!/^sandbox-(doc|photo)-[a-f0-9]{64}$/.test(id))throw Error('Invalid local file ID');return id}
 function filePath(info,id){const folder=id.startsWith('sandbox-photo-')?'photos/':'documents/';if(!info||info.file_id!==id||info.file_path!==folder+id||!Number.isSafeInteger(info.file_size)||info.file_size<1||info.file_size>1048576)throw Error('Invalid sandbox file metadata');return info.file_path}
+function groupId(value){if(!Number.isSafeInteger(value)||value>=0)throw Error('Invalid group ID');return value}
 function positiveId(value){if(!Number.isSafeInteger(value)||value<1)throw Error('Invalid positive ID');return value}
 function enabledFlag(value){if(typeof value!=='boolean')throw Error('Invalid enabled flag');return value}
 function connectionId(value){if(typeof value!=='string'||!value||value.length>256)throw Error('Invalid business connection ID');return value}
@@ -123,7 +124,17 @@ class Sandbox {
  async callbacks(){this.#ensure();return request(this.apiRoot,this.#control('/callbacks'),undefined,this.config.control_key)}
  async replyKeyboard(chatId){this.#ensure();if(!Number.isSafeInteger(chatId)||chatId<1)throw Error('Invalid chat ID');return request(this.apiRoot,this.#control('/keyboards?chat_id='+chatId),undefined,this.config.control_key)}
  async pressReplyButton(chatId,row,column){this.#ensure();return request(this.apiRoot,this.#control('/keyboards'),{chat_id:chatId,row,column},this.config.control_key)}
- async messages(chatId){this.#ensure();if(chatId!==undefined&&(!Number.isSafeInteger(chatId)||chatId<1))throw Error('Invalid chat ID');return request(this.apiRoot,this.#control('/messages')+(chatId===undefined?'':'?chat_id='+chatId),undefined,this.config.control_key)}
+ async messages(chatId){this.#ensure();if(chatId!==undefined&&(!Number.isSafeInteger(chatId)||chatId===0))throw Error('Invalid chat ID');return request(this.apiRoot,this.#control('/messages')+(chatId===undefined?'':'?chat_id='+chatId),undefined,this.config.control_key)}
+ async #group(path='',body){this.#ensure();return request(this.apiRoot,this.#control('/groups'+path),body,this.config.control_key)}
+ async createGroup(title,type,ownerId){if(typeof title!=='string'||!title.trim()||!['group','supergroup'].includes(type))throw Error('Invalid group profile');return this.#group('',{title,type,owner_id:positiveId(ownerId)})}
+ async groups(){return this.#group()}
+ async group(chatId){return this.#group('/'+groupId(chatId))}
+ async attachGroup(chatId,botId){return this.#group('/'+groupId(chatId)+'/attach',{bot_id:positiveId(botId)})}
+ async setGroupMember(chatId,userId,status,{canSendMessages,rights}={}){if(!['member','administrator','left'].includes(status))throw Error('Invalid group member status');return this.#group('/'+groupId(chatId)+'/members',{user_id:positiveId(userId),status,...(canSendMessages===undefined?{}:{can_send_messages:enabledFlag(canSendMessages)}),...(rights===undefined?{}:{rights})})}
+ async groupPrivacy(){return this.#group('/privacy')}
+ async setGroupPrivacy(enabled){return this.#group('/privacy',{enabled:enabledFlag(enabled)})}
+ async injectGroupMessage(chatId,userId,text,{replyToMessageId}={}){return this.#group('/'+groupId(chatId)+'/messages',{user_id:positiveId(userId),text,...(replyToMessageId===undefined?{}:{reply_to_message_id:positiveId(replyToMessageId)})})}
+ async editGroupMessage(chatId,userId,messageId,text){return this.#group('/'+groupId(chatId)+'/edit',{user_id:positiveId(userId),message_id:positiveId(messageId),text})}
  async #business(path,body){this.#ensure();return request(this.apiRoot,this.#control('/business/'+path),body,this.config.control_key)}
  async setBusinessEligibility(enabled){return this.#business('eligibility',{enabled:enabledFlag(enabled)})}
  async businessEligibility(){return this.#business('eligibility')}
