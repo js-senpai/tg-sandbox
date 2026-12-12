@@ -14,6 +14,9 @@ M0 is in progress: initial in-memory HTTP runtime and Studio are available on th
 | M6 | API expansion, docs, packaging stabilization and release | QA signoff, compatibility matrix, security review, upgrade/rollback; human authorization for publish |
 | R1 | MTProto feasibility research | Written cost/benefit and isolated spike; does not block Bot API |
 
+## Delivery policy (owner direction, 2026-12-12)
+Functionality first: prioritize runtime behavior, real framework integration, SDKs, Business and test automation before final visual design. Keep the existing Studio only as a debugging surface; avoid landing-page redesign and polish until core functionality is stable. Final design/accessibility review remains a release gate.
+
 ## First executable tasks after foundation
 1. Pin Go toolchain and create cmd/sandbox plus test package. Test GET /health and POST /bot{token}/getMe for known and unknown synthetic tokens. Expect proper Telegram envelope and rejection. Run go test ./... and go test -race ./... once initialized.
 2. Add private chat state and update queue; test that simulated user /start yields one message update, acknowledged offsets do not replay, two environments do not leak.
@@ -23,4 +26,5 @@ M0 is in progress: initial in-memory HTTP runtime and Studio are available on th
 6. Add Studio chat and API inspector, then Business state transition vertical slice. Add Playwright flow and independent QA before MVP claims.
 
 For every milestone create an execution plan with exact signatures and red/green commands when implementation begins. Preserve ADRs and status. No package publication before names/license and release approval.
+
 
