@@ -32,6 +32,7 @@ type snapshot struct {
 type stateStore struct {
  db *sql.DB
  revision int64
+ botID int64 // zero denotes the legacy default row
 }
 
 // Open restores or creates a local SQLite environment. Authentication tokens
@@ -65,6 +66,7 @@ func Open(path,token,key string)(*server,error){
  if state.Keyboards==nil{state.Keyboards=map[int64]ReplyKeyboardState{}}
  s.restore(state)
  s.store=&stateStore{db:db,revision:revision}
+ if err=s.loadBots();err!=nil{return nil,err}
  success=true
  return s,nil
 }
@@ -100,7 +102,7 @@ func(s *server)commitState(w http.ResponseWriter,before *snapshot)bool{
   old,marshalErr:=json.Marshal(before)
   if marshalErr==nil&&bytes.Equal(old,payload){return true}
   var result sql.Result
-  result,err=s.store.db.Exec("UPDATE sandbox_state SET payload=?,revision=revision+1 WHERE id=1 AND revision=?",payload,s.store.revision)
+  if s.store.botID==0{result,err=s.store.db.Exec("UPDATE sandbox_state SET payload=?,revision=revision+1 WHERE id=1 AND revision=?",payload,s.store.revision)}else{result,err=s.store.db.Exec("UPDATE sandbox_bots SET payload=?,revision=revision+1 WHERE bot_id=? AND revision=?",payload,s.store.botID,s.store.revision)}
   if err==nil{
    var changed int64
    changed,err=result.RowsAffected()

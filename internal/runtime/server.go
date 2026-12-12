@@ -70,10 +70,16 @@ type server struct {
  nextCallback int64
  polling bool
  store *stateStore
+ registry *botRegistry
 }
 
 // New creates an isolated in-memory sandbox. Callers must bind it to loopback.
 func New(token, controlKey string) http.Handler {
+ root:=newPartition(token,controlKey)
+ root.registry=&botRegistry{bots:map[int64]*server{root.bot.ID:root}}
+ return root
+}
+func newPartition(token, controlKey string)*server {
  id,_:=strconv.ParseInt(strings.SplitN(token,":",2)[0],10,64)
  return &server{token:token,key:controlKey,bot:User{ID:id,IsBot:true,FirstName:"Sandbox Bot",Username:"sandbox_fixture_bot"},accounts:defaultAccounts(),keyboards:map[int64]ReplyKeyboardState{},nextUser:defaultUserID,messages:[]Message{},updates:[]Update{},notify:make(chan struct{}),messageUpdates:true,callbackUpdates:true,callbacks:[]CallbackState{}}
 }
@@ -107,6 +113,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter,r *http.Request) {
  }
  if strings.HasPrefix(r.URL.Path,"/sandbox/v1/"){
   if !equal(r.Header.Get("Authorization"),"Bearer "+s.key)||s.key==""{fail(w,401,"Unauthorized");return}
+  if s.registry!=nil&&(r.URL.Path=="/sandbox/v1/bots"||strings.HasPrefix(r.URL.Path,"/sandbox/v1/bots/")){s.controlBots(w,r);return}
   if r.URL.Path=="/sandbox/v1/users"||strings.HasPrefix(r.URL.Path,"/sandbox/v1/users/"){s.controlUsers(w,r);return}
   if r.URL.Path=="/sandbox/v1/keyboards"{s.controlKeyboards(w,r);return}
   if r.URL.Path=="/sandbox/v1/callbacks"{s.controlCallbacks(w,r);return}
@@ -132,7 +139,10 @@ func (s *server) ServeHTTP(w http.ResponseWriter,r *http.Request) {
  if !strings.HasPrefix(r.URL.Path,"/bot"){fail(w,404,"Not Found");return}
  parts:=strings.Split(strings.TrimPrefix(r.URL.Path,"/bot"),"/")
  if len(parts)!=2{fail(w,404,"Not Found");return}
- if !equal(parts[0],s.token){fail(w,401,"Unauthorized");return}
+ if !equal(parts[0],s.token){
+  if s.registry!=nil{if target:=s.registry.byToken(parts[0]);target!=nil&&target!=s{target.ServeHTTP(w,r);return}}
+  fail(w,401,"Unauthorized");return
+ }
  if r.Method!="POST"&&r.Method!="GET"{fail(w,405,"Method not allowed");return}
  switch parts[1] {
  case "getMe":send(w,200,s.bot,"")
