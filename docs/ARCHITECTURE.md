@@ -49,3 +49,6 @@ Per-bot memory-only exact destination authorization and webhook configuration. O
 
 ## Document storage
 Bounded immutable document bytes and metadata per partition stored in existing transactional snapshots (base64 in JSON); content hash unique ID, bot-and-name scoped file ID. Atomic history, queue and file mutation, no external file or URL resolution. Safe attachment downloads only. No garbage collection, file expiry or separate blob table in this slice.
+
+## Photo storage
+PhotoSize is a typed projection over the same immutable byte store and combined quota. Content is validated before allocation with dimension/pixel bounds and fully decoded; original bytes retained. Photo IDs have a distinct namespace and are scoped by bot/content; file_unique_id derives from content. No thumbnail generation or external network. Caption updates mutate only current ordinary message history.

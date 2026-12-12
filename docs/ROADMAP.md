@@ -65,3 +65,6 @@ Matching scoped helpers implemented; CI pending. Real framework HTTP receiver sc
 
 ## Document slice
 Local document upload/reuse, incoming fixtures, download and snapshot storage implemented; CI pending. Next photo support and native multipart SDK/framework coverage.
+
+## Photo/caption slice
+PNG/JPEG photos, scoped reuse/download, incoming fixtures and media caption mutation implemented; CI pending. Next multipart SDK and real framework media evidence, then media groups.

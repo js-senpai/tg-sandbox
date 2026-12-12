@@ -72,7 +72,7 @@ func(s *server)controlBots(w http.ResponseWriter,r *http.Request){
   if r.Method!="GET"{fail(w,405,"Method not allowed");return}
   send(w,200,botCredentials{Bot:b.currentBot(),Token:b.token},"");return
  }
- if suffix!="messages"&&suffix!="callbacks"&&suffix!="keyboards"&&suffix!="users"&&suffix!="documents"&&suffix!="webhook/allow"&&!strings.HasPrefix(suffix,"users/")&&!strings.HasPrefix(suffix,"business/"){fail(w,404,"Unknown scoped control method");return}
+ if suffix!="messages"&&suffix!="callbacks"&&suffix!="keyboards"&&suffix!="users"&&suffix!="documents"&&suffix!="photos"&&suffix!="webhook/allow"&&!strings.HasPrefix(suffix,"users/")&&!strings.HasPrefix(suffix,"business/"){fail(w,404,"Unknown scoped control method");return}
  clone:=r.Clone(r.Context());clone.URL.Path="/sandbox/v1/"+suffix;clone.URL.RawPath=""
  b.ServeHTTP(w,clone)
 }

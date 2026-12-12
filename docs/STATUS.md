@@ -104,3 +104,8 @@ Five matched Node/Python helpers: explicit authorization, authorization inspecti
 
 ## Documents and file storage (CI pending)
 Added direct multipart sendDocument and scoped file_id reuse, getFile and token-scoped raw download, authenticated incoming multipart document fixture. Immutable bytes stored in transactional snapshots; 1 MiB/file, 8 MiB/bot, 256 files; content-derived unique IDs across bots and scoped reusable IDs. Strict filename and field validation, no URL fetching, disk path access or archive extraction. Attachment-only downloads; ordinary chat permissions and update filters retained. Text omitted on media messages; caption optional. No photo, albums, business media, expiry or SDK multipart wrappers. Test-first d824dd522e7663e1f1cb267931771fe7f60743f5; CI pending, independent QA unavailable.
+
+- Document runtime b6bbdf8758c10dfb1f6d726d6bcfb70346072306 passed both complete CI cycles (runtime 48986925914/48986930450; SDK, packaging, framework and foundation). RED 48986822291: 43 existing tests passed and three new document tests failed as expected.
+
+## Photo and caption slice (CI pending)
+Added sendPhoto, incoming multipart /photos, single original PhotoSize, PNG/JPEG config and full decode with 4096-per-side and 4 million pixel bounds, scoped type-specific IDs and shared content hashes, safe getFile/download and same combined file quotas. Original bytes preserved; no thumbnails, resize or recompression. editMessageCaption supports own ordinary photo/document messages, empty caption clears; text edits on media rejected. Test-first bad7bbe58282ca92bf66e038ab400faaaf7b6b12; CI pending. No remote URLs, Business media, albums or SDK multipart helpers yet. No independent QA or visual changes.
