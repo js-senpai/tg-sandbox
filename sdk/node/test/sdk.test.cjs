@@ -228,3 +228,25 @@ test('scoped media SDK byte upload, reuse and download',async()=>{
   }finally{await child.stop()}
  }finally{await root.stop()}
 });
+
+test('native album SDK preserves order and bot scope',async()=>{
+ const root=await Sandbox.start({binary});
+ try{
+  const child=await root.createBot({first_name:'Album',username:'album_sdk_bot'});
+  try{
+   const items=[{type:'document',bytes:Buffer.from('first'),filename:'first.txt',caption:'One'},{type:'document',bytes:Buffer.from('second'),filename:'second.txt'}];
+   const messages=await child.injectMediaGroup(items);
+   assert.equal(messages.length,2);
+   assert.equal(messages[0].media_group_id,messages[1].media_group_id);
+   assert.equal(messages[0].caption,'One');
+   assert.deepEqual(await child.downloadFile(messages[1].document.file_id),Buffer.from('second'));
+   const reused=await child.sendMediaGroup(100001,[{type:'document',fileId:messages[0].document.file_id},items[1]]);
+   assert.equal(reused.length,2);
+   assert.notEqual(reused[0].media_group_id,messages[0].media_group_id);
+   await assert.rejects(child.injectMediaGroup([items[0]]));
+   await assert.rejects(root.sendMediaGroup(100001,messages.map(m=>({type:'document',fileId:m.document.file_id}))));
+   assert.equal((await root.messages()).length,0);
+   assert.equal((await child.messages()).length,4);
+  }finally{await child.stop()}
+ }finally{await root.stop()}
+});

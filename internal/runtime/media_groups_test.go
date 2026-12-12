@@ -78,3 +78,23 @@ func TestIncomingMediaGroupRollbackAndRestart(t *testing.T){
  if len(updates)!=2||updates[0].(map[string]any)["message"].(map[string]any)["media_group_id"]!=gid||updates[1].(map[string]any)["message"].(map[string]any)["media_group_id"]!=gid{t.Fatal(res)}
  if len(h.documents)!=2||!h.accounts[user].Started{t.Fatal("lost persisted album")}
 }
+
+func TestFrameworkMediaTransportVariants(t *testing.T){
+ h:=New("123456:local_test",controlKey).(*server)
+ fields:=map[string]string{"chat_id":"100001","method":"sendDocument"}
+ code,res:=mediaMultipart(t,h,botPath+"sendDocument",fields,map[string][]byte{"document":[]byte("fixture")})
+ if code!=200{t.Fatal(code,res)}
+ doc:=res["result"].(map[string]any)["document"].(map[string]any)
+ id:=doc["file_id"].(string)
+ route:="/file/bot123456%3Alocal_test/documents/"+id
+ w:=httptest.NewRecorder();h.ServeHTTP(w,httptest.NewRequest("GET",route,nil))
+ if w.Code!=200||w.Body.String()!="fixture"{t.Fatal(w.Code,w.Body.String())}
+ for _,bad:=range []string{"/file/bot123456%3Alocal_test/documents%2F"+id,"/file/bot123456%3Alocal_test/documents/%2e%2e/"+id,"/file/bot123456%3Alocal_test/documents/%73"+id[1:]}{
+  w=httptest.NewRecorder();h.ServeHTTP(w,httptest.NewRequest("GET",bad,nil))
+  if w.Code!=404{t.Fatal(bad,w.Code)}
+ }
+ fields["method"]="sendPhoto"
+ if code,_:=mediaMultipart(t,h,botPath+"sendDocument",fields,map[string][]byte{"document":[]byte("fixture")});code!=400{t.Fatal(code)}
+ fields=map[string]string{"chat_id":"100001","method":"sendMediaGroup","media":`[{"type":"document","media":"attach://a"},{"type":"document","media":"attach://b"}]`}
+ if code,res:=mediaMultipart(t,h,botPath+"sendMediaGroup",fields,map[string][]byte{"a":[]byte("a"),"b":[]byte("b")});code!=200{t.Fatal(code,res)}
+}

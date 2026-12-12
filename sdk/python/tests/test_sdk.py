@@ -264,6 +264,25 @@ class SandboxTests(unittest.TestCase):
                 self.assertEqual(child.webhook_info()["url"], "")
                 self.assertEqual(child.webhook_authorization()["url"], "")
 
+    def test_media_group_sdk(self):
+        with Sandbox.start(BINARY) as root:
+            with root.create_bot("Album", "album_sdk_bot") as child:
+                items = [{"type": "document", "data": b"first", "filename": "first.txt", "caption": "One"}, {"type": "document", "data": b"second", "filename": "second.txt"}]
+                messages = child.inject_media_group(items)
+                self.assertEqual(len(messages), 2)
+                self.assertEqual(messages[0]["media_group_id"], messages[1]["media_group_id"])
+                self.assertEqual(messages[0]["caption"], "One")
+                self.assertEqual(child.download_file(messages[1]["document"]["file_id"]), b"second")
+                reused = child.send_media_group(100001, [{"type": "document", "file_id": messages[0]["document"]["file_id"]}, items[1]])
+                self.assertEqual(len(reused), 2)
+                self.assertNotEqual(reused[0]["media_group_id"], messages[0]["media_group_id"])
+                with self.assertRaises((ValueError, RuntimeError)):
+                    child.inject_media_group(items[:1])
+                with self.assertRaises(RuntimeError):
+                    root.send_media_group(100001, [{"type": "document", "file_id": m["document"]["file_id"]} for m in messages])
+                self.assertEqual(root.messages(), [])
+                self.assertEqual(len(child.messages()), 4)
+
     def test_missing_binary(self):
         with self.assertRaises(OSError):
             Sandbox.start(BINARY + ".missing")
