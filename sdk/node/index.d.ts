@@ -10,8 +10,11 @@ export interface Message {
  chat: { id: number; type: string; first_name: string };
  date: number;
  text: string;
+ edit_date?: number;
+ reply_to_message?: Message;
  reply_markup?: {inline_keyboard: Array<Array<{text: string; callback_data: string}>>};
 }
+export interface ReplyKeyboardState { keyboard: string[][]; one_time_keyboard: boolean; resize_keyboard: boolean; hidden: boolean; }
 export interface UserProfile { first_name: string; username?: string; language_code?: string; is_premium?: boolean; }
 export interface Account { user: Message['from']; started: boolean; blocked: boolean; }
 export interface CallbackQuery { id: string; from: Message['from']; message: Message; chat_instance: string; data: string; }
@@ -32,6 +35,8 @@ export class Sandbox {
  updateUserSettings(userId: number, settings: {blocked?: boolean; is_premium?: boolean}): Promise<Account>;
  clickButton(messageId: number, row: number, column: number): Promise<CallbackQuery>;
  callbacks(): Promise<CallbackState[]>;
+ replyKeyboard(chatId: number): Promise<ReplyKeyboardState | null>;
+ pressReplyButton(chatId: number, row: number, column: number): Promise<Message>;
  messages(chatId?: number): Promise<Message[]>;
  stop(): Promise<void>;
 }

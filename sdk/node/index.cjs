@@ -74,6 +74,8 @@ class Sandbox {
  async updateUserSettings(userId,settings){this.#ensure();if(!Number.isSafeInteger(userId)||userId<1)throw Error('Invalid user ID');return request(this.apiRoot,'/sandbox/v1/users/'+userId+'/settings',settings,this.config.control_key)}
  async clickButton(messageId,row,column){this.#ensure();return request(this.apiRoot,'/sandbox/v1/callbacks',{message_id:messageId,row,column},this.config.control_key)}
  async callbacks(){this.#ensure();return request(this.apiRoot,'/sandbox/v1/callbacks',undefined,this.config.control_key)}
+ async replyKeyboard(chatId){this.#ensure();if(!Number.isSafeInteger(chatId)||chatId<1)throw Error('Invalid chat ID');return request(this.apiRoot,'/sandbox/v1/keyboards?chat_id='+chatId,undefined,this.config.control_key)}
+ async pressReplyButton(chatId,row,column){this.#ensure();return request(this.apiRoot,'/sandbox/v1/keyboards',{chat_id:chatId,row,column},this.config.control_key)}
  async messages(chatId){this.#ensure();if(chatId!==undefined&&(!Number.isSafeInteger(chatId)||chatId<1))throw Error('Invalid chat ID');return request(this.apiRoot,'/sandbox/v1/messages'+(chatId===undefined?'':'?chat_id='+chatId),undefined,this.config.control_key)}
  async stop(){if(this.#closed)return;this.#closed=true;await terminate(this.#child)}
 }

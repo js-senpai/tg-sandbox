@@ -230,6 +230,14 @@ class Sandbox:
     def callbacks(self):
         return self._request('/sandbox/v1/callbacks', key=self.config['control_key'])
 
+    def reply_keyboard(self, chat_id):
+        if type(chat_id) is not int or chat_id < 1:
+            raise ValueError("Invalid chat ID")
+        return self._request(f"/sandbox/v1/keyboards?chat_id={chat_id}", key=self.config["control_key"])
+
+    def press_reply_button(self, chat_id, row, column):
+        return self._request("/sandbox/v1/keyboards", {"chat_id": chat_id, "row": row, "column": column}, self.config["control_key"])
+
     def messages(self, chat_id=None):
         if chat_id is not None and (type(chat_id) is not int or chat_id < 1):
             raise ValueError("Invalid chat ID")

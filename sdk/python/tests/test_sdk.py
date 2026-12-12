@@ -98,6 +98,24 @@ class SandboxTests(unittest.TestCase):
                 self.assertEqual(poll.call_count, 1)
             self.assertEqual(s.messages(), [])
 
+    def test_message_lifecycle_and_reply_keyboard(self):
+        with Sandbox.start(BINARY) as s:
+            incoming = s.send_message("question")
+            m = s.bot_api("sendMessage", chat_id=100001, text="draft",
+                          reply_parameters={"message_id": incoming["message_id"]})
+            self.assertEqual(m["reply_to_message"]["text"], "question")
+            edited = s.bot_api("editMessageText", chat_id=100001, message_id=m["message_id"], text="answer")
+            self.assertEqual(edited["text"], "answer")
+            s.bot_api("deleteMessage", chat_id=100001, message_id=m["message_id"])
+            s.bot_api("sendMessage", chat_id=100001, text="Choose",
+                      reply_markup={"keyboard":[[{"text":"Yes"}]],"one_time_keyboard":True})
+            self.assertEqual(s.reply_keyboard(100001)["keyboard"], [["Yes"]])
+            self.assertEqual(s.press_reply_button(100001, 0, 0)["text"], "Yes")
+            self.assertTrue(s.reply_keyboard(100001)["hidden"])
+            s.bot_api("sendMessage", chat_id=100001, text="Done", reply_markup={"remove_keyboard":True})
+            self.assertIsNone(s.reply_keyboard(100001))
+            self.assertEqual([m["text"] for m in s.messages()], ["question", "Choose", "Yes", "Done"])
+
     def test_missing_binary(self):
         with self.assertRaises(OSError):
             Sandbox.start(BINARY + ".missing")

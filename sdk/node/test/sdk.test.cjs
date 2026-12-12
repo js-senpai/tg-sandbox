@@ -80,3 +80,22 @@ test('virtual accounts, private histories and blocked state through SDK',async()
   assert.equal((await s.users()).find(a=>a.user.id===alice).blocked,true);
  }finally{await s.stop()}
 });
+
+test('reply, edit, delete and text keyboard through SDK',async()=>{
+ const s=await Sandbox.start({binary});
+ try{
+  const input=await s.sendMessage('question');
+  const m=await s.botApi('sendMessage',{chat_id:100001,text:'draft',reply_parameters:{message_id:input.message_id}});
+  assert.equal(m.reply_to_message.text,'question');
+  const edited=await s.botApi('editMessageText',{chat_id:100001,message_id:m.message_id,text:'answer'});
+  assert.equal(edited.text,'answer');
+  await s.botApi('deleteMessage',{chat_id:100001,message_id:m.message_id});
+  await s.botApi('sendMessage',{chat_id:100001,text:'Choose',reply_markup:{keyboard:[[{text:'Yes'}]],one_time_keyboard:true}});
+  assert.deepEqual((await s.replyKeyboard(100001)).keyboard,[['Yes']]);
+  assert.equal((await s.pressReplyButton(100001,0,0)).text,'Yes');
+  assert.equal((await s.replyKeyboard(100001)).hidden,true);
+  await s.botApi('sendMessage',{chat_id:100001,text:'Done',reply_markup:{remove_keyboard:true}});
+  assert.equal(await s.replyKeyboard(100001),null);
+  assert.deepEqual((await s.messages()).map(m=>m.text),['question','Choose','Yes','Done']);
+ }finally{await s.stop()}
+});
