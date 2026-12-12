@@ -87,6 +87,7 @@ func(s *server)attachSharedAccount(w http.ResponseWriter,r *http.Request,id int6
  }
  member:=Account{User:a.User,SharedIdentity:true}
  s.accounts[id]=member
+ if source.businessOwners[id]{s.businessOwners[id]=true}
  if id>s.nextUser{s.nextUser=id}
  if !s.commitAccounts(w,before){return}
  send(w,200,member,"")

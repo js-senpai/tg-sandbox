@@ -92,6 +92,7 @@ func Open(path,token,key string)(*server,error){
   if err=s.migrateAccounts();err!=nil{return nil,err}
  }else if err=s.loadRelationalAccounts();err!=nil{return nil,err}
  for _,b:=range s.registry.bots{if !b.validBusinessState()||!b.validBusinessMessages(){return nil,errors.New("invalid business connection state")}}
+ if err=s.normalizeBusinessOwners();err!=nil{return nil,err}
  success=true
  return s,nil
 }

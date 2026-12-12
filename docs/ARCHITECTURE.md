@@ -40,3 +40,6 @@ New accounts use environment-wide ID allocation (999 non-fixture IDs maximum) an
 ## SQLite schema v2
 
 Current user identity and membership storage is relational; snapshot account maps are retained only in memory and in v1 migration input. The composite identity key (scope_bot_id,user_id) distinguishes shared identity (scope 0) from legacy/fixture identities. Memberships store bot_id, user_id, identity scope and local flags with a foreign key. V1 migrates transactionally with partition revision bumps; v2 opens load and validate relational state. Domain/history/update snapshots remain; do not downgrade a migrated file. See ADR 0004.
+
+## Global Business owner switch
+Account-wide Business Mode for shared virtual users is projected into each linked partition snapshot. A registry-to-ordered-partition lock acquisition and atomic root-guarded transaction propagate changes; all subscribed queues are preflighted before revocation. Existing divergent flags are reconciled by union on open; no new connections are activated. Per-bot rights, eligibility, selection and histories remain separate. Fixture/legacy-local identities are excluded. No new schema version is required; this remains a transitional projection, not a separate normalized Business table.

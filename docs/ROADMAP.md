@@ -53,3 +53,6 @@ Text edit/read/delete and incoming fixture change events implemented; CI pending
 
 ## Business SDK
 Native scoped Business control helpers and integration tests implemented, pending CI; framework Business scenarios next.
+
+## Global Business owner switch
+Shared identity activation, cross-bot revocation, attach inheritance and migration implemented; CI pending. Next: Webhooks with explicit loopback allowlist, polling exclusion, delivery acknowledgement and failure tests.

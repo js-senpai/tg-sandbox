@@ -125,16 +125,7 @@ func(s *server)controlBusiness(w http.ResponseWriter,r *http.Request){
  case "/sandbox/v1/business/accounts":
   var p struct{UserID int64 `json:"user_id"`;Enabled *bool `json:"enabled"`}
   if !strictJSON(w,r,&p)||p.Enabled==nil{fail(w,400,"Bad Request: invalid business account");return}
-  s.mu.Lock();defer s.mu.Unlock()
-  if _,ok:=s.accounts[p.UserID];!ok{fail(w,400,"Bad Request: user not found");return}
-  ids:=[]int64{}
-  if !*p.Enabled&&s.businessConnections[p.UserID].IsEnabled{ids=append(ids,p.UserID)}
-  if !s.businessQueueSpace(w,len(ids)){return}
-  before:=s.checkpoint()
-  if *p.Enabled{s.businessOwners[p.UserID]=true}else{delete(s.businessOwners,p.UserID)}
-  s.disableBusiness(ids)
-  if !s.commitState(w,before){return}
-  send(w,200,map[string]any{"user_id":p.UserID,"enabled":*p.Enabled},"")
+  s.setGlobalBusinessOwner(w,p.UserID,*p.Enabled)
  case "/sandbox/v1/business/connections":
   var p struct{
    UserID int64 `json:"user_id"`
