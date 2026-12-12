@@ -37,6 +37,32 @@ for(const kind of cases){
   assert.deepEqual(messages.map(m=>m.text),['/start','reply from '+kind]);
   assert.deepEqual(await api('/bot'+token+'/getUpdates',{}),[]);
   console.log(kind+': update, real handler, reply and acknowledgement verified');
+  // Telegraf 4.16.3 predates the current Business API surface.
+  if(kind!=='telegraf'){
+   const owner=(await api('/sandbox/v1/users',{first_name:'Business Owner'},true)).user.id;
+   const peer=(await api('/sandbox/v1/users',{first_name:'Customer'},true)).user.id;
+   await api('/sandbox/v1/business/eligibility',{enabled:true},true);
+   await api('/sandbox/v1/business/accounts',{user_id:owner,enabled:true},true);
+   const connection=await api('/sandbox/v1/business/connections',{user_id:owner,is_enabled:true,rights:{can_reply:true}},true);
+   await api('/sandbox/v1/business/chats',{business_connection_id:connection.id,chat_id:peer,enabled:true},true);
+   // Subscribe before injecting the fixture; allowed_updates is sticky.
+   await api('/bot'+token+'/getUpdates',{allowed_updates:['business_message']});
+   const incoming=await api('/sandbox/v1/business/messages',{business_connection_id:connection.id,chat_id:peer,text:'Business question'},true);
+   fixture=spawn(cmd,args,{env:{...process.env,TG_TEST_API_ROOT:root,TG_TEST_BOT_TOKEN:token,TG_TEST_BUSINESS_ID:connection.id},stdio:['ignore','pipe','pipe']});
+   let businessLog='';fixture.stdout.on('data',s=>{businessLog+=s});fixture.stderr.on('data',s=>{businessLog+=s});
+   const businessTimer=setTimeout(()=>fixture.kill('SIGKILL'),30000);
+   let businessCode;try{[businessCode]=await once(fixture,'exit')}finally{clearTimeout(businessTimer)}
+   console.log(businessLog.replaceAll(token,'[synthetic-token]').replaceAll(key,'[control-key]'));
+   assert.equal(businessCode,0,kind+' Business fixture failed');
+   const history=await api('/sandbox/v1/business/messages?business_connection_id='+encodeURIComponent(connection.id),null,true);
+   assert.deepEqual(history.map(m=>m.text),['Business question','business reply from '+kind]);
+   assert.equal(history[0].message_id,incoming.message_id);
+   assert.equal(history[1].from.id,owner);
+   assert.equal(history[1].sender_business_bot.id,123456);
+   assert.deepEqual(await api('/bot'+token+'/getUpdates',{}),[]);
+   assert.deepEqual((await api('/sandbox/v1/messages',null,true)).map(m=>m.text),['/start','reply from '+kind]);
+   console.log(kind+': Business update dispatch, connection lookup, reply, isolation and acknowledgement verified');
+  }
  }finally{
   if(fixture?.exitCode===null&&fixture?.signalCode===null)fixture.kill('SIGKILL');
   child.kill('SIGTERM');

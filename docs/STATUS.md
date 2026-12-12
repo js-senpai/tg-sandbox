@@ -77,3 +77,5 @@ Added text edit of bot-authored replies, readBusinessMessage, deleteBusinessMess
 
 ## M2 — native Business SDK (CI pending)
 Matching Node/Python control wrappers for eligibility, owner, connections, chats, customer messages/edit/delete, history/read IDs and deterministic clock; TypeScript declarations, scoped child-bot integration tests and documentation. Test-first commit 472a22a850fb29496dee1d93769a62e62f997ebc. No duplicated simulator logic, no remote calls, no design changes. Framework Business fixtures are the next separate commit; independent QA unavailable.
+
+- Added real Business handler smoke scenarios to pinned grammY 1.35.0, aiogram 3.18.0 and PTB 21.11.1: inbound update dispatch, lookup, reply attribution, separate history and acknowledgement. Telegraf 4.16.3 retains ordinary command scenario only. Framework CI pending; no claim of verified Business compatibility before results.

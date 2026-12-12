@@ -8,6 +8,58 @@ TOKEN = os.environ["TG_TEST_BOT_TOKEN"]
 assert re.fullmatch(r"http://127\.0\.0\.1:\d+", ROOT)
 assert re.fullmatch(r"123456:[a-f0-9]+", TOKEN)
 
+BUSINESS_ID = os.environ.get("TG_TEST_BUSINESS_ID")
+
+async def aiogram_business():
+    from aiogram import Bot, Dispatcher
+    from aiogram.client.session.aiohttp import AiohttpSession
+    from aiogram.client.telegram import TelegramAPIServer
+
+    async with Bot(token=TOKEN, session=AiohttpSession(api=TelegramAPIServer.from_base(ROOT))) as bot:
+        dp = Dispatcher()
+        handled = 0
+
+        @dp.business_message()
+        async def receive(message):
+            nonlocal handled
+            assert message.business_connection_id == BUSINESS_ID
+            connection = await bot.get_business_connection(BUSINESS_ID)
+            assert connection.is_enabled
+            await bot.send_message(chat_id=message.chat.id, text="business reply from aiogram", business_connection_id=BUSINESS_ID)
+            handled += 1
+
+        updates = await bot.get_updates(timeout=1, allowed_updates=["business_message"])
+        assert len(updates) == 1
+        await dp.feed_update(bot, updates[0])
+        assert handled == 1
+        await bot.get_updates(offset=updates[0].update_id + 1, timeout=0)
+
+async def ptb_business():
+    from telegram import Update
+    from telegram.ext import Application, TypeHandler
+
+    app = (Application.builder().token(TOKEN)
+           .base_url(ROOT + "/bot")
+           .base_file_url(ROOT + "/file/bot").build())
+    handled = 0
+
+    async def receive(update, context):
+        nonlocal handled
+        message = update.business_message
+        assert message.business_connection_id == BUSINESS_ID
+        connection = await context.bot.get_business_connection(BUSINESS_ID)
+        assert connection.is_enabled
+        await context.bot.send_message(chat_id=message.chat.id, text="business reply from ptb", business_connection_id=BUSINESS_ID)
+        handled += 1
+
+    app.add_handler(TypeHandler(Update, receive))
+    async with app:
+        updates = await app.bot.get_updates(timeout=1, allowed_updates=["business_message"])
+        assert len(updates) == 1
+        await app.process_update(updates[0])
+        assert handled == 1
+        await app.bot.get_updates(offset=updates[0].update_id + 1, timeout=0)
+
 async def aiogram_fixture():
     from aiogram import Bot, Dispatcher
     from aiogram.client.session.aiohttp import AiohttpSession
@@ -49,6 +101,7 @@ async def ptb_fixture():
 
 if __name__ == "__main__":
     kind = sys.argv[1]
-    asyncio.run({"aiogram": aiogram_fixture, "ptb": ptb_fixture}[kind]())
+    fixtures = {"aiogram": aiogram_business, "ptb": ptb_business} if BUSINESS_ID else {"aiogram": aiogram_fixture, "ptb": ptb_fixture}
+    asyncio.run(fixtures[kind]())
     print(kind + " command dispatch passed")
 

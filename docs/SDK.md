@@ -198,3 +198,5 @@ print(sandbox.business_messages(connection["id"]))
 sandbox.advance_business_clock(86400)
 ```
 Read-only control helpers expose eligibility, accounts, connections, chats, history, read IDs and clock. Customer edit/delete helpers inject fixture actions, not bot actions. Bot operations use the existing generic bot API call. All control calls use the selected bot scope and authenticated loopback transport; no simulation logic is duplicated in SDKs. Business remains a limited experimental slice.
+
+Business compatibility smoke scenarios target pinned grammY 1.35.0, aiogram 3.18.0 and python-telegram-bot 21.11.1. Telegraf 4.16.3 is tested for ordinary commands only. See CI for verification status; no full-framework parity claim.
