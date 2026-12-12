@@ -1,6 +1,6 @@
 # Compatibility target matrix
 
-Four pinned frameworks passed command dispatch, native polling lifecycle and callback button handling on Linux through the source SDK adapters. All other targets and broader behavior remain planned / unverified. Configurability alone does not imply compatibility. Pin exact framework versions before testing and publish CI evidence per version, platform and transport.
+Four pinned frameworks passed command dispatch, native polling lifecycle, callback button handling, text reply/edit/delete and reply keyboard interaction on Linux through the source SDK adapters. All other targets and broader behavior remain planned / unverified. Configurability alone does not imply compatibility. Pin exact framework versions before testing and publish CI evidence per version, platform and transport.
 
 | Ecosystem | Framework | Integration approach |
 | --- | --- | --- |
@@ -22,12 +22,14 @@ Four pinned frameworks passed command dispatch, native polling lifecycle and cal
 
 | Framework | Tested version | Result |
 | --- | --- | --- |
-| Telegraf | 4.16.3 | PASS — commands, native polling, inline callback |
-| grammY | 1.35.0 | PASS — commands, native polling, inline callback |
-| aiogram | 3.18.0 | PASS — commands, native polling, inline callback |
-| python-telegram-bot | 21.11.1 | PASS — commands, native polling, inline callback |
+| Telegraf | 4.16.3 | PASS — commands, polling, inline callback, text lifecycle, reply keyboard |
+| grammY | 1.35.0 | PASS — commands, polling, inline callback, text lifecycle, reply keyboard |
+| aiogram | 3.18.0 | PASS — commands, polling, inline callback, text lifecycle, reply keyboard |
+| python-telegram-bot | 21.11.1 | PASS — commands, polling, inline callback, text lifecycle, reply keyboard |
 
 See [fixture instructions](../compatibility/README.md). Additional native polling evidence: [48976288901](https://github.com/js-senpai/tg-sandbox/actions/runs/48976288901). Callback roundtrip evidence: [48976572190](https://github.com/js-senpai/tg-sandbox/actions/runs/48976572190), commit 22bb49f63ae4d48d9220007581de2514f92e3c0f. SDK lifecycle and local installation tested separately on Linux x64, macOS ARM64, Windows x64. Framework integration outside Linux, broader version ranges and other API behavior remain unverified.
+
+Message lifecycle evidence: [48978234192](https://github.com/js-senpai/tg-sandbox/actions/runs/48978234192), commit 70c7146fbaa757314e28ed3eecb99b8201761462. The four real framework handlers create a reply, edit it, delete it, send a keyboard, handle the button's text and remove the keyboard. This verifies the selected scenario, not every option or Telegram API version.
 
 ## Remaining coverage
 Test suite for each: getMe/init, polling and webhook where supported, command, callback, reply/edit/delete, multipart upload and download, error 400/403/429, shutdown and isolated concurrent instances. Business and payment tests only where framework version supports them.

@@ -103,3 +103,25 @@ with Sandbox.start('./sandbox-sdk.exe', database_path='./sandbox.sqlite') as san
     sandbox.update_user_settings(user_id, blocked=True)
 ```
 New users must initiate a private chat; blocked users cannot interact until explicitly unblocked. The default test user 100001 remains pre-started. Without a chat ID, history returns all messages for this sandbox. Account list methods users() return user, started and blocked. Premium is represented in User.is_premium, not a full subscription simulation. Blocking does not generate my_chat_member events yet. Python retries only transient connection reset/abort on read-only calls, at most twice after the first attempt; mutating methods and getUpdates are never automatically retried. Studio account selection is deferred.
+
+## Message lifecycle and reply keyboards
+
+Bot API supports same-chat text replies (reply_parameters with message_id and optional allow_sending_without_reply; legacy reply_to_message_id), bot-owned editMessageText, editMessageReplyMarkup and private deleteMessage under 48 hours. Inline markup omitted in edit clears it in this slice. The historical reply snapshot contains at most one level. Deleted messages are removed from control history, not from already enqueued updates. User edits and edited_message updates are not implemented. Reply-keyboard-origin message edit restrictions and full Telegram parity are not yet modeled.
+
+Node:
+```js
+const incoming = await sandbox.sendMessage('Question');
+const answer = await sandbox.botApi('sendMessage', {
+  chat_id: 100001, text: 'Draft',
+  reply_parameters: {message_id: incoming.message_id}
+});
+await sandbox.botApi('editMessageText', {chat_id: 100001, message_id: answer.message_id, text: 'Updated'});
+await sandbox.botApi('deleteMessage', {chat_id: 100001, message_id: answer.message_id});
+await sandbox.botApi('sendMessage', {
+  chat_id: 100001, text: 'Choose',
+  reply_markup: {keyboard: [[{text: 'Yes'}]], one_time_keyboard: true}
+});
+const keyboard = await sandbox.replyKeyboard(100001);
+await sandbox.pressReplyButton(100001, 0, 0);
+```
+Python equivalent: sandbox.reply_keyboard(chat_id) and sandbox.press_reply_button(chat_id, row, column). Rows and columns are zero-based. Read returns null/None when no keyboard is active. Press enqueues a message update if subscribed, not callback_query. One-time keyboard press marks the keyboard hidden, and another explicit press models reopening it. ReplyKeyboardRemove clears it. Resize is metadata; no complete client visibility simulation, selective, persistent, special contact/location/poll/WebApp buttons or ForceReply. Each chat has independent keyboard state, persisted when SQLite is enabled. The UI is intentionally unchanged.

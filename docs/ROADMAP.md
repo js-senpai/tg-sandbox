@@ -1,6 +1,6 @@
 # Delivery roadmap
 
-M0 technical implementation gates are satisfied for the scoped prototype; independent QA remains pending. M1 has started with callback-only inline keyboards and observable callback answers. Opt-in SQLite persistence and multiple virtual private accounts are implemented in the first M1 slices. Multi-bot routing, normalized storage, message replies/edits/deletion, files and actual webhook delivery remain planned. Estimates intentionally omitted until P0 validates complexity. Team Lead owns sequencing; QA independently verifies each exit criterion.
+M0 technical implementation gates are satisfied for the scoped prototype; independent QA remains pending. M1 has started with callback-only inline keyboards and observable callback answers. Opt-in SQLite persistence and multiple virtual private accounts are implemented in the first M1 slices. Private text replies, bot-authored edits, inline markup edits, deletion and per-chat text reply keyboards are implemented and tested. Multi-bot routing, normalized storage, user-authored edit events, files and actual webhook delivery remain planned. Estimates intentionally omitted until P0 validates complexity. Team Lead owns sequencing; QA independently verifies each exit criterion.
 
 | ID | Work | Exit gate |
 | --- | --- | --- |

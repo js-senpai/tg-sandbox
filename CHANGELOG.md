@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased — 2026-12-12
+- Added private text message replies, editMessageText, editMessageReplyMarkup and deleteMessage with chat ownership, deletion age and rollback checks.
+- Added persistent per-chat text reply keyboards, remove/one-time behavior and Node/Python SDK controls.
+- Extended native polling fixtures for all four pinned frameworks to exercise the message lifecycle and reply keyboard interaction.
 - Added optional SQLite state persistence with atomic writes, revision conflict detection, rollback and SDK restart options.
 - Added multiple virtual private users, targeted histories, language/Premium fields, first-contact and block settings; callbacks route to the correct user.
 - Added bounded Python read-only transport retries for transient connection resets; no automatic retry of mutations or getUpdates.

@@ -20,3 +20,5 @@ node compatibility/node/polling.mjs grammy
 PYTHONPATH=sdk/python python compatibility/python/polling.py aiogram
 PYTHONPATH=sdk/python python compatibility/python/polling.py ptb
 ```
+
+The native polling fixtures additionally exercise /lifecycle: framework-native reply, edit, delete, text reply keyboard and removal after a real text handler. See docs/COMPATIBILITY.md for verified scope.
