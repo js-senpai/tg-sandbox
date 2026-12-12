@@ -18,12 +18,26 @@ try{
   bot.start(ctx=>ctx.reply('reply '+ctx.message.text));
   bot.command('menu',ctx=>ctx.reply('Choose',{reply_markup:{inline_keyboard:[[{text:'Confirm',callback_data:'confirm'}]]}}));
   bot.action('confirm',async ctx=>{await ctx.answerCbQuery('Confirmed');await ctx.reply('Callback handled')});
+  bot.command('lifecycle',async ctx=>{
+   const draft=await ctx.reply('Draft',{reply_parameters:{message_id:ctx.message.message_id}});
+   await ctx.telegram.editMessageText(ctx.chat.id,draft.message_id,undefined,'Edited');
+   await ctx.telegram.deleteMessage(ctx.chat.id,draft.message_id);
+   await ctx.reply('Pick',{reply_markup:{keyboard:[[{text:'Yes'}]],one_time_keyboard:true}});
+  });
+  bot.hears('Yes',ctx=>ctx.reply('Accepted',{reply_markup:{remove_keyboard:true}}));
   task=bot.launch({allowedUpdates:['message','callback_query']},()=>{started=true});
  }else{
   bot=new Bot(sandbox.token,sandbox.adapters.grammy());
   bot.command('start',ctx=>ctx.reply('reply '+ctx.message.text));
   bot.command('menu',ctx=>ctx.reply('Choose',{reply_markup:{inline_keyboard:[[{text:'Confirm',callback_data:'confirm'}]]}}));
   bot.callbackQuery('confirm',async ctx=>{await ctx.answerCallbackQuery({text:'Confirmed'});await ctx.reply('Callback handled')});
+  bot.command('lifecycle',async ctx=>{
+   const draft=await ctx.reply('Draft',{reply_parameters:{message_id:ctx.message.message_id}});
+   await ctx.api.editMessageText(ctx.chat.id,draft.message_id,'Edited');
+   await ctx.api.deleteMessage(ctx.chat.id,draft.message_id);
+   await ctx.reply('Pick',{reply_markup:{keyboard:[[{text:'Yes'}]],one_time_keyboard:true}});
+  });
+  bot.hears('Yes',ctx=>ctx.reply('Accepted',{reply_markup:{remove_keyboard:true}}));
   task=bot.start({timeout:1,allowed_updates:['message','callback_query'],onStart:()=>{started=true}});
  }
  task.catch(e=>{if(!stopping)failure=e});
@@ -44,11 +58,19 @@ try{
  assert.equal(answer.text,'Confirmed');
  await until(async()=>(await sandbox.botApi('getWebhookInfo')).pending_update_count===0);
  assert.deepEqual((await sandbox.messages()).map(m=>m.text),['/start first','reply /start first','/start second','reply /start second','/menu','Choose','Callback handled']);
+ await sandbox.sendMessage('/lifecycle');
+ await until(async()=>(await sandbox.replyKeyboard(100001))!==null);
+ assert.deepEqual((await sandbox.replyKeyboard(100001)).keyboard,[['Yes']]);
+ assert.ok(!(await sandbox.messages()).some(m=>m.text==='Draft'||m.text==='Edited'));
+ await sandbox.pressReplyButton(100001,0,0);
+ await until(async()=>(await sandbox.messages()).some(m=>m.text==='Accepted'));
+ assert.equal(await sandbox.replyKeyboard(100001),null);
+ await until(async()=>(await sandbox.botApi('getWebhookInfo')).pending_update_count===0);
  stopping=true;
  await bot.stop();
  await task;
  assert.deepEqual(await sandbox.botApi('getUpdates',{timeout:0}),[]);
- console.log(kind+': native polling, commands, inline callback, acknowledgements and shutdown passed');
+ console.log(kind+': native polling, commands, inline callback, message lifecycle, reply keyboard, acknowledgements and shutdown passed');
 }catch(e){
  console.error(kind+' polling failed: '+String(e.message).replaceAll(sandbox.token,'[token]').replaceAll(sandbox.config.control_key,'[key]'));
  process.exitCode=1;

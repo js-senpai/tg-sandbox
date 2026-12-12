@@ -43,12 +43,24 @@ async def scenario(sandbox, task=None):
     assert answer["answered"] and answer["text"] == "Confirmed"
     await wait_until(acknowledged, task)
     assert [m["text"] for m in await asyncio.to_thread(sandbox.messages)] == expected + ["/menu", "Choose", "Callback handled"]
+    await asyncio.to_thread(sandbox.send_message, "/lifecycle")
+    async def keyboard_ready():
+        return await asyncio.to_thread(sandbox.reply_keyboard, 100001) is not None
+    await wait_until(keyboard_ready, task)
+    assert (await asyncio.to_thread(sandbox.reply_keyboard, 100001))["keyboard"] == [["Yes"]]
+    assert not any(m["text"] in ("Draft", "Edited") for m in await asyncio.to_thread(sandbox.messages))
+    await asyncio.to_thread(sandbox.press_reply_button, 100001, 0, 0)
+    async def accepted():
+        return any(m["text"] == "Accepted" for m in await asyncio.to_thread(sandbox.messages))
+    await wait_until(accepted, task)
+    assert await asyncio.to_thread(sandbox.reply_keyboard, 100001) is None
+    await wait_until(acknowledged, task)
 
 async def aiogram(sandbox):
     from aiogram import Bot, Dispatcher
     from aiogram.filters import CommandStart, Command
     from aiogram import F
-    from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
+    from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton, ReplyKeyboardMarkup, KeyboardButton, ReplyKeyboardRemove, ReplyParameters
     ready = asyncio.Event()
     async with Bot(token=sandbox.token, session=sandbox.adapters.aiogram()) as bot:
         dp = Dispatcher()
@@ -65,6 +77,15 @@ async def aiogram(sandbox):
         async def callback(query):
             await query.answer("Confirmed")
             await query.message.answer("Callback handled")
+        @dp.message(Command("lifecycle"))
+        async def lifecycle(message):
+            draft = await message.answer("Draft", reply_parameters=ReplyParameters(message_id=message.message_id))
+            await draft.edit_text("Edited")
+            await draft.delete()
+            await message.answer("Pick", reply_markup=ReplyKeyboardMarkup(keyboard=[[KeyboardButton(text="Yes")]], one_time_keyboard=True))
+        @dp.message(F.text == "Yes")
+        async def yes(message):
+            await message.answer("Accepted", reply_markup=ReplyKeyboardRemove(remove_keyboard=True))
         task = asyncio.create_task(dp.start_polling(
             bot, polling_timeout=1, handle_signals=False,
             allowed_updates=["message", "callback_query"], close_bot_session=False))
@@ -77,8 +98,8 @@ async def aiogram(sandbox):
             await asyncio.wait_for(task, 8)
 
 async def ptb(sandbox):
-    from telegram.ext import Application, CommandHandler, CallbackQueryHandler
-    from telegram import InlineKeyboardMarkup, InlineKeyboardButton
+    from telegram.ext import Application, CommandHandler, CallbackQueryHandler, MessageHandler, filters
+    from telegram import InlineKeyboardMarkup, InlineKeyboardButton, ReplyKeyboardMarkup, KeyboardButton, ReplyKeyboardRemove, ReplyParameters
     opts = sandbox.adapters.ptb()
     app = (Application.builder().token(sandbox.token)
            .base_url(opts["base_url"]).base_file_url(opts["base_file_url"]).build())
@@ -92,6 +113,15 @@ async def ptb(sandbox):
     async def callback(update, context):
         await update.callback_query.answer("Confirmed")
         await update.callback_query.message.reply_text("Callback handled")
+    async def lifecycle(update, context):
+        draft = await update.message.reply_text("Draft", reply_parameters=ReplyParameters(message_id=update.message.message_id))
+        await draft.edit_text("Edited")
+        await draft.delete()
+        await update.message.reply_text("Pick", reply_markup=ReplyKeyboardMarkup([[KeyboardButton("Yes")]], one_time_keyboard=True))
+    async def yes(update, context):
+        await update.message.reply_text("Accepted", reply_markup=ReplyKeyboardRemove())
+    app.add_handler(CommandHandler("lifecycle", lifecycle))
+    app.add_handler(MessageHandler(filters.Regex("^Yes$"), yes))
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("menu", menu))
     app.add_handler(CallbackQueryHandler(callback, pattern="^confirm$"))
@@ -115,7 +145,7 @@ async def main(kind):
         except Exception as exc:
             print(kind + " polling failed: " + str(exc).replace(sandbox.token, "[token]").replace(sandbox.config["control_key"], "[key]"), file=sys.stderr)
             raise SystemExit(1) from None
-    print(kind + ": native polling, commands, inline callback, acknowledgements and shutdown passed")
+    print(kind + ": native polling, commands, inline callback, message lifecycle, reply keyboard, acknowledgements and shutdown passed")
 
 if __name__ == "__main__":
     asyncio.run(main(sys.argv[1]))
