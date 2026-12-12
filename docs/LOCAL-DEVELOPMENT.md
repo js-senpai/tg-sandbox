@@ -13,7 +13,7 @@ curl -X POST "http://127.0.0.1:7777/bot<SYNTHETIC_TOKEN>/getUpdates" -H 'Content
 curl -X POST "http://127.0.0.1:7777/bot<SYNTHETIC_TOKEN>/sendMessage" -H 'Content-Type: application/json' -d '{"chat_id":100001,"text":"Hello!"}'
 ```
 
-The Studio displays the actual stored reply. No automatic bot response is fabricated. The runtime supports getMe, immediate getUpdates (nonnegative offset/limit), text-only sendMessage and authenticated control message endpoints; unsupported methods and parameters fail explicitly. One private chat, bounded in-memory messages; no persistence, long polling, callback, file, webhook, business or framework support yet. Bind is loopback only. Use separate processes for independent environments. Terminal credentials are local and ephemeral; do not share logs.
+The Studio displays the actual stored reply. No automatic bot response is fabricated. The runtime supports getMe, getUpdates (immediate or long polling up to 50 seconds, offset and limit, sticky allowed_updates), text-only sendMessage, getWebhookInfo, deleteWebhook (polling bootstrap only), and authenticated control message endpoints; unsupported methods and parameters fail explicitly. One private chat, bounded in-memory messages; no persistence, callback, file, webhook delivery, business or verified framework support yet. Bind is loopback only. Use separate processes for independent environments. Terminal credentials are local and ephemeral; do not share logs.
 
 ```sh
 go test -race -v ./...

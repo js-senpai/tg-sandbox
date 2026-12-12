@@ -5,6 +5,7 @@ import (
  "embed"
  "encoding/json"
  "io"
+ "regexp"
  "net/http"
  "net/url"
  "strconv"
@@ -34,6 +35,12 @@ type Message struct {
  Chat Chat `json:"chat"`
  Date int64 `json:"date"`
  Text string `json:"text"`
+ Entities []Entity `json:"entities,omitempty"`
+}
+type Entity struct {
+ Type string `json:"type"`
+ Offset int `json:"offset"`
+ Length int `json:"length"`
 }
 type Update struct {
  ID int64 `json:"update_id"`
@@ -47,12 +54,15 @@ type server struct {
  messages []Message
  updates []Update
  nextMessage,nextUpdate int64
+ notify chan struct{}
+ messageUpdates bool
+ polling bool
 }
 
 // New creates an isolated in-memory sandbox. Callers must bind it to loopback.
 func New(token, controlKey string) http.Handler {
  id,_:=strconv.ParseInt(strings.SplitN(token,":",2)[0],10,64)
- return &server{token:token,key:controlKey,bot:User{ID:id,IsBot:true,FirstName:"Sandbox Bot",Username:"sandbox_fixture_bot"},user:User{ID:100001,FirstName:"Test User"},chat:Chat{ID:100001,Type:"private",FirstName:"Test User"},messages:[]Message{},updates:[]Update{}}
+ return &server{token:token,key:controlKey,bot:User{ID:id,IsBot:true,FirstName:"Sandbox Bot",Username:"sandbox_fixture_bot"},user:User{ID:100001,FirstName:"Test User"},chat:Chat{ID:100001,Type:"private",FirstName:"Test User"},messages:[]Message{},updates:[]Update{},notify:make(chan struct{}),messageUpdates:true}
 }
 func send(w http.ResponseWriter,code int,result any,description string) {
  w.Header().Set("Content-Type","application/json")
@@ -92,7 +102,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter,r *http.Request) {
    if !decode(w,r,&p)||!validText(p.Text){fail(w,400,"Bad Request: invalid text");return}
    s.mu.Lock()
    if len(s.messages)>=10000||len(s.updates)>=10000{s.mu.Unlock();fail(w,429,"Sandbox capacity reached");return}
-   m:=s.addMessage(s.user,p.Text);s.nextUpdate++;s.updates=append(s.updates,Update{ID:s.nextUpdate,Message:m});s.mu.Unlock()
+   m:=s.addMessage(s.user,p.Text);if s.messageUpdates{s.nextUpdate++;s.updates=append(s.updates,Update{ID:s.nextUpdate,Message:m});close(s.notify);s.notify=make(chan struct{})};s.mu.Unlock()
    send(w,200,m,"")
   default:fail(w,405,"Method not allowed")
   }
@@ -106,14 +116,16 @@ func (s *server) ServeHTTP(w http.ResponseWriter,r *http.Request) {
  switch parts[1] {
  case "getMe":send(w,200,s.bot,"")
  case "getUpdates":
+  s.getUpdates(w,r)
+ case "getWebhookInfo":
+  s.mu.Lock();n:=len(s.updates);s.mu.Unlock()
+  send(w,200,map[string]any{"url":"","has_custom_certificate":false,"pending_update_count":n},"")
+ case "deleteWebhook":
   p,err:=params(w,r);if err!=nil{fail(w,400,"Bad Request: invalid parameters");return}
-  offset,ok:=intParam(p,"offset",0);limit,ok2:=intParam(p,"limit",100)
-  if !ok||!ok2||offset<0||limit<1||limit>100{fail(w,400,"Bad Request: unsupported offset or limit");return}
-  // The first slice is intentionally immediate polling; long-poll timeout is not implemented.
-  if timeout,valid:=intParam(p,"timeout",0);!valid||timeout!=0{fail(w,400,"Bad Request: long polling not implemented");return}
-  if _,exists:=p["allowed_updates"];exists{fail(w,400,"Bad Request: allowed_updates not implemented");return}
-  s.mu.Lock();i:=0;for i<len(s.updates)&&s.updates[i].ID<offset{i++};s.updates=append([]Update{},s.updates[i:]...)
-  n:=len(s.updates);if int64(n)>limit{n=int(limit)};u:=append([]Update{},s.updates[:n]...);s.mu.Unlock();send(w,200,u,"")
+  for k:=range p{if k!="drop_pending_updates"{fail(w,400,"Bad Request: unsupported parameter");return}}
+  drop,ok:=boolParam(p,"drop_pending_updates");if !ok{fail(w,400,"Bad Request: invalid drop_pending_updates");return}
+  if drop{s.mu.Lock();s.updates=[]Update{};s.mu.Unlock()}
+  send(w,200,true,"")
  case "sendMessage":
   p,err:=params(w,r);if err!=nil{fail(w,400,"Bad Request: invalid parameters");return}
   for k:=range p{if k!="chat_id"&&k!="text"{fail(w,400,"Bad Request: unsupported sendMessage parameter");return}}
@@ -123,7 +135,8 @@ func (s *server) ServeHTTP(w http.ResponseWriter,r *http.Request) {
  default:fail(w,404,"Not Found: method not implemented")
  }
 }
-func (s *server)addMessage(from User,text string)Message{s.nextMessage++;m:=Message{ID:s.nextMessage,From:from,Chat:s.chat,Date:time.Now().Unix(),Text:text};s.messages=append(s.messages,m);return m}
+func (s *server)addMessage(from User,text string)Message{s.nextMessage++;m:=Message{ID:s.nextMessage,From:from,Chat:s.chat,Date:time.Now().Unix(),Text:text};if !from.IsBot{if match:=commandRE.FindStringSubmatch(text);len(match)>1{m.Entities=[]Entity{{Type:"bot_command",Offset:0,Length:len(match[1])}}}};s.messages=append(s.messages,m);return m}
+var commandRE=regexp.MustCompile(`^(/[A-Za-z0-9_]{1,32}(@[A-Za-z0-9_]{1,32})?)(\s|$)`)
 func validText(s string)bool{return strings.TrimSpace(s)!=""&&utf8.RuneCountInString(s)<=4096}
 func decode(w http.ResponseWriter,r *http.Request,out any)bool{
  r.Body=http.MaxBytesReader(w,r.Body,65536)
@@ -136,9 +149,52 @@ func params(w http.ResponseWriter,r *http.Request)(map[string]any,error){
  if r.Method=="GET"||strings.HasPrefix(r.Header.Get("Content-Type"),"application/x-www-form-urlencoded"){
   r.Body=http.MaxBytesReader(w,r.Body,65536);if err:=r.ParseForm();err!=nil{return nil,err};for k,v:=range r.Form{if len(v)!=1{return nil,io.ErrUnexpectedEOF};p[k]=v[0]};return p,nil
  }
+ if r.ContentLength==0{return p,nil}
  if !decode(w,r,&p)||p==nil{return nil,io.ErrUnexpectedEOF};return p,nil
 }
 func intParam(p map[string]any,k string,def int64)(int64,bool){
  v,exists:=p[k];if !exists{return def,true}
  var str string;switch x:=v.(type){case string:str=x;case json.Number:str=x.String();default:return 0,false};i,err:=strconv.ParseInt(str,10,64);return i,err==nil
+}
+
+func boolParam(p map[string]any,k string)(bool,bool){
+ v,exists:=p[k];if !exists{return false,true}
+ switch x:=v.(type){case bool:return x,true;case string:if x=="true"||x=="1"{return true,true};if x=="false"||x=="0"{return false,true}}
+ return false,false
+}
+// allowed_updates is sticky; existing queued events are not retroactively filtered.
+func allowedMessages(v any)(bool,bool){
+ if str,ok:=v.(string);ok{if json.Unmarshal([]byte(str),&v)!=nil{return false,false}}
+ a,ok:=v.([]any);if !ok{return false,false}
+ if len(a)==0{return true,true};found:=false
+ for _,item:=range a{kind,ok:=item.(string);if !ok||kind==""{return false,false};if kind=="message"{found=true}}
+ return found,true
+}
+func (s *server)getUpdates(w http.ResponseWriter,r *http.Request){
+ p,err:=params(w,r);if err!=nil{fail(w,400,"Bad Request: invalid parameters");return}
+ for k:=range p{switch k{case "offset","limit","timeout","allowed_updates":default:fail(w,400,"Bad Request: unsupported parameter");return}}
+ offset,ok:=intParam(p,"offset",0);limit,ok2:=intParam(p,"limit",100);timeout,ok3:=intParam(p,"timeout",0)
+ if !ok||!ok2||!ok3||limit<1||limit>100||timeout<0||timeout>50{fail(w,400,"Bad Request: invalid offset, limit or timeout (0-50 seconds)");return}
+ allowed,hasAllowed:=p["allowed_updates"];allowMessage:=true
+ if hasAllowed{var valid bool;allowMessage,valid=allowedMessages(allowed);if !valid{fail(w,400,"Bad Request: invalid allowed_updates");return}}
+ s.mu.Lock()
+ if s.polling{s.mu.Unlock();fail(w,409,"Conflict: another getUpdates request is active");return}
+ if hasAllowed{s.messageUpdates=allowMessage}
+ if offset<0{
+  n:=int64(len(s.updates));if offset > -n{s.updates=append([]Update{},s.updates[n+offset:]...)}
+ }else{
+  i:=0;for i<len(s.updates)&&s.updates[i].ID<offset{i++};s.updates=append([]Update{},s.updates[i:]...)
+ }
+ s.polling=true;s.mu.Unlock()
+ defer func(){s.mu.Lock();s.polling=false;s.mu.Unlock()}()
+ timer:=time.NewTimer(time.Duration(timeout)*time.Second);defer timer.Stop()
+ for{
+  s.mu.Lock()
+  n:=len(s.updates);if int64(n)>limit{n=int(limit)}
+  if n>0||timeout==0{u:=append([]Update{},s.updates[:n]...);s.mu.Unlock();send(w,200,u,"");return}
+  notify:=s.notify;s.mu.Unlock()
+  select{case <-r.Context().Done():return
+  case <-timer.C:send(w,200,[]Update{},"");return
+  case <-notify:}
+ }
 }

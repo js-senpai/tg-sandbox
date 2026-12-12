@@ -23,9 +23,9 @@ func main(){
  token:="123456:"+secret();key:=secret()
  addr:=listener.Addr().String()
  h:=sandbox.New(token,key)
- server:=&http.Server{Handler:http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){if r.Host!=addr&&r.Host!=fmt.Sprintf("localhost:%d",listener.Addr().(*net.TCPAddr).Port){http.Error(w,"Invalid host",http.StatusForbidden);return};h.ServeHTTP(w,r)}),ReadHeaderTimeout:5*time.Second,ReadTimeout:10*time.Second,WriteTimeout:15*time.Second,IdleTimeout:30*time.Second,MaxHeaderBytes:16384}
- fmt.Printf("TG Sandbox pre-alpha (in-memory)\nStudio: http://%s/studio/\nBot API root: http://%s\nSynthetic bot token: %s\nLocal control key: %s\n",addr,addr,token,key)
  ctx,stop:=signal.NotifyContext(context.Background(),os.Interrupt,syscall.SIGTERM);defer stop()
+ server:=&http.Server{Handler:http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){if r.Host!=addr&&r.Host!=fmt.Sprintf("localhost:%d",listener.Addr().(*net.TCPAddr).Port){http.Error(w,"Invalid host",http.StatusForbidden);return};h.ServeHTTP(w,r)}),ReadHeaderTimeout:5*time.Second,ReadTimeout:10*time.Second,WriteTimeout:60*time.Second,BaseContext:func(net.Listener)context.Context{return ctx},IdleTimeout:30*time.Second,MaxHeaderBytes:16384}
+ fmt.Printf("TG Sandbox pre-alpha (in-memory)\nStudio: http://%s/studio/\nBot API root: http://%s\nSynthetic bot token: %s\nLocal control key: %s\n",addr,addr,token,key)
  go func(){<-ctx.Done();c,cancel:=context.WithTimeout(context.Background(),5*time.Second);defer cancel();_ = server.Shutdown(c)}()
  if err:=server.Serve(listener);err!=nil&&err!=http.ErrServerClosed{log.Fatal(err)}
 }
