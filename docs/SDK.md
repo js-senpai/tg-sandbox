@@ -47,7 +47,7 @@ The SDK is synchronous. Async applications can use asyncio.to_thread to call SDK
 - stop/close terminates an owned process and prevents further requests through that client. Explicit lifecycle cleanup is required; no guarantee of cleanup after an abrupt host crash.
 - config contains local credentials; never log or commit it. Bot API calls do not follow redirects or use proxy configuration. Only explicit loopback URLs are accepted.
 - botApi/bot_api accepts method names and JSON parameters, not arbitrary URLs. Unsupported methods are rejected by the runtime.
-- The current SDK is limited to the M0 runtime: one bot, one private chat, bounded in-memory state, no durable database or webhook delivery.
+- The current SDK supports the M0 runtime and early M1 callbacks: one bot, one private chat, bounded in-memory state, no durable database or webhook delivery.
 
 ## Development packaging spike
 
@@ -70,5 +70,11 @@ node --test sdk/node/test/*.test.cjs
 python -m unittest discover -s sdk/python/tests -v
 ```
 
-See docs/STATUS.md and the CI runs for verified results. Source-only SDK tests check real child processes, attach/stop ownership, isolation, synthetic credential validation and message roundtrips. Native framework lifecycle tests and SDK-specific framework integration remain follow-up work.
+See docs/STATUS.md and the CI runs for verified results. Source-only SDK tests check real child processes, attach/stop ownership, isolation, synthetic credential validation and message roundtrips. Native framework lifecycle and callback scenarios through SDK adapters passed for four pinned framework versions on Linux. See docs/COMPATIBILITY.md.
 
+
+## Simulate an inline button
+
+A bot sends a message with reply_markup.inline_keyboard containing callback_data buttons. The test client selects a real stored button using message ID, zero-based row and column. This enqueues a callback_query update when subscribed. The bot can answer using answerCallbackQuery and the test can inspect the actual stored answer.
+
+Node: await sandbox.clickButton(messageId, 0, 0); await sandbox.callbacks(). Python: sandbox.click_button(message_id, 0, 0); sandbox.callbacks(). The click returns the callback query object. No arbitrary callback data injection. Current slice supports text and show_alert answers; nonzero cache_time, URL/Web App buttons and expiry are unsupported. State is in-memory. Studio rendering is deferred.

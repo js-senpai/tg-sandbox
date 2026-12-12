@@ -1,6 +1,6 @@
 # Delivery roadmap
 
-M0 is in progress: initial in-memory HTTP runtime and Studio are available on the development branch. Other runtime milestones remain planned. Estimates intentionally omitted until P0 validates complexity. Team Lead owns sequencing; QA independently verifies each exit criterion.
+M0 technical implementation gates are satisfied for the scoped prototype; independent QA remains pending. M1 has started with callback-only inline keyboards and observable callback answers. Persistence, additional accounts/chats, message edits/deletion, files and actual webhook delivery remain planned. Estimates intentionally omitted until P0 validates complexity. Team Lead owns sequencing; QA independently verifies each exit criterion.
 
 | ID | Work | Exit gate |
 | --- | --- | --- |

@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased — 2026-12-12
+- Verified native framework polling lifecycle through both SDKs and callback roundtrips for all four pinned frameworks.
+- Added callback-only inline keyboards, authenticated button clicks, callback updates, answer state and SDK methods. Strict unsupported behavior remains explicit.
+- Two subsequent Windows wheel installation checks passed; initial transport failure remains documented with unconfirmed cause.
 - Added JSON startup handshake and native Node.js/Python SDK lifecycle, control and Bot API methods, and adapters for four framework targets.
 - Added native platform packaging spike: npm SDK and runtime tarballs, Python platform wheels, SHA-256 manifest and offline installation smoke. No registry publication.
 - Prioritized functionality over final design per owner direction.
