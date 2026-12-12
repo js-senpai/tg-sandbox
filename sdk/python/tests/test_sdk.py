@@ -116,6 +116,26 @@ class SandboxTests(unittest.TestCase):
             self.assertIsNone(s.reply_keyboard(100001))
             self.assertEqual([m["text"] for m in s.messages()], ["question", "Choose", "Yes", "Done"])
 
+    def test_multi_bot_restart(self):
+        with tempfile.TemporaryDirectory() as temp:
+            db = Path(temp) / "state.sqlite"
+            with Sandbox.start(BINARY, database_path=db) as root:
+                with root.create_bot("Support", "support_test_bot") as bot:
+                    bot_id, token = bot.bot_id, bot.token
+                    root.send_message("root")
+                    bot.send_message("child")
+                    self.assertEqual(bot.bot_api("getMe")["username"], "support_test_bot")
+                    self.assertEqual(bot.bot_api("getUpdates")[0]["message"]["text"], "child")
+                    self.assertEqual(root.bot_api("getUpdates")[0]["message"]["text"], "root")
+                    root.bot_api("getUpdates", offset=2)
+                    self.assertEqual(len(bot.bot_api("getUpdates")), 1)
+                self.assertEqual(len(root.list_bots()), 2)
+            with Sandbox.start(BINARY, database_path=db) as root:
+                with root.for_bot(bot_id) as bot:
+                    self.assertNotEqual(bot.token, token)
+                    self.assertEqual([m["text"] for m in bot.messages()], ["child"])
+                    self.assertEqual([m["text"] for m in root.messages()], ["root"])
+
     def test_missing_binary(self):
         with self.assertRaises(OSError):
             Sandbox.start(BINARY + ".missing")

@@ -4,7 +4,7 @@ const {resolve}=require('node:path');
 const http=require('node:http');
 
 function validate(config){
- if(!config||config.protocol_version!==1||typeof config.api_root!=='string'||!/^http:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}$/.test(config.api_root)||Number(config.api_root.split(':').at(-1))>65535||typeof config.bot_token!=='string'||!/^123456:[a-f0-9]{48}$/.test(config.bot_token)||typeof config.control_key!=='string'||!config.control_key||config.control_key.length>256)throw Error('Invalid local sandbox configuration');
+ if(!config||config.protocol_version!==1||typeof config.api_root!=='string'||!/^http:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}$/.test(config.api_root)||Number(config.api_root.split(':').at(-1))>65535||typeof config.bot_token!=='string'||!/^1234[0-9]{2}:[a-f0-9]{48}$/.test(config.bot_token)||Number(config.bot_token.split(':')[0])<123456||Number(config.bot_token.split(':')[0])>123487||typeof config.control_key!=='string'||!config.control_key||config.control_key.length>256)throw Error('Invalid local sandbox configuration');
  return Object.freeze({protocol_version:1,api_root:config.api_root,bot_token:config.bot_token,control_key:config.control_key});
 }
 function request(root,path,body,key){
@@ -52,6 +52,8 @@ class Sandbox {
  constructor(config,child){this.#config=validate(config);this.#child=child}
  get config(){return this.#config}
  get token(){return this.#config.bot_token}
+ get botId(){return Number(this.token.split(':')[0])}
+ #control(path){return '/sandbox/v1'+(this.botId===123456?'':'/bots/'+this.botId)+path}
  get apiRoot(){return this.#config.api_root}
  get studioUrl(){return this.apiRoot+'/studio/'}
  get adapters(){this.#ensure();return {telegraf:()=>({telegram:{apiRoot:this.apiRoot}}),grammy:()=>({client:{apiRoot:this.apiRoot}})}}
@@ -68,15 +70,18 @@ class Sandbox {
  #ensure(){if(this.#closed)throw Error('Sandbox client is closed')}
  async #verify(){const h=await request(this.apiRoot,'/health');if(h?.status!=='ready'||h.protocol_version!==1)throw Error('Sandbox protocol mismatch');const bot=await this.botApi('getMe');if(bot?.is_bot!==true)throw Error('Invalid sandbox bot');await this.messages()}
  async botApi(method,params={}){this.#ensure();if(typeof method!=='string'||! /^[A-Za-z][A-Za-z0-9]*$/.test(method))throw Error('Invalid Bot API method');return request(this.apiRoot,'/bot'+this.token+'/'+method,params)}
- async sendMessage(text,userId){this.#ensure();return request(this.apiRoot,'/sandbox/v1/messages',{text,...(userId===undefined?{}:{user_id:userId})},this.config.control_key)}
- async createUser(profile){this.#ensure();return request(this.apiRoot,'/sandbox/v1/users',profile,this.config.control_key)}
- async users(){this.#ensure();return request(this.apiRoot,'/sandbox/v1/users',undefined,this.config.control_key)}
- async updateUserSettings(userId,settings){this.#ensure();if(!Number.isSafeInteger(userId)||userId<1)throw Error('Invalid user ID');return request(this.apiRoot,'/sandbox/v1/users/'+userId+'/settings',settings,this.config.control_key)}
- async clickButton(messageId,row,column){this.#ensure();return request(this.apiRoot,'/sandbox/v1/callbacks',{message_id:messageId,row,column},this.config.control_key)}
- async callbacks(){this.#ensure();return request(this.apiRoot,'/sandbox/v1/callbacks',undefined,this.config.control_key)}
- async replyKeyboard(chatId){this.#ensure();if(!Number.isSafeInteger(chatId)||chatId<1)throw Error('Invalid chat ID');return request(this.apiRoot,'/sandbox/v1/keyboards?chat_id='+chatId,undefined,this.config.control_key)}
- async pressReplyButton(chatId,row,column){this.#ensure();return request(this.apiRoot,'/sandbox/v1/keyboards',{chat_id:chatId,row,column},this.config.control_key)}
- async messages(chatId){this.#ensure();if(chatId!==undefined&&(!Number.isSafeInteger(chatId)||chatId<1))throw Error('Invalid chat ID');return request(this.apiRoot,'/sandbox/v1/messages'+(chatId===undefined?'':'?chat_id='+chatId),undefined,this.config.control_key)}
+ async sendMessage(text,userId){this.#ensure();return request(this.apiRoot,this.#control('/messages'),{text,...(userId===undefined?{}:{user_id:userId})},this.config.control_key)}
+ async createUser(profile){this.#ensure();return request(this.apiRoot,this.#control('/users'),profile,this.config.control_key)}
+ async users(){this.#ensure();return request(this.apiRoot,this.#control('/users'),undefined,this.config.control_key)}
+ async updateUserSettings(userId,settings){this.#ensure();if(!Number.isSafeInteger(userId)||userId<1)throw Error('Invalid user ID');return request(this.apiRoot,this.#control('/users/'+userId+'/settings'),settings,this.config.control_key)}
+ async clickButton(messageId,row,column){this.#ensure();return request(this.apiRoot,this.#control('/callbacks'),{message_id:messageId,row,column},this.config.control_key)}
+ async callbacks(){this.#ensure();return request(this.apiRoot,this.#control('/callbacks'),undefined,this.config.control_key)}
+ async replyKeyboard(chatId){this.#ensure();if(!Number.isSafeInteger(chatId)||chatId<1)throw Error('Invalid chat ID');return request(this.apiRoot,this.#control('/keyboards?chat_id='+chatId),undefined,this.config.control_key)}
+ async pressReplyButton(chatId,row,column){this.#ensure();return request(this.apiRoot,this.#control('/keyboards'),{chat_id:chatId,row,column},this.config.control_key)}
+ async messages(chatId){this.#ensure();if(chatId!==undefined&&(!Number.isSafeInteger(chatId)||chatId<1))throw Error('Invalid chat ID');return request(this.apiRoot,this.#control('/messages')+(chatId===undefined?'':'?chat_id='+chatId),undefined,this.config.control_key)}
+ async listBots(){this.#ensure();return request(this.apiRoot,'/sandbox/v1/bots',undefined,this.config.control_key)}
+ async createBot(profile){this.#ensure();const result=await request(this.apiRoot,'/sandbox/v1/bots',profile,this.config.control_key);return Sandbox.attach({...this.config,bot_token:result.bot_token})}
+ async forBot(botId){this.#ensure();if(!Number.isSafeInteger(botId)||botId<123456||botId>123487)throw Error('Invalid bot ID');const result=await request(this.apiRoot,'/sandbox/v1/bots/'+botId,undefined,this.config.control_key);return Sandbox.attach({...this.config,bot_token:result.bot_token})}
  async stop(){if(this.#closed)return;this.#closed=true;await terminate(this.#child)}
 }
 module.exports={Sandbox};

@@ -25,6 +25,7 @@ export class Sandbox {
  static attach(config: SandboxConfig): Promise<Sandbox>;
  readonly config: SandboxConfig;
  readonly token: string;
+ readonly botId: number;
  readonly apiRoot: string;
  readonly studioUrl: string;
  readonly adapters: {telegraf(): {telegram: {apiRoot: string}}; grammy(): {client: {apiRoot: string}}};
@@ -38,6 +39,9 @@ export class Sandbox {
  replyKeyboard(chatId: number): Promise<ReplyKeyboardState | null>;
  pressReplyButton(chatId: number, row: number, column: number): Promise<Message>;
  messages(chatId?: number): Promise<Message[]>;
+ listBots(): Promise<Message['from'][]>;
+ createBot(profile: {first_name: string; username: string}): Promise<Sandbox>;
+ forBot(botId: number): Promise<Sandbox>;
  stop(): Promise<void>;
 }
 

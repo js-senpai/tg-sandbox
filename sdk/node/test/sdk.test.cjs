@@ -99,3 +99,28 @@ test('reply, edit, delete and text keyboard through SDK',async()=>{
   assert.deepEqual((await s.messages()).map(m=>m.text),['question','Choose','Yes','Done']);
  }finally{await s.stop()}
 });
+
+test('multiple bot clients isolate updates and persist independently',async()=>{
+ const fs=require('node:fs/promises'),os=require('node:os'),path=require('node:path');
+ const dir=await fs.mkdtemp(path.join(os.tmpdir(),'tg-bots-'));
+ const databasePath=path.join(dir,'sandbox.sqlite');
+ let root;
+ try{
+  root=await Sandbox.start({binary,databasePath});
+  const bot=await root.createBot({first_name:'Support',username:'support_test_bot'});
+  const id=bot.botId,token=bot.token;
+  await root.sendMessage('root');await bot.sendMessage('child');
+  assert.equal((await bot.botApi('getMe')).username,'support_test_bot');
+  assert.equal((await bot.botApi('getUpdates'))[0].message.text,'child');
+  assert.equal((await root.botApi('getUpdates'))[0].message.text,'root');
+  await root.botApi('getUpdates',{offset:2});
+  assert.equal((await bot.botApi('getUpdates')).length,1);
+  await bot.stop();assert.equal((await root.listBots()).length,2);
+  await root.stop();root=await Sandbox.start({binary,databasePath});
+  const restored=await root.forBot(id);
+  assert.notEqual(restored.token,token);
+  assert.deepEqual((await restored.messages()).map(m=>m.text),['child']);
+  assert.deepEqual((await root.messages()).map(m=>m.text),['root']);
+  await restored.stop();
+ }finally{if(root)await root.stop();await fs.rm(dir,{recursive:true,force:true})}
+});

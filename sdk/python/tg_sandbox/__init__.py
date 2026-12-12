@@ -29,7 +29,8 @@ def _validate(config):
         or not re.fullmatch(r"http://127\.0\.0\.1:[1-9][0-9]{0,4}", root)
         or int(root.rsplit(":", 1)[1]) > 65535
         or not isinstance(token, str)
-        or not re.fullmatch(r"123456:[a-f0-9]{48}", token)
+        or not re.fullmatch(r"1234[0-9]{2}:[a-f0-9]{48}", token)
+        or not 123456 <= int(token.split(":")[0]) <= 123487
         or not isinstance(key, str) or not key or len(key) > 256):
         raise ValueError("Invalid local sandbox configuration")
     return MappingProxyType(dict(protocol_version=1, api_root=root, bot_token=token, control_key=key))
@@ -98,6 +99,13 @@ class Sandbox:
     @property
     def token(self):
         return self._config["bot_token"]
+
+    @property
+    def bot_id(self):
+        return int(self.token.split(":")[0])
+
+    def _control(self, path):
+        return "/sandbox/v1" + ("" if self.bot_id == 123456 else f"/bots/{self.bot_id}") + path
 
     @property
     def api_root(self):
@@ -211,38 +219,51 @@ class Sandbox:
         body = {"text": text}
         if user_id is not None:
             body["user_id"] = user_id
-        return self._request("/sandbox/v1/messages", body, self.config["control_key"])
+        return self._request(self._control("/messages"), body, self.config["control_key"])
 
     def create_user(self, first_name, **profile):
-        return self._request("/sandbox/v1/users", {"first_name": first_name, **profile}, self.config["control_key"])
+        return self._request(self._control("/users"), {"first_name": first_name, **profile}, self.config["control_key"])
 
     def users(self):
-        return self._request("/sandbox/v1/users", key=self.config["control_key"])
+        return self._request(self._control("/users"), key=self.config["control_key"])
 
     def update_user_settings(self, user_id, **settings):
         if type(user_id) is not int or user_id < 1:
             raise ValueError("Invalid user ID")
-        return self._request(f"/sandbox/v1/users/{user_id}/settings", settings, self.config["control_key"])
+        return self._request(self._control(f"/users/{user_id}/settings"), settings, self.config["control_key"])
 
     def click_button(self, message_id, row, column):
-        return self._request('/sandbox/v1/callbacks', {'message_id': message_id, 'row': row, 'column': column}, self.config['control_key'])
+        return self._request(self._control('/callbacks'), {'message_id': message_id, 'row': row, 'column': column}, self.config['control_key'])
 
     def callbacks(self):
-        return self._request('/sandbox/v1/callbacks', key=self.config['control_key'])
+        return self._request(self._control('/callbacks'), key=self.config['control_key'])
 
     def reply_keyboard(self, chat_id):
         if type(chat_id) is not int or chat_id < 1:
             raise ValueError("Invalid chat ID")
-        return self._request(f"/sandbox/v1/keyboards?chat_id={chat_id}", key=self.config["control_key"])
+        return self._request(self._control(f"/keyboards?chat_id={chat_id}"), key=self.config["control_key"])
 
     def press_reply_button(self, chat_id, row, column):
-        return self._request("/sandbox/v1/keyboards", {"chat_id": chat_id, "row": row, "column": column}, self.config["control_key"])
+        return self._request(self._control("/keyboards"), {"chat_id": chat_id, "row": row, "column": column}, self.config["control_key"])
 
     def messages(self, chat_id=None):
         if chat_id is not None and (type(chat_id) is not int or chat_id < 1):
             raise ValueError("Invalid chat ID")
-        path = "/sandbox/v1/messages" if chat_id is None else f"/sandbox/v1/messages?chat_id={chat_id}"
+        path = self._control("/messages") if chat_id is None else self._control(f"/messages?chat_id={chat_id}")
         return self._request(path, key=self.config["control_key"])
+
+    def list_bots(self):
+        return self._request("/sandbox/v1/bots", key=self.config["control_key"])
+
+    def create_bot(self, first_name, username):
+        result = self._request("/sandbox/v1/bots", {"first_name": first_name, "username": username}, self.config["control_key"])
+        return Sandbox.attach({**self.config, "bot_token": result["bot_token"]})
+
+    def for_bot(self, bot_id):
+        if type(bot_id) is not int or not 123456 <= bot_id <= 123487:
+            raise ValueError("Invalid bot ID")
+        result = self._request(f"/sandbox/v1/bots/{bot_id}", key=self.config["control_key"])
+        return Sandbox.attach({**self.config, "bot_token": result["bot_token"]})
 
     def close(self):
         if not self._closed:
