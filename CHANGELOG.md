@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased — 2026-12-12
+- Added JSON startup handshake and native Node.js/Python SDK lifecycle, control and Bot API methods, and adapters for four framework targets.
+- Added native platform packaging spike: npm SDK and runtime tarballs, Python platform wheels, SHA-256 manifest and offline installation smoke. No registry publication.
 - Prioritized functionality over final design per owner direction.
 - Implemented cancellable long polling, negative offsets, sticky message update filters, command entities, getWebhookInfo and deleteWebhook polling bootstrap.
 - Added real pinned framework command-dispatch CI fixtures; all four passed (Telegraf, grammY, aiogram, PTB). Full lifecycle/packaging remains pending.
@@ -11,5 +13,6 @@
 - Added cross-host agent roles, workflow and execution plan conventions.
 - Added English website, draft brand, documentation and deployment guidance.
 - No runtime/SDK release yet.
+
 
 

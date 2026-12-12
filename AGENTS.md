@@ -29,6 +29,10 @@ Functionality first (owner direction 2026-12-12): build and verify core protocol
 - `go vet ./...` — static analysis
 - `go build ./cmd/sandbox` — build local runtime
 - `go run ./cmd/sandbox` — run local Studio (source-only)
-SDK commands are planned, not yet available. Add them to this section as implemented.
+- `node --test sdk/node/test/*.test.cjs` — native Node SDK (set TG_SANDBOX_BINARY to the built executable)
+- `python -m unittest discover -s sdk/python/tests -v` — native Python SDK (set TG_SANDBOX_BINARY and PYTHONPATH=sdk/python)
+- `python scripts/package-sdk.py` — stage unpublished native artifacts (requires pinned build tools; see docs/SDK.md)
+- `python scripts/test-installed-sdk.py` — offline install smoke for staged artifacts
+
 
 
