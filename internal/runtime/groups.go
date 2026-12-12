@@ -133,7 +133,7 @@ func(s *server)groupMemberWire(id int64,m GroupMembership)map[string]any{
   result["can_restrict_members"]=m.Rights.CanRestrictMembers;result["can_promote_members"]=m.Rights.CanPromoteMembers
  }
  if status=="kicked"{result["until_date"]=int64(0)}
- if status=="restricted"{result["is_member"]=true;result["until_date"]=int64(0);for k,v:=groupPermissions(false){result[k]=v}}
+ if status=="restricted"{result["is_member"]=true;result["until_date"]=int64(0);for k,v:=range groupPermissions(false){result[k]=v}}
  return result
 }
 func(s *server)groupQuery(w http.ResponseWriter,r *http.Request,method string){

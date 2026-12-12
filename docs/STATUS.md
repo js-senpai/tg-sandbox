@@ -146,3 +146,5 @@ Explicit attach to a target bot requires already linked shared human identities;
 
 ## Group moderation subset (CI pending)
 Explicit can_restrict_members/can_promote_members control rights; permanent ban/unban, supergroup text-only restrict and promote/demote, group default text permission. Owner, bots and protected administrators cannot be moderated in this subset; promotion cannot grant unowned rights; only admins appointed by acting bot are editable. Kicked/restricted wire projections and bot-actor membership events; shared replica transaction and rollback. Ban retains history intentionally (no revoke_messages or history deletion); until_date nonzero rejected; other permissions unsupported. Test-first 7da49ecf0c9ba5225b253de17bb013de6c4d3157. CI pending; independent QA unavailable. No UI changes.
+
+- Moderation initial GREEN ec2483335ed9c51691a651749c50314c22806174 failed to compile due to missing range keyword in restricted member wire projection (runtime 49000431252/49000426224). Fixed syntax only; verification pending. RED 49000312776 confirmed 59 existing tests passed and both new tests failed on missing functionality.
