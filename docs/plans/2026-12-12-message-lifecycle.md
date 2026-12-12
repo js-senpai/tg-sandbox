@@ -1,0 +1,6 @@
+# M1 message lifecycle and reply keyboards
+Baseline e80c6f383dd5e4999c2266f89a05b514a7a2b6ed. Functionality first; no design changes. Team Lead sequential execution, independent QA unavailable.
+- RED: tests for same-chat reply parameters, editing bot-owned messages, inline markup replacement/removal, deletion including 48-hour limit, stale button rejection, cross-chat isolation, atomic rollback and persisted reply keyboard state.
+- GREEN: implement subset of sendMessage reply_parameters (same-chat, optional allow_sending_without_reply, legacy reply_to_message_id); editMessageText, editMessageReplyMarkup and deleteMessage for private text messages; immutable historical update payloads, no bot-authored edit updates. Strict rejection of unsupported fields.
+- ReplyKeyboardMarkup text buttons only, ReplyKeyboardRemove, one_time_keyboard as hidden state (not deletion), resize metadata, persistent per-chat keyboard. Control API GET/POST keyboards, SDK read/press. No special contact/location/poll/WebApp buttons or ForceReply. No reply keyboard fields in Telegram Message wire response. No group or Business support.
+- Test actual runtime, SDK, framework and packaging regressions. No publishing, merge or visual work. Official reference https://core.telegram.org/bots/api .
