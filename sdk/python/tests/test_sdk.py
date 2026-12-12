@@ -215,6 +215,34 @@ class SandboxTests(unittest.TestCase):
                 self.assertEqual([m["text"] for m in root.messages(alice)], ["root"])
                 self.assertEqual([m["text"] for m in child.messages(alice)], ["child"])
 
+    def test_business_sdk_lifecycle(self):
+        with Sandbox.start(BINARY) as root:
+            with root.create_bot("Business", "business_sdk_bot") as child:
+                owner = child.create_user("Owner")["user"]["id"]
+                peer = child.create_user("Customer")["user"]["id"]
+                child.set_business_eligibility(True)
+                child.set_business_account(owner, True)
+                conn = child.set_business_connection(owner, True, {"can_reply": True, "can_read_messages": True, "can_delete_sent_messages": True})
+                cid = conn["id"]
+                child.select_business_chat(cid, peer, True)
+                incoming = child.inject_business_message(cid, peer, "Question")
+                child.bot_api("readBusinessMessage", business_connection_id=cid, chat_id=peer, message_id=incoming["message_id"])
+                self.assertEqual(child.business_reads(cid), [incoming["message_id"]])
+                reply = child.bot_api("sendMessage", business_connection_id=cid, chat_id=peer, text="Answer")
+                child.edit_business_customer_message(cid, peer, incoming["message_id"], "Updated")
+                self.assertEqual([m["text"] for m in child.business_messages(cid)], ["Updated", "Answer"])
+                self.assertEqual(child.business_connections()[0]["id"], cid)
+                self.assertEqual(child.business_chats()[0]["chat_id"], peer)
+                child.advance_business_clock(86400)
+                with self.assertRaises(RuntimeError):
+                    child.bot_api("sendMessage", business_connection_id=cid, chat_id=peer, text="Expired")
+                child.bot_api("deleteBusinessMessages", business_connection_id=cid, message_ids=[reply["message_id"]])
+                child.delete_business_customer_messages(cid, peer, [incoming["message_id"]])
+                self.assertEqual(child.business_messages(cid), [])
+                self.assertEqual(root.business_connections(), [])
+                with self.assertRaises(RuntimeError):
+                    root.business_messages(cid)
+
     def test_missing_binary(self):
         with self.assertRaises(OSError):
             Sandbox.start(BINARY + ".missing")

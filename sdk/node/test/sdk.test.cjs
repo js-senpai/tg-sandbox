@@ -149,3 +149,33 @@ test('shared user memberships isolate chat state and propagate Premium',async()=
   }finally{await child.stop()}
  }finally{await root.stop()}
 });
+
+test('Business SDK lifecycle, scoped history and rights',async()=>{
+ const root=await Sandbox.start({binary});
+ try{
+  const child=await root.createBot({first_name:'Business',username:'business_sdk_bot'});
+  try{
+   const owner=(await child.createUser({first_name:'Owner'})).user.id;
+   const peer=(await child.createUser({first_name:'Customer'})).user.id;
+   await child.setBusinessEligibility(true);
+   await child.setBusinessAccount(owner,true);
+   const c=await child.setBusinessConnection(owner,true,{can_reply:true,can_read_messages:true,can_delete_sent_messages:true});
+   await child.selectBusinessChat(c.id,peer,true);
+   const incoming=await child.injectBusinessMessage(c.id,peer,'Question');
+   await child.botApi('readBusinessMessage',{business_connection_id:c.id,chat_id:peer,message_id:incoming.message_id});
+   assert.deepEqual(await child.businessReads(c.id),[incoming.message_id]);
+   const reply=await child.botApi('sendMessage',{business_connection_id:c.id,chat_id:peer,text:'Answer'});
+   await child.editBusinessCustomerMessage(c.id,peer,incoming.message_id,'Updated');
+   assert.deepEqual((await child.businessMessages(c.id)).map(m=>m.text),['Updated','Answer']);
+   assert.equal((await child.businessConnections())[0].id,c.id);
+   assert.equal((await child.businessChats())[0].chat_id,peer);
+   await child.advanceBusinessClock(86400);
+   await assert.rejects(child.botApi('sendMessage',{business_connection_id:c.id,chat_id:peer,text:'Expired'}));
+   await child.botApi('deleteBusinessMessages',{business_connection_id:c.id,message_ids:[reply.message_id]});
+   await child.deleteBusinessCustomerMessages(c.id,peer,[incoming.message_id]);
+   assert.deepEqual(await child.businessMessages(c.id),[]);
+   assert.deepEqual(await root.businessConnections(),[]);
+   await assert.rejects(root.businessMessages(c.id));
+  }finally{await child.stop()}
+ }finally{await root.stop()}
+});
