@@ -56,12 +56,15 @@ func(reg *botRegistry)validSharedGroups()bool{
 }
 func membershipEvent(b *server,g VirtualGroup,uid int64,old,next GroupMembership)bool{
  status:=old.Status;if status==""{status="left"}
- if status==next.Status{return false}
+ if status==next.Status&&old.Rights==next.Rights{return false}
  if uid==b.bot.ID{return !b.myChatMemberUpdatesDisabled}
  return b.chatMemberUpdates&&g.Members[b.bot.ID].Status=="administrator"
 }
 func emitMembership(b *server,g VirtualGroup,uid int64,old,next GroupMembership){
- event:=&ChatMemberUpdated{Chat:g.Chat,From:b.accounts[g.OwnerID].User,Date:time.Now().Unix(),OldChatMember:b.groupMemberWire(uid,old),NewChatMember:b.groupMemberWire(uid,next)}
+ emitMembershipAs(b,g,uid,old,next,b.accounts[g.OwnerID].User)
+}
+func emitMembershipAs(b *server,g VirtualGroup,uid int64,old,next GroupMembership,actor User){
+ event:=&ChatMemberUpdated{Chat:g.Chat,From:actor,Date:time.Now().Unix(),OldChatMember:b.groupMemberWire(uid,old),NewChatMember:b.groupMemberWire(uid,next)}
  if uid==b.bot.ID{b.enqueue(Update{MyChatMember:event})}else{b.enqueue(Update{ChatMember:event})}
 }
 func(s *server)attachGroup(w http.ResponseWriter,r *http.Request,id int64){
@@ -138,7 +141,7 @@ func(s *server)sharedGroupText(w http.ResponseWriter,id,uid int64,text string,re
   from=a.User
  }
  member:=g.Members[uid]
- if !memberPresent(member)||!member.CanSendMessages{fail(w,403,"Forbidden: group member cannot send");return}
+ if !groupCanSend(g,member){fail(w,403,"Forbidden: group member cannot send");return}
  var reply *Message
  if replyID!=0{
   index:=s.messageIndex(id,replyID)

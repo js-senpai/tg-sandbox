@@ -64,3 +64,6 @@ Member transition payloads capture immutable old/new wire role projections with 
 
 ## Shared group projection architecture
 Existing per-bot maps are replicated on explicit attachment; group ID encodes origin bot/sequence, all participating bot membership entries have a matching projection. Humans must be explicitly shared identities on every linked partition. Registry then ordered partition locks, root revision guard and single SQLite transaction preserve membership and history consistency; startup rejects divergent replicas. Message IDs common across linked histories, copied pre-attachment IDs are scoped by chat (may coincide with other chats). No bot-to-bot updates; per-bot privacy/filter applied to incoming messages. This is a transitional replicated snapshot model, not a normalized global chat table.
+
+## Moderation subset
+Admin rights and promotion provenance are persisted in comparable GroupMembership records, group default text permission stored as inverse flag for legacy compatibility. Membership updates include real simulated acting bot for moderation, not fixture owner. Permission checks and all-partition capacity checks run under registry/ordered locks, then one atomic replica transaction. No actual Telegram calls or timed expiry. Existing group history remains intact after bans.

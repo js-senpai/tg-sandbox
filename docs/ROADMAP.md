@@ -86,3 +86,6 @@ Role transition updates, sticky subscriptions and explicit privacy controls impl
 
 ## Shared groups
 Explicit group attachment, shared membership/history and independent update delivery implemented; CI pending. Next moderation rights and methods, group SDK/framework scenarios and channels.
+
+## Group moderation
+Permanent text moderation and explicit scoped admin rights implemented; CI pending. Next group message edits/deletion, SDK/framework evidence and channels.

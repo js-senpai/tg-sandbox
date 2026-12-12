@@ -192,6 +192,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter,r *http.Request) {
  switch parts[1] {
  case "getMe":s.getMe(w)
  case "getChat","getChatMember","getChatMemberCount","getChatAdministrators":s.groupQuery(w,r,parts[1])
+ case "banChatMember","unbanChatMember","restrictChatMember","promoteChatMember","setChatPermissions":s.moderateGroup(w,r,parts[1])
  case "sendDocument":s.sendMedia(w,r,false,"document")
  case "sendPhoto":s.sendMedia(w,r,false,"photo")
  case "sendMediaGroup":s.sendMediaGroup(w,r,false)

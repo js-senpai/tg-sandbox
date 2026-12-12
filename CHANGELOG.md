@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — 2026-12-12
+- Added permanent group moderation, explicit admin rights and shared permission transactions (CI pending).
 - Added explicit shared groups, common history and atomic per-bot update fanout (CI pending).
 - Added group role transition events, sticky subscriptions and deterministic privacy controls (CI pending).
 - Added per-bot group/supergroup fixtures, membership roles, text messaging and chat queries (CI pending).

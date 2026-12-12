@@ -15,11 +15,14 @@ const maxGroups=100
 type GroupMembership struct {
  Status string `json:"status"`
  CanSendMessages bool `json:"can_send_messages"`
+ Rights GroupAdminRights `json:"rights,omitempty"`
+ PromotedBy int64 `json:"promoted_by,omitempty"`
 }
 type VirtualGroup struct {
  Chat Chat `json:"chat"`
  OwnerID int64 `json:"owner_id"`
  Members map[int64]GroupMembership `json:"members"`
+ MessagesDisabled bool `json:"messages_disabled,omitempty"`
 }
 func cloneGroups(in map[int64]VirtualGroup)map[int64]VirtualGroup{
  out:=make(map[int64]VirtualGroup,len(in))
@@ -48,10 +51,15 @@ func(s *server)validGroups()bool{
   if _,ok:=g.Members[s.bot.ID];!ok{return false}
   for uid,m:=range g.Members{
    if _,bot:=s.environment.bots[uid];!bot{if _,ok:=s.accounts[uid];!ok{return false}}
+   if m.Status!="administrator"&&(m.Rights!=(GroupAdminRights{})||m.PromotedBy!=0){return false}
    switch m.Status{
    case "creator":if uid!=g.OwnerID||!m.CanSendMessages{return false}
-   case "administrator":if !m.CanSendMessages{return false}
+   case "administrator":
+    if !m.CanSendMessages{return false}
+    if m.PromotedBy!=0{if s.environment.bots[m.PromotedBy]==nil||g.Members[m.PromotedBy].Status==""||uid==m.PromotedBy{return false}}
    case "member":
+   case "restricted","kicked":
+    if m.CanSendMessages||s.environment.bots[uid]!=nil||m.Status=="restricted"&&g.Chat.Type!="supergroup"{return false}
    case "left":if m.CanSendMessages{return false}
    default:return false
    }
@@ -59,7 +67,7 @@ func(s *server)validGroups()bool{
  }
  return int64(len(local))==s.nextGroup
 }
-func memberPresent(m GroupMembership)bool{return m.Status=="creator"||m.Status=="administrator"||m.Status=="member"}
+func memberPresent(m GroupMembership)bool{return m.Status=="creator"||m.Status=="administrator"||m.Status=="member"||m.Status=="restricted"}
 
 func(s *server)controlGroups(w http.ResponseWriter,r *http.Request){
  if r.URL.Path=="/sandbox/v1/groups/privacy"{s.controlGroupPrivacy(w,r);return}
@@ -104,12 +112,14 @@ func(s *server)controlGroups(w http.ResponseWriter,r *http.Request){
  s.injectGroupText(w,r,id)
 }
 func(s *server)setGroupMember(w http.ResponseWriter,r *http.Request,id int64){
- var p struct{UserID int64 `json:"user_id"`;Status string `json:"status"`;CanSend *bool `json:"can_send_messages"`}
+ var p struct{UserID int64 `json:"user_id"`;Status string `json:"status"`;CanSend *bool `json:"can_send_messages"`;Rights *GroupAdminRights `json:"rights"`}
  if !strictJSON(w,r,&p)||(p.Status!="member"&&p.Status!="administrator"&&p.Status!="left"){fail(w,400,"Bad Request: invalid membership");return}
  canSend:=p.Status!="left"
  if p.CanSend!=nil{canSend=*p.CanSend}
  if p.Status=="administrator"&&!canSend||p.Status=="left"&&canSend{fail(w,400,"Bad Request: inconsistent membership permission");return}
- s.changeGroupMembership(w,id,p.UserID,GroupMembership{Status:p.Status,CanSendMessages:canSend})
+ var rights GroupAdminRights
+ if p.Rights!=nil{if p.Status!="administrator"{fail(w,400,"Bad Request: rights require administrator status");return};rights=*p.Rights}
+ s.changeGroupMembership(w,id,p.UserID,GroupMembership{Status:p.Status,CanSendMessages:canSend,Rights:rights})
 }
 func(s *server)groupMemberWire(id int64,m GroupMembership)map[string]any{
  user:=s.accounts[id].User
@@ -118,9 +128,12 @@ func(s *server)groupMemberWire(id int64,m GroupMembership)map[string]any{
  result:=map[string]any{"status":status,"user":user}
  if status=="creator"{result["is_anonymous"]=false}
  if status=="administrator"{
-  result["is_anonymous"]=false;result["can_be_edited"]=false;result["can_manage_chat"]=true
+  result["is_anonymous"]=false;result["can_be_edited"]=m.PromotedBy==s.bot.ID;result["can_manage_chat"]=true
   for _,name:=range []string{"can_delete_messages","can_manage_video_chats","can_restrict_members","can_promote_members","can_change_info","can_invite_users","can_post_stories","can_edit_stories","can_delete_stories","can_pin_messages","can_manage_topics"}{result[name]=false}
+  result["can_restrict_members"]=m.Rights.CanRestrictMembers;result["can_promote_members"]=m.Rights.CanPromoteMembers
  }
+ if status=="kicked"{result["until_date"]=int64(0)}
+ if status=="restricted"{result["is_member"]=true;result["until_date"]=int64(0);for k,v:=groupPermissions(false){result[k]=v}}
  return result
 }
 func(s *server)groupQuery(w http.ResponseWriter,r *http.Request,method string){
@@ -138,7 +151,7 @@ func(s *server)groupQuery(w http.ResponseWriter,r *http.Request,method string){
  if !ok{fail(w,400,"Bad Request: chat not found");return}
  if !memberPresent(g.Members[s.bot.ID]){fail(w,403,"Forbidden: bot is not a group member");return}
  switch method{
- case "getChat":send(w,200,g.Chat,"")
+ case "getChat":send(w,200,map[string]any{"id":g.Chat.ID,"type":g.Chat.Type,"title":g.Chat.Title,"permissions":groupPermissions(!g.MessagesDisabled)},"")
  case "getChatMemberCount":
   n:=0;for _,m:=range g.Members{if memberPresent(m){n++}};send(w,200,n,"")
  case "getChatMember":
