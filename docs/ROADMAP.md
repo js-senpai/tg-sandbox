@@ -41,3 +41,6 @@ Explicit linked virtual identities, global allocation and atomic membership upda
 
 ## SQLite v2
 User identities and bot memberships normalized in SQLite; migration, atomic writes and restart tests added. CI pending. Messages, updates, other entities and queue normalization remain separate. Next: Business connection vertical slice.
+
+## Business connection slice
+Added local eligibility, owner switch, connection lifecycle, supported rights metadata and business_connection updates; CI pending. Next: account-global owner settings and selected chats, business messages and 24-hour rights enforcement, SDK helpers. No final design changes.

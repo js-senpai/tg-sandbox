@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — 2026-12-12
+- Added experimental Business eligibility, owner switch, connection lifecycle, scoped rights metadata, getBusinessConnection and persisted business_connection update filtering (CI pending).
 - Added SQLite schema v2 with relational user identities and memberships, atomic v1 migration and rollback (CI pending).
 - Added explicit shared virtual users, global ID allocation, isolated memberships, atomic Premium propagation and Node/Python attach methods (CI pending).
 - Reworked Python loopback HTTP transport to avoid forced server-side connection close, retaining no mutation retries and adding wire regression, phase diagnostics and installed-wheel stress (CI pending; intermittent Windows reset root cause unconfirmed).

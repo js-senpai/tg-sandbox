@@ -52,6 +52,7 @@ type Update struct {
  ID int64 `json:"update_id"`
  Message *Message `json:"message,omitempty"`
  CallbackQuery *CallbackQuery `json:"callback_query,omitempty"`
+ BusinessConnection *BusinessConnection `json:"business_connection,omitempty"`
 }
 type server struct {
  mu sync.Mutex
@@ -61,6 +62,10 @@ type server struct {
  keyboards map[int64]ReplyKeyboardState
  commandLists map[string][]BotCommand
  profileOverrides map[string]string
+ businessEligible bool
+ businessOwners map[int64]bool
+ businessConnections map[int64]BusinessConnection
+ businessUpdatesDisabled bool
  nextUser int64
  messages []Message
  updates []Update
@@ -85,7 +90,7 @@ func New(token, controlKey string) http.Handler {
 }
 func newPartition(token, controlKey string)*server {
  id,_:=strconv.ParseInt(strings.SplitN(token,":",2)[0],10,64)
- return &server{token:token,key:controlKey,bot:User{ID:id,IsBot:true,FirstName:"Sandbox Bot",Username:"sandbox_fixture_bot"},accounts:defaultAccounts(),keyboards:map[int64]ReplyKeyboardState{},commandLists:map[string][]BotCommand{},profileOverrides:map[string]string{},nextUser:defaultUserID,messages:[]Message{},updates:[]Update{},notify:make(chan struct{}),messageUpdates:true,callbackUpdates:true,callbacks:[]CallbackState{}}
+ return &server{token:token,key:controlKey,bot:User{ID:id,IsBot:true,FirstName:"Sandbox Bot",Username:"sandbox_fixture_bot"},accounts:defaultAccounts(),keyboards:map[int64]ReplyKeyboardState{},commandLists:map[string][]BotCommand{},profileOverrides:map[string]string{},businessOwners:map[int64]bool{},businessConnections:map[int64]BusinessConnection{},nextUser:defaultUserID,messages:[]Message{},updates:[]Update{},notify:make(chan struct{}),messageUpdates:true,callbackUpdates:true,callbacks:[]CallbackState{}}
 }
 func send(w http.ResponseWriter,code int,result any,description string) {
  w.Header().Set("Content-Type","application/json")
@@ -119,6 +124,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter,r *http.Request) {
   if !equal(r.Header.Get("Authorization"),"Bearer "+s.key)||s.key==""{fail(w,401,"Unauthorized");return}
   if s.registry!=nil&&(r.URL.Path=="/sandbox/v1/bots"||strings.HasPrefix(r.URL.Path,"/sandbox/v1/bots/")){s.controlBots(w,r);return}
   if r.URL.Path=="/sandbox/v1/users"||strings.HasPrefix(r.URL.Path,"/sandbox/v1/users/"){s.controlUsers(w,r);return}
+  if strings.HasPrefix(r.URL.Path,"/sandbox/v1/business/"){s.controlBusiness(w,r);return}
   if r.URL.Path=="/sandbox/v1/keyboards"{s.controlKeyboards(w,r);return}
   if r.URL.Path=="/sandbox/v1/callbacks"{s.controlCallbacks(w,r);return}
   if r.URL.Path!="/sandbox/v1/messages"{fail(w,404,"Unknown control method");return}
@@ -149,7 +155,8 @@ func (s *server) ServeHTTP(w http.ResponseWriter,r *http.Request) {
  }
  if r.Method!="POST"&&r.Method!="GET"{fail(w,405,"Method not allowed");return}
  switch parts[1] {
- case "getMe":send(w,200,s.currentBot(),"")
+ case "getMe":s.getMe(w)
+ case "getBusinessConnection":s.getBusinessConnection(w,r)
  case "setMyName","getMyName","setMyDescription","getMyDescription","setMyShortDescription","getMyShortDescription":s.botProfileSettings(w,r,parts[1])
  case "setMyCommands","getMyCommands","deleteMyCommands":s.botCommandSettings(w,r,parts[1])
  case "getUpdates":
@@ -208,24 +215,24 @@ func boolParam(p map[string]any,k string)(bool,bool){
  return false,false
 }
 // allowed_updates is sticky; existing queued events are not retroactively filtered.
-func allowedKinds(v any)(message,callback,valid bool){
- if str,ok:=v.(string);ok{if json.Unmarshal([]byte(str),&v)!=nil{return false,false,false}}
- a,ok:=v.([]any);if !ok{return false,false,false}
- if len(a)==0{return true,true,true}
- for _,item:=range a{kind,ok:=item.(string);if !ok||kind==""{return false,false,false};switch kind{case "message":message=true;case "callback_query":callback=true}}
- return message,callback,true
+func allowedKinds(v any)(message,callback,business,valid bool){
+ if str,ok:=v.(string);ok{if json.Unmarshal([]byte(str),&v)!=nil{return false,false,false,false}}
+ a,ok:=v.([]any);if !ok{return false,false,false,false}
+ if len(a)==0{return true,true,true,true}
+ for _,item:=range a{kind,ok:=item.(string);if !ok||kind==""{return false,false,false,false};switch kind{case "message":message=true;case "callback_query":callback=true;case "business_connection":business=true}}
+ return message,callback,business,true
 }
 func (s *server)getUpdates(w http.ResponseWriter,r *http.Request){
  p,err:=params(w,r);if err!=nil{fail(w,400,"Bad Request: invalid parameters");return}
  for k:=range p{switch k{case "offset","limit","timeout","allowed_updates":default:fail(w,400,"Bad Request: unsupported parameter");return}}
  offset,ok:=intParam(p,"offset",0);limit,ok2:=intParam(p,"limit",100);timeout,ok3:=intParam(p,"timeout",0)
  if !ok||!ok2||!ok3||limit<1||limit>100||timeout<0||timeout>50{fail(w,400,"Bad Request: invalid offset, limit or timeout (0-50 seconds)");return}
- allowed,hasAllowed:=p["allowed_updates"];allowMessage,allowCallback:=true,true
- if hasAllowed{var valid bool;allowMessage,allowCallback,valid=allowedKinds(allowed);if !valid{fail(w,400,"Bad Request: invalid allowed_updates");return}}
+ allowed,hasAllowed:=p["allowed_updates"];allowMessage,allowCallback,allowBusiness:=true,true,true
+ if hasAllowed{var valid bool;allowMessage,allowCallback,allowBusiness,valid=allowedKinds(allowed);if !valid{fail(w,400,"Bad Request: invalid allowed_updates");return}}
  s.mu.Lock()
  if s.polling{s.mu.Unlock();fail(w,409,"Conflict: another getUpdates request is active");return}
  before:=s.checkpoint()
- if hasAllowed{s.messageUpdates=allowMessage;s.callbackUpdates=allowCallback}
+ if hasAllowed{s.messageUpdates=allowMessage;s.callbackUpdates=allowCallback;s.businessUpdatesDisabled=!allowBusiness}
  if offset<0{
   n:=int64(len(s.updates));if offset > -n{s.updates=append([]Update{},s.updates[n+offset:]...)}
  }else{

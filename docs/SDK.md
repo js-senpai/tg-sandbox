@@ -158,3 +158,7 @@ New virtual user IDs and usernames are allocated across the environment. Use `aw
 
 ## Database schema v2
 Persistent environments automatically migrate v1 account snapshots into relational identity/membership tables on open. Existing IDs and histories are preserved; ambiguous legacy identities remain separate. Keep a stopped database backup before upgrading. Older development binaries cannot open v2. Message histories, queues and settings remain snapshot-backed. Public SDK calls are unchanged.
+
+## Business connection lifecycle (experimental)
+
+Generic Bot API calls support getBusinessConnection and getMe.can_connect_to_business. Authenticated control endpoints (POST JSON) under /sandbox/v1/business/ or /sandbox/v1/bots/{bot_id}/business/: eligibility {enabled}, accounts {user_id,enabled}, connections {user_id,is_enabled,rights:{can_reply,can_read_messages}}. GET eligibility, accounts (enabled user IDs), connections (list). Enable bot eligibility and owner fixture first, then connect. Disable owner or eligibility to revoke active connections; reconnect explicitly. Poll for business_connection or query by ID. Per-bot synthetic owner switch and connection ID; no real account, business messages, chat selection, 24-hour reply enforcement or full rights support yet. SDK convenience methods planned.
