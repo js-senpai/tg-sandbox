@@ -11,6 +11,7 @@ export interface Message {
  date: number;
  text?: string;
  caption?: string;
+ media_group_id?: string;
  document?: Document;
  photo?: PhotoSize[];
  edit_date?: number;

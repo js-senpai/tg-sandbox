@@ -5,7 +5,6 @@ import (
  "encoding/hex"
  "errors"
  "fmt"
- "io"
  "mime"
  "net/http"
  "strconv"
@@ -61,40 +60,22 @@ func(s *server)validDocuments()bool{
  return total<=maxDocumentStorage
 }
 type documentInput struct{params map[string]any;name string;data []byte}
-var errDocumentSize=errors.New("document too large")
 func readDocumentInput(w http.ResponseWriter,r *http.Request,kind string)(documentInput,error){
- if !strings.HasPrefix(r.Header.Get("Content-Type"),"multipart/form-data"){
-  p,err:=params(w,r);return documentInput{params:p},err
+ p,files,err:=readMediaParts(w,r,1)
+ if err!=nil{return documentInput{},err}
+ result:=documentInput{params:p}
+ if len(files)==0{return result,nil}
+ if file,ok:=files[kind];ok{
+  if _,exists:=p[kind];exists{return documentInput{},errors.New("ambiguous media source")}
+  result.name=file.name;result.data=file.data;return result,nil
  }
- r.Body=http.MaxBytesReader(w,r.Body,maxDocumentBytes+65536)
- reader,err:=r.MultipartReader();if err!=nil{return documentInput{},err}
- result:=documentInput{params:map[string]any{}}
- seen:=map[string]bool{}
- for {
-  part,err:=reader.NextPart()
-  if err==io.EOF{return result,nil}
-  if err!=nil{var tooLarge *http.MaxBytesError;if errors.As(err,&tooLarge){return documentInput{},errDocumentSize};return documentInput{},err}
-  field:=part.FormName()
-  if field==""||seen[field]||len(seen)>=4{return documentInput{},errors.New("invalid document field")}
-  seen[field]=true
-  // Parse raw filename, not Part.FileName, which strips directory segments.
-  _,attrs,err:=mime.ParseMediaType(part.Header.Get("Content-Disposition"))
-  if err!=nil{return documentInput{},err}
-  name,hasName:=attrs["filename"]
-  if hasName{
-   if field!=kind||!validDocumentName(name){return documentInput{},errors.New("invalid document filename")}
-   data,err:=io.ReadAll(io.LimitReader(part,maxDocumentBytes+1))
-   if err!=nil{var tooLarge *http.MaxBytesError;if errors.As(err,&tooLarge){return documentInput{},errDocumentSize};return documentInput{},err}
-   if len(data)>maxDocumentBytes{return documentInput{},errDocumentSize}
-   if len(data)==0{return documentInput{},errors.New("empty document")}
-   result.name=name;result.data=data
-  }else{
-   data,err:=io.ReadAll(io.LimitReader(part,8193))
-   if err!=nil||len(data)>8192||!utf8.Valid(data){return documentInput{},errors.New("invalid document parameter")}
-   result.params[field]=string(data)
-  }
-  part.Close()
- }
+ ref,ok:=p[kind].(string)
+ if !ok||!strings.HasPrefix(ref,"attach://"){return documentInput{},errors.New("missing named media reference")}
+ file,ok:=files[strings.TrimPrefix(ref,"attach://")]
+ if !ok{return documentInput{},errors.New("unknown media attachment")}
+ delete(p,kind)
+ result.name=file.name;result.data=file.data
+ return result,nil
 }
 func(s *server)sendMedia(w http.ResponseWriter,r *http.Request,incoming bool,kind string){
  if incoming&&r.Method!="POST"{fail(w,405,"Method not allowed");return}

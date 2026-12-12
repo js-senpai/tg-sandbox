@@ -52,3 +52,6 @@ Bounded immutable document bytes and metadata per partition stored in existing t
 
 ## Photo storage
 PhotoSize is a typed projection over the same immutable byte store and combined quota. Content is validated before allocation with dimension/pixel bounds and fully decoded; original bytes retained. Photo IDs have a distinct namespace and are scoped by bot/content; file_unique_id derives from content. No thumbnail generation or external network. Caption updates mutate only current ordinary message history.
+
+## Media groups
+Shared bounded multipart collector resolves exact opaque attachment names before mutation. Group preparation validates file bytes and item types; under the partition mutex all references, capacity and combined quota are checked before a single snapshot commit. Group IDs derive from bot and first message ID (no new persisted counter), ordinary history and update filters apply. No partial album delivery to queue on a rejected transaction.

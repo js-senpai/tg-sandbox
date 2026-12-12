@@ -41,6 +41,7 @@ type Message struct {
  Document *Document `json:"document,omitempty"`
  Photo []PhotoSize `json:"photo,omitempty"`
  Caption string `json:"caption,omitempty"`
+ MediaGroupID string `json:"media_group_id,omitempty"`
  Entities []Entity `json:"entities,omitempty"`
  ReplyMarkup *InlineKeyboard `json:"reply_markup,omitempty"`
  ReplyToMessage *Message `json:"reply_to_message,omitempty"`
@@ -146,6 +147,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter,r *http.Request) {
   if r.URL.Path=="/sandbox/v1/users"||strings.HasPrefix(r.URL.Path,"/sandbox/v1/users/"){s.controlUsers(w,r);return}
   if r.URL.Path=="/sandbox/v1/documents"{s.sendMedia(w,r,true,"document");return}
   if r.URL.Path=="/sandbox/v1/photos"{s.sendMedia(w,r,true,"photo");return}
+  if r.URL.Path=="/sandbox/v1/media-groups"{s.sendMediaGroup(w,r,true);return}
   if r.URL.Path=="/sandbox/v1/webhook/allow"{s.controlWebhookAllow(w,r);return}
   if strings.HasPrefix(r.URL.Path,"/sandbox/v1/business/"){s.controlBusiness(w,r);return}
   if r.URL.Path=="/sandbox/v1/keyboards"{s.controlKeyboards(w,r);return}
@@ -182,6 +184,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter,r *http.Request) {
  case "getMe":s.getMe(w)
  case "sendDocument":s.sendMedia(w,r,false,"document")
  case "sendPhoto":s.sendMedia(w,r,false,"photo")
+ case "sendMediaGroup":s.sendMediaGroup(w,r,false)
  case "editMessageCaption":s.editMediaCaption(w,r)
  case "getFile":s.getFile(w,r)
  case "getBusinessConnection":s.getBusinessConnection(w,r)
