@@ -149,7 +149,7 @@ with Sandbox.start('./sandbox-sdk.exe', database_path='./sandbox.sqlite') as roo
         print(support.messages())
         print(root.list_bots())
 ```
-Use root.forBot(botId) or root.for_bot(bot_id) to reconnect to an existing bot, including after restart. The ID is exposed as botId/bot_id. A child client is non-owning. Each bot has its own token, queue, filter, history, users, keyboard and callback state. IDs are scoped to the bot; the fixture user 100001 exists in each partition. Maximum 32 bots including default. No shared user identity across partitions, group support, bot deletion, manual rotation or BotFather settings yet. The control key gives access to the entire environment, even through a scoped SDK client. Never expose it to untrusted bot code. Tokens rotate on process restart; list methods return profiles only. Studio still displays the default bot.
+Use root.forBot(botId) or root.for_bot(bot_id) to reconnect to an existing bot, including after restart. The ID is exposed as botId/bot_id. A child client is non-owning. Each bot has its own token, queue, filter, history, users, keyboard and callback state. New virtual user IDs are environment-wide; legacy IDs and fixture user 100001 remain partition-local until eligible explicit linking. Maximum 32 bots including default. Group support, bot deletion, manual rotation and remaining BotFather settings are not implemented. The control key gives access to the entire environment, even through a scoped SDK client. Never expose it to untrusted bot code. Tokens rotate on process restart; list methods return profiles only. Studio still displays the default bot.
 
 
 ## Shared virtual users

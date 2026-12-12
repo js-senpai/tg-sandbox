@@ -124,3 +124,28 @@ test('multiple bot clients isolate updates and persist independently',async()=>{
   await restored.stop();
  }finally{if(root)await root.stop();await fs.rm(dir,{recursive:true,force:true})}
 });
+
+
+test('shared user memberships isolate chat state and propagate Premium',async()=>{
+ const root=await Sandbox.start({binary});
+ try{
+  const child=await root.createBot({first_name:'Support',username:'shared_test_bot'});
+  try{
+   const [alice,bob]=await Promise.all([root.createUser({first_name:'Alice',is_premium:true}),child.createUser({first_name:'Bob'})]);
+   assert.notEqual(alice.user.id,bob.user.id);
+   const id=alice.user.id;
+   const attached=await child.attachUser(id,root.botId);
+   assert.equal(attached.started,false);
+   assert.equal(attached.shared_identity,true);
+   await child.sendMessage('child',id);
+   await child.updateUserSettings(id,{blocked:true,is_premium:false});
+   const member=(await root.users()).find(a=>a.user.id===id);
+   assert.equal(member.blocked,false);
+   assert.equal(member.started,false);
+   assert.equal(Boolean(member.user.is_premium),false);
+   await root.sendMessage('root',id);
+   assert.deepEqual((await root.messages(id)).map(m=>m.text),['root']);
+   assert.deepEqual((await child.messages(id)).map(m=>m.text),['child']);
+  }finally{await child.stop()}
+ }finally{await root.stop()}
+});

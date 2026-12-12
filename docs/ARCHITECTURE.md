@@ -32,3 +32,7 @@ Use a pure-Go SQLite adapter with pinned dependencies and an opt-in local file. 
 
 The first multi-bot slice reuses the existing server as a partition: one root registry routes exact bot tokens and authenticated scoped control paths. Each partition owns its mutex, queue, history, account map and settings. The existing default snapshot is preserved; a separate sandbox_bots table stores additional bot identity, revision and snapshot. This is a transitional partitioned model, not normalized shared users/chats/messages/updates. See ADR 0003. Next migration must model shared user identity separately from bot-specific chat membership and maintain explicit queue boundaries.
 
+
+## Shared virtual identity transition
+
+New accounts use environment-wide ID allocation (999 non-fixture IDs maximum) and explicit shared identity metadata. Memberships retain local first-contact and block state; Premium is shared across linked partitions. Registry lock followed by ordered partition locks serializes identity mutations; SQLite commits all changed snapshots plus root revision atomically. Root revision is an allocator guard against stale processes. Existing same-ID legacy accounts remain local and are never implicitly merged; fixture 100001 remains local. This is a compatibility bridge, not the final normalized SQL schema. Historical messages remain immutable. Back up stopped databases before downgrade.

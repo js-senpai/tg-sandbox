@@ -196,6 +196,25 @@ class SandboxTests(unittest.TestCase):
                 thread.join(timeout=5)
         self.assertEqual(requests, ["/health"])
 
+    def test_shared_account_membership(self):
+        with Sandbox.start(BINARY) as root:
+            with root.create_bot("Support", "shared_test_bot") as child:
+                alice = root.create_user("Alice", is_premium=True)["user"]["id"]
+                bob = child.create_user("Bob")["user"]["id"]
+                self.assertNotEqual(alice, bob)
+                attached = child.attach_user(alice, root.bot_id)
+                self.assertFalse(attached["started"])
+                self.assertTrue(attached["shared_identity"])
+                child.send_message("child", user_id=alice)
+                child.update_user_settings(alice, blocked=True, is_premium=False)
+                member = next(a for a in root.users() if a["user"]["id"] == alice)
+                self.assertFalse(member["blocked"])
+                self.assertFalse(member["started"])
+                self.assertFalse(member["user"].get("is_premium", False))
+                root.send_message("root", user_id=alice)
+                self.assertEqual([m["text"] for m in root.messages(alice)], ["root"])
+                self.assertEqual([m["text"] for m in child.messages(alice)], ["child"])
+
     def test_missing_binary(self):
         with self.assertRaises(OSError):
             Sandbox.start(BINARY + ".missing")
