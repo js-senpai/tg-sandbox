@@ -14,3 +14,4 @@
 - [ ] Status/changelog updated
 - [ ] All relevant gates run or blockers disclosed
 
+- [ ] No official or confusingly similar third-party brand assets; applicable asset/dependency licenses and notices reviewed (or not applicable)

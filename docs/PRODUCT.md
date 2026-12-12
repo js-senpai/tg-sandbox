@@ -23,3 +23,7 @@ Every method has a registry status: unsupported, schema-only, simulated, verifie
 
 References: https://core.telegram.org/bots/api ; https://core.telegram.org/bots/webapps ; https://core.telegram.org/bots/payments-stars ; https://core.telegram.org/api/bots/business ; https://github.com/tdlib/telegram-bot-api .
 
+
+## Brand and licensing constraints
+
+The Studio, virtual BotFather, simulated Stars and Premium features must use original or licensed generic visuals, synthetic identities and plain-text compatibility labels. No official Telegram or other third-party logos or confusingly similar copies are permitted. Follow [brand and trademark policy](TRADEMARKS.md); Apache-2.0 applies to project code subject to third-party license obligations.
