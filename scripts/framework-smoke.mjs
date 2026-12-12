@@ -63,6 +63,37 @@ for(const kind of cases){
    assert.deepEqual((await api('/sandbox/v1/messages',null,true)).map(m=>m.text),['/start','reply from '+kind]);
    console.log(kind+': Business update dispatch, connection lookup, reply, isolation and acknowledgement verified');
   }
+  // Real loopback HTTP receiver; no public endpoint or polling.
+  fixture=spawn(cmd,args,{env:{...process.env,TG_TEST_API_ROOT:root,TG_TEST_BOT_TOKEN:token,TG_TEST_WEBHOOK:'1'},stdio:['ignore','pipe','pipe']});
+  let hookLog='';fixture.stdout.on('data',s=>{hookLog+=s});fixture.stderr.on('data',s=>{hookLog+=s});
+  const hookExit=once(fixture,'exit');
+  const hookTimer=setTimeout(()=>fixture.kill('SIGKILL'),30000);
+  try{
+   const until=Date.now()+12000;
+   while(!/WEBHOOK_READY (\d+)\n/.test(hookLog)){
+    if(fixture.exitCode!==null||Date.now()>until)throw Error('Webhook receiver startup failed: '+hookLog.replaceAll(token,'[synthetic-token]'));
+    await new Promise(r=>setTimeout(r,25));
+   }
+   const url='http://127.0.0.1:'+hookLog.match(/WEBHOOK_READY (\d+)\n/)[1]+'/hook';
+   await api('/sandbox/v1/webhook/allow',{url},true);
+   await api('/bot'+token+'/setWebhook',{url,secret_token:'fixture_secret',allowed_updates:['message']});
+   await api('/sandbox/v1/messages',{text:'/start'},true);
+   const [hookCode]=await hookExit;
+   assert.equal(hookCode,0,kind+' webhook fixture failed');
+   const deadline=Date.now()+5000;
+   while((await api('/bot'+token+'/getWebhookInfo',{})).pending_update_count!==0){
+    if(Date.now()>deadline)throw Error('Webhook acknowledgement missing');
+    await new Promise(r=>setTimeout(r,25));
+   }
+   await api('/bot'+token+'/deleteWebhook',{});
+   await api('/sandbox/v1/webhook/allow',{url:''},true);
+   assert.deepEqual((await api('/sandbox/v1/messages',null,true)).map(m=>m.text),['/start','reply from '+kind,'/start','webhook reply from '+kind]);
+   assert.deepEqual(await api('/bot'+token+'/getUpdates',{}),[]);
+   console.log(kind+': HTTP webhook secret, handler, reply and acknowledgement verified');
+  }finally{
+   clearTimeout(hookTimer);
+   console.log(hookLog.replaceAll(token,'[synthetic-token]').replaceAll(key,'[control-key]'));
+  }
  }finally{
   if(fixture?.exitCode===null&&fixture?.signalCode===null)fixture.kill('SIGKILL');
   child.kill('SIGTERM');

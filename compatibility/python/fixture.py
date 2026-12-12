@@ -101,9 +101,87 @@ async def ptb_fixture():
         await app.process_update(updates[0])
         await app.bot.get_updates(offset=updates[0].update_id + 1, timeout=0)
 
+async def webhook_receiver(dispatch, handled):
+    from aiohttp import web
+    done = asyncio.Event()
+    errors = []
+
+    async def receive(request):
+        try:
+            assert request.headers.get("X-Telegram-Bot-Api-Secret-Token") == "fixture_secret"
+            await dispatch(await request.json())
+            assert handled() == 1
+            response = web.Response(status=204)
+            await response.prepare(request)
+            await response.write_eof()
+            return response
+        except Exception as exc:
+            errors.append(exc)
+            return web.Response(status=500)
+        finally:
+            done.set()
+
+    app = web.Application(client_max_size=65536)
+    app.router.add_post("/hook", receive)
+    runner = web.AppRunner(app)
+    await runner.setup()
+    try:
+        site = web.TCPSite(runner, "127.0.0.1", 0)
+        await site.start()
+        print("WEBHOOK_READY " + str(runner.addresses[0][1]), flush=True)
+        await asyncio.wait_for(done.wait(), timeout=20)
+        if errors:
+            raise errors[0]
+    finally:
+        await runner.cleanup()
+
+async def aiogram_webhook():
+    from aiogram import Bot, Dispatcher
+    from aiogram.client.session.aiohttp import AiohttpSession
+    from aiogram.client.telegram import TelegramAPIServer
+    from aiogram.filters import CommandStart
+
+    async with Bot(token=TOKEN, session=AiohttpSession(api=TelegramAPIServer.from_base(ROOT))) as bot:
+        dp = Dispatcher()
+        count = 0
+
+        @dp.message(CommandStart())
+        async def start(message):
+            nonlocal count
+            await message.answer("webhook reply from aiogram")
+            count += 1
+
+        async def dispatch(payload):
+            await dp.feed_raw_update(bot, payload)
+
+        await webhook_receiver(dispatch, lambda: count)
+
+async def ptb_webhook():
+    from telegram import Update
+    from telegram.ext import Application, CommandHandler
+
+    app = (Application.builder().token(TOKEN)
+           .base_url(ROOT + "/bot")
+           .base_file_url(ROOT + "/file/bot").build())
+    count = 0
+
+    async def start(update, context):
+        nonlocal count
+        await update.message.reply_text("webhook reply from ptb")
+        count += 1
+
+    app.add_handler(CommandHandler("start", start))
+    async with app:
+        async def dispatch(payload):
+            await app.process_update(Update.de_json(payload, app.bot))
+
+        await webhook_receiver(dispatch, lambda: count)
+
 if __name__ == "__main__":
     kind = sys.argv[1]
     fixtures = {"aiogram": aiogram_business, "ptb": ptb_business} if BUSINESS_ID else {"aiogram": aiogram_fixture, "ptb": ptb_fixture}
+    if os.environ.get("TG_TEST_WEBHOOK") == "1":
+        fixtures = {"aiogram": aiogram_webhook, "ptb": ptb_webhook}
     asyncio.run(fixtures[kind]())
     print(kind + " command dispatch passed")
 

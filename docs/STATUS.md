@@ -97,3 +97,5 @@ Authenticated exact per-bot allowlist at /sandbox/v1/webhook/allow, literal HTTP
 
 ## Webhook SDK (CI pending)
 Five matched Node/Python helpers: explicit authorization, authorization inspection, set, info and delete; TypeScript declarations and child-bot tests. No auto-grant or mutation replay. Test-first 1095a7b39b02cb268a3e15271b53d8028ca84002. Framework receiver scenarios next. No design changes; independent QA unavailable.
+
+- Added actual loopback HTTP receiver fixtures for all four pinned frameworks, checking secret header, native /start handler, reply and queue acknowledgement, with previous polling and Business scenarios preserved. Receivers are test harnesses, not framework-specific production webhook server setup. CI pending.
