@@ -41,6 +41,7 @@ func parseReply(p map[string]any)(int64,bool,bool){
 }
 func(s *server)mutateMessage(w http.ResponseWriter,r *http.Request,method string){
  p,err:=params(w,r);if err!=nil{fail(w,400,"Bad Request: invalid parameters");return}
+ if _,exists:=p["business_connection_id"];exists&&method=="editMessageText"{s.editBusinessMessage(w,p,false);return}
  for k:=range p{
   if k=="chat_id"||k=="message_id"{continue}
   if method!="deleteMessage"&&k=="reply_markup"{continue}

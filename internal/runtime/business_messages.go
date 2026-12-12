@@ -35,6 +35,7 @@ func(s *server)validBusinessMessages()bool{
   if !ok||ch.ChatID==c.UserChatID||k!=businessChatKey(ch.ConnectionID,ch.ChatID)||ch.LastIncoming<0||ch.LastIncoming>s.businessClock{return false}
   if _,ok=s.accounts[ch.ChatID];!ok{return false}
  }
+ readCount:=0
  var previous int64
  for _,m:=range s.businessMessages{
   c,ok:=s.findBusinessConnection(m.BusinessConnectionID)
@@ -43,9 +44,10 @@ func(s *server)validBusinessMessages()bool{
   if m.SenderBusinessBot==nil{
    if m.From.ID!=m.Chat.ID{return false}
   }else if m.From.ID!=c.UserChatID||m.SenderBusinessBot.ID!=s.bot.ID{return false}
+  if s.businessReads[m.ID]{if m.SenderBusinessBot!=nil{return false};readCount++}
   previous=m.ID
  }
- return true
+ return readCount==len(s.businessReads)
 }
 // This clock is deliberately frozen on first use. Ordinary Bot API messages
 // still use wall time. The control plane advances only the business clock.

@@ -56,6 +56,8 @@ type Update struct {
  CallbackQuery *CallbackQuery `json:"callback_query,omitempty"`
  BusinessConnection *BusinessConnection `json:"business_connection,omitempty"`
  BusinessMessage *Message `json:"business_message,omitempty"`
+ EditedBusinessMessage *Message `json:"edited_business_message,omitempty"`
+ DeletedBusinessMessages *BusinessMessagesDeleted `json:"deleted_business_messages,omitempty"`
 }
 type server struct {
  mu sync.Mutex
@@ -70,6 +72,9 @@ type server struct {
  businessConnections map[int64]BusinessConnection
  businessUpdatesDisabled bool
  businessMessageUpdatesDisabled bool
+ editedBusinessUpdatesDisabled bool
+ deletedBusinessUpdatesDisabled bool
+ businessReads map[int64]bool
  businessChats map[string]BusinessChatState
  businessMessages []Message
  businessClock int64
@@ -98,7 +103,7 @@ func New(token, controlKey string) http.Handler {
 }
 func newPartition(token, controlKey string)*server {
  id,_:=strconv.ParseInt(strings.SplitN(token,":",2)[0],10,64)
- return &server{token:token,key:controlKey,bot:User{ID:id,IsBot:true,FirstName:"Sandbox Bot",Username:"sandbox_fixture_bot"},accounts:defaultAccounts(),keyboards:map[int64]ReplyKeyboardState{},commandLists:map[string][]BotCommand{},profileOverrides:map[string]string{},businessOwners:map[int64]bool{},businessConnections:map[int64]BusinessConnection{},businessChats:map[string]BusinessChatState{},businessMessages:[]Message{},nextUser:defaultUserID,messages:[]Message{},updates:[]Update{},notify:make(chan struct{}),messageUpdates:true,callbackUpdates:true,callbacks:[]CallbackState{}}
+ return &server{token:token,key:controlKey,bot:User{ID:id,IsBot:true,FirstName:"Sandbox Bot",Username:"sandbox_fixture_bot"},accounts:defaultAccounts(),keyboards:map[int64]ReplyKeyboardState{},commandLists:map[string][]BotCommand{},profileOverrides:map[string]string{},businessOwners:map[int64]bool{},businessConnections:map[int64]BusinessConnection{},businessChats:map[string]BusinessChatState{},businessReads:map[int64]bool{},businessMessages:[]Message{},nextUser:defaultUserID,messages:[]Message{},updates:[]Update{},notify:make(chan struct{}),messageUpdates:true,callbackUpdates:true,callbacks:[]CallbackState{}}
 }
 func send(w http.ResponseWriter,code int,result any,description string) {
  w.Header().Set("Content-Type","application/json")
@@ -165,6 +170,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter,r *http.Request) {
  switch parts[1] {
  case "getMe":s.getMe(w)
  case "getBusinessConnection":s.getBusinessConnection(w,r)
+ case "readBusinessMessage","deleteBusinessMessages":s.businessBotMutation(w,r,parts[1])
  case "setMyName","getMyName","setMyDescription","getMyDescription","setMyShortDescription","getMyShortDescription":s.botProfileSettings(w,r,parts[1])
  case "setMyCommands","getMyCommands","deleteMyCommands":s.botCommandSettings(w,r,parts[1])
  case "getUpdates":
@@ -224,24 +230,24 @@ func boolParam(p map[string]any,k string)(bool,bool){
  return false,false
 }
 // allowed_updates is sticky; existing queued events are not retroactively filtered.
-func allowedKinds(v any)(message,callback,business,businessMessage,valid bool){
- if str,ok:=v.(string);ok{if json.Unmarshal([]byte(str),&v)!=nil{return false,false,false,false,false}}
- a,ok:=v.([]any);if !ok{return false,false,false,false,false}
- if len(a)==0{return true,true,true,true,true}
- for _,item:=range a{kind,ok:=item.(string);if !ok||kind==""{return false,false,false,false,false};switch kind{case "message":message=true;case "callback_query":callback=true;case "business_connection":business=true;case "business_message":businessMessage=true}}
- return message,callback,business,businessMessage,true
+func allowedKinds(v any)(message,callback,business,businessMessage,editedBusiness,deletedBusiness,valid bool){
+ if str,ok:=v.(string);ok{if json.Unmarshal([]byte(str),&v)!=nil{return false,false,false,false,false,false,false}}
+ a,ok:=v.([]any);if !ok{return false,false,false,false,false,false,false}
+ if len(a)==0{return true,true,true,true,true,true,true}
+ for _,item:=range a{kind,ok:=item.(string);if !ok||kind==""{return false,false,false,false,false,false,false};switch kind{case "message":message=true;case "callback_query":callback=true;case "business_connection":business=true;case "business_message":businessMessage=true;case "edited_business_message":editedBusiness=true;case "deleted_business_messages":deletedBusiness=true}}
+ return message,callback,business,businessMessage,editedBusiness,deletedBusiness,true
 }
 func (s *server)getUpdates(w http.ResponseWriter,r *http.Request){
  p,err:=params(w,r);if err!=nil{fail(w,400,"Bad Request: invalid parameters");return}
  for k:=range p{switch k{case "offset","limit","timeout","allowed_updates":default:fail(w,400,"Bad Request: unsupported parameter");return}}
  offset,ok:=intParam(p,"offset",0);limit,ok2:=intParam(p,"limit",100);timeout,ok3:=intParam(p,"timeout",0)
  if !ok||!ok2||!ok3||limit<1||limit>100||timeout<0||timeout>50{fail(w,400,"Bad Request: invalid offset, limit or timeout (0-50 seconds)");return}
- allowed,hasAllowed:=p["allowed_updates"];allowMessage,allowCallback,allowBusiness,allowBusinessMessage:=true,true,true,true
- if hasAllowed{var valid bool;allowMessage,allowCallback,allowBusiness,allowBusinessMessage,valid=allowedKinds(allowed);if !valid{fail(w,400,"Bad Request: invalid allowed_updates");return}}
+ allowed,hasAllowed:=p["allowed_updates"];allowMessage,allowCallback,allowBusiness,allowBusinessMessage,allowEditedBusiness,allowDeletedBusiness:=true,true,true,true,true,true
+ if hasAllowed{var valid bool;allowMessage,allowCallback,allowBusiness,allowBusinessMessage,allowEditedBusiness,allowDeletedBusiness,valid=allowedKinds(allowed);if !valid{fail(w,400,"Bad Request: invalid allowed_updates");return}}
  s.mu.Lock()
  if s.polling{s.mu.Unlock();fail(w,409,"Conflict: another getUpdates request is active");return}
  before:=s.checkpoint()
- if hasAllowed{s.messageUpdates=allowMessage;s.callbackUpdates=allowCallback;s.businessUpdatesDisabled=!allowBusiness;s.businessMessageUpdatesDisabled=!allowBusinessMessage}
+ if hasAllowed{s.messageUpdates=allowMessage;s.callbackUpdates=allowCallback;s.businessUpdatesDisabled=!allowBusiness;s.businessMessageUpdatesDisabled=!allowBusinessMessage;s.editedBusinessUpdatesDisabled=!allowEditedBusiness;s.deletedBusinessUpdatesDisabled=!allowDeletedBusiness}
  if offset<0{
   n:=int64(len(s.updates));if offset > -n{s.updates=append([]Update{},s.updates[n+offset:]...)}
  }else{
