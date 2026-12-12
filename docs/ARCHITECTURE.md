@@ -43,3 +43,6 @@ Current user identity and membership storage is relational; snapshot account map
 
 ## Global Business owner switch
 Account-wide Business Mode for shared virtual users is projected into each linked partition snapshot. A registry-to-ordered-partition lock acquisition and atomic root-guarded transaction propagate changes; all subscribed queues are preflighted before revocation. Existing divergent flags are reconciled by union on open; no new connections are activated. Per-bot rights, eligibility, selection and histories remain separate. Fixture/legacy-local identities are excluded. No new schema version is required; this remains a transitional projection, not a separate normalized Business table.
+
+## Webhook transport
+Per-bot memory-only exact destination authorization and webhook configuration. Only literal http://127.0.0.1:PORT/path with restricted path; no DNS, proxies, redirects or TLS in this slice. One worker per active webhook, ordered queue head delivered without holding partition mutex, bounded timeout and retry; 2xx durable acknowledgement. Storage failure pauses delivery. Reconfiguration while in flight returns 409; shutdown cancels and joins active workers before database close. Queue persists but config and secrets do not, preventing automatic egress after restart. At-least-once delivery, no exactly-once claim.

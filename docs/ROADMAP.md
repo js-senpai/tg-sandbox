@@ -56,3 +56,6 @@ Native scoped Business control helpers and integration tests implemented, pendin
 
 ## Global Business owner switch
 Shared identity activation, cross-bot revocation, attach inheritance and migration implemented; CI pending. Next: Webhooks with explicit loopback allowlist, polling exclusion, delivery acknowledgement and failure tests.
+
+## Loopback webhook slice
+Local allowlisted delivery, configuration, secret token, retries, queue acknowledgement, polling conflict and restart safety implemented; CI pending. Next: SDK webhook helpers and real framework webhook integration, then files/media.

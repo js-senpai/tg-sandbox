@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — 2026-12-12
+- Added allowlisted local webhook delivery, secret header, retries, durable acknowledgement and polling exclusion (CI pending).
 - Added global Business activation and atomic cross-bot revocation for shared virtual accounts (CI pending).
 - Added matching Node/Python Business control SDK helpers and TypeScript declarations (CI pending).
 - Added Business text editing, read/delete rights, persisted read flags and incoming edit/delete updates (CI pending).

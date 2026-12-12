@@ -24,7 +24,8 @@ func main(){
  token:="123456:"+secret();key:=secret()
  addr:=listener.Addr().String()
  var h http.Handler=sandbox.New(token,key)
- if *dbPath!=""{persistent,e:=sandbox.Open(*dbPath,token,key);if e!=nil{log.Fatal("Unable to open sandbox database: ",e)};defer persistent.Close();h=persistent}
+ if *dbPath!=""{persistent,e:=sandbox.Open(*dbPath,token,key);if e!=nil{log.Fatal("Unable to open sandbox database: ",e)};h=persistent}
+ if closer,ok:=h.(interface{Close()error});ok{defer closer.Close()}
  ctx,stop:=signal.NotifyContext(context.Background(),os.Interrupt,syscall.SIGTERM);defer stop()
  server:=&http.Server{Handler:http.HandlerFunc(func(w http.ResponseWriter,r *http.Request){if r.Host!=addr&&r.Host!=fmt.Sprintf("localhost:%d",listener.Addr().(*net.TCPAddr).Port){http.Error(w,"Invalid host",http.StatusForbidden);return};h.ServeHTTP(w,r)}),ReadHeaderTimeout:5*time.Second,ReadTimeout:10*time.Second,WriteTimeout:60*time.Second,BaseContext:func(net.Listener)context.Context{return ctx},IdleTimeout:30*time.Second,MaxHeaderBytes:16384}
  if *jsonOutput { if err:=json.NewEncoder(os.Stdout).Encode(map[string]any{"protocol_version":1,"api_root":"http://"+addr,"bot_token":token,"control_key":key});err!=nil{log.Fatal(err)} } else {fmt.Printf("TG Sandbox pre-alpha\nStudio: http://%s/studio/\nBot API root: http://%s\nSynthetic bot token: %s\nLocal control key: %s\n",addr,addr,token,key)}

@@ -89,6 +89,9 @@ type server struct {
  callbacks []CallbackState
  nextCallback int64
  polling bool
+ webhookAllowed string
+ webhook *webhookDelivery
+ webhookClosed bool
  store *stateStore
  registry *botRegistry
  environment *botRegistry
@@ -137,6 +140,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter,r *http.Request) {
   if !equal(r.Header.Get("Authorization"),"Bearer "+s.key)||s.key==""{fail(w,401,"Unauthorized");return}
   if s.registry!=nil&&(r.URL.Path=="/sandbox/v1/bots"||strings.HasPrefix(r.URL.Path,"/sandbox/v1/bots/")){s.controlBots(w,r);return}
   if r.URL.Path=="/sandbox/v1/users"||strings.HasPrefix(r.URL.Path,"/sandbox/v1/users/"){s.controlUsers(w,r);return}
+  if r.URL.Path=="/sandbox/v1/webhook/allow"{s.controlWebhookAllow(w,r);return}
   if strings.HasPrefix(r.URL.Path,"/sandbox/v1/business/"){s.controlBusiness(w,r);return}
   if r.URL.Path=="/sandbox/v1/keyboards"{s.controlKeyboards(w,r);return}
   if r.URL.Path=="/sandbox/v1/callbacks"{s.controlCallbacks(w,r);return}
@@ -175,15 +179,9 @@ func (s *server) ServeHTTP(w http.ResponseWriter,r *http.Request) {
  case "setMyCommands","getMyCommands","deleteMyCommands":s.botCommandSettings(w,r,parts[1])
  case "getUpdates":
   s.getUpdates(w,r)
- case "getWebhookInfo":
-  s.mu.Lock();n:=len(s.updates);s.mu.Unlock()
-  send(w,200,map[string]any{"url":"","has_custom_certificate":false,"pending_update_count":n},"")
- case "deleteWebhook":
-  p,err:=params(w,r);if err!=nil{fail(w,400,"Bad Request: invalid parameters");return}
-  for k:=range p{if k!="drop_pending_updates"{fail(w,400,"Bad Request: unsupported parameter");return}}
-  drop,ok:=boolParam(p,"drop_pending_updates");if !ok{fail(w,400,"Bad Request: invalid drop_pending_updates");return}
-  if drop{s.mu.Lock();before:=s.checkpoint();s.updates=[]Update{};if !s.commitState(w,before){s.mu.Unlock();return};s.mu.Unlock()}
-  send(w,200,true,"")
+ case "getWebhookInfo":s.getWebhookInfo(w,r)
+ case "setWebhook":s.setWebhook(w,r)
+ case "deleteWebhook":s.deleteWebhook(w,r)
  case "editMessageText","editMessageReplyMarkup","deleteMessage":
   s.mutateMessage(w,r,parts[1])
  case "answerCallbackQuery":
@@ -245,6 +243,7 @@ func (s *server)getUpdates(w http.ResponseWriter,r *http.Request){
  allowed,hasAllowed:=p["allowed_updates"];allowMessage,allowCallback,allowBusiness,allowBusinessMessage,allowEditedBusiness,allowDeletedBusiness:=true,true,true,true,true,true
  if hasAllowed{var valid bool;allowMessage,allowCallback,allowBusiness,allowBusinessMessage,allowEditedBusiness,allowDeletedBusiness,valid=allowedKinds(allowed);if !valid{fail(w,400,"Bad Request: invalid allowed_updates");return}}
  s.mu.Lock()
+ if s.webhook!=nil{s.mu.Unlock();fail(w,409,"Conflict: webhook is active");return}
  if s.polling{s.mu.Unlock();fail(w,409,"Conflict: another getUpdates request is active");return}
  before:=s.checkpoint()
  if hasAllowed{s.messageUpdates=allowMessage;s.callbackUpdates=allowCallback;s.businessUpdatesDisabled=!allowBusiness;s.businessMessageUpdatesDisabled=!allowBusinessMessage;s.editedBusinessUpdatesDisabled=!allowEditedBusiness;s.deletedBusinessUpdatesDisabled=!allowDeletedBusiness}

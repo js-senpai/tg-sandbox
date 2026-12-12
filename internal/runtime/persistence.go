@@ -98,6 +98,7 @@ func Open(path,token,key string)(*server,error){
 }
 
 func(s *server)Close()error{
+ s.stopWebhooks()
  s.mu.Lock();defer s.mu.Unlock()
  if s.store==nil{return nil}
  return s.store.db.Close()
@@ -124,6 +125,11 @@ func(s *server)checkpoint()*snapshot{
 // mutated state, including counters and filters. Pollers cannot see changes
 // before commit because the caller still holds the mutex.
 func(s *server)commitState(w http.ResponseWriter,before *snapshot)bool{
+ if s.saveState(before){return true}
+ fail(w,503,"Sandbox state could not be saved; reopen the database")
+ return false
+}
+func(s *server)saveState(before *snapshot)bool{
  if before==nil{return true}
  payload,err:=json.Marshal(s.capture())
  if err==nil&&len(payload)<=maxSnapshotBytes{
@@ -132,6 +138,5 @@ func(s *server)commitState(w http.ResponseWriter,before *snapshot)bool{
   if err=s.persistPartition(!reflect.DeepEqual(before.Accounts,s.accounts));err==nil{return true}
  }
  s.restore(*before)
- fail(w,503,"Sandbox state could not be saved; reopen the database")
  return false
 }
