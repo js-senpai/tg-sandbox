@@ -155,3 +155,6 @@ Use root.forBot(botId) or root.for_bot(bot_id) to reconnect to an existing bot, 
 ## Shared virtual users
 
 New virtual user IDs and usernames are allocated across the environment. Use `await target.attachUser(user.user.id, source.botId)` in Node or `target.attach_user(user['user']['id'], source.bot_id)` in Python. The target starts unblocked and not started; send a virtual message before the bot can reply. Premium changes propagate across linked memberships, while blocking and first contact remain per bot. Existing messages retain historical profile data. The default fixture user remains partition-local. Legacy same-ID collisions are rejected rather than merged; a unique legacy identity can be explicitly promoted. This is still snapshot persistence, not full relational normalization. Account mutation transactions guard the root revision. Back up stopped databases before downgrades.
+
+## Database schema v2
+Persistent environments automatically migrate v1 account snapshots into relational identity/membership tables on open. Existing IDs and histories are preserved; ambiguous legacy identities remain separate. Keep a stopped database backup before upgrading. Older development binaries cannot open v2. Message histories, queues and settings remain snapshot-backed. Public SDK calls are unchanged.

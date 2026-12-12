@@ -1,7 +1,6 @@
 package runtime
 
 import (
- "encoding/json"
  "errors"
  "net/http"
  "sort"
@@ -134,7 +133,7 @@ func(s *server)commitAccounts(w http.ResponseWriter,before map[*server]snapshot)
 func persistAccountPartitions(root *server,before map[*server]snapshot)error{
  tx,err:=root.store.db.Begin();if err!=nil{return err};defer tx.Rollback()
  for b:=range before{
-  payload,err:=json.Marshal(b.capture());if err!=nil{return err}
+  payload,err:=b.diskPayload();if err!=nil{return err}
   if len(payload)>maxSnapshotBytes{return errAccountConflict}
   var changed int64
   if b==root{
@@ -145,6 +144,7 @@ func persistAccountPartitions(root *server,before map[*server]snapshot)error{
    if err!=nil{return err};changed,err=result.RowsAffected();if err!=nil{return err}
   }
   if changed!=1{return errAccountConflict}
+  if err=writeAccountRows(tx,b);err!=nil{return err}
  }
  if err=tx.Commit();err!=nil{return err}
  for b:=range before{b.store.revision++}

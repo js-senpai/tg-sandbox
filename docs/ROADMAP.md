@@ -38,3 +38,6 @@ Localized names and long/short descriptions implemented independently of shared 
 
 ## Shared identity slice
 Explicit linked virtual identities, global allocation and atomic membership updates implemented; CI pending. Full relational normalization remains separate. No visual changes.
+
+## SQLite v2
+User identities and bot memberships normalized in SQLite; migration, atomic writes and restart tests added. CI pending. Messages, updates, other entities and queue normalization remain separate. Next: Business connection vertical slice.

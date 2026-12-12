@@ -8,12 +8,13 @@ import (
  "net/http"
  "os"
  "path/filepath"
+ "reflect"
 )
 
 const maxSnapshotBytes = 64 << 20
 
-// Snapshot version 1 is intentionally transitional. A single row atomically
-// stores the domain and queue together; later migrations can normalize it.
+// Version 2 stores current accounts in relational tables. The account field
+// remains for legacy migration and in-memory rollback; disk snapshots omit it.
 type snapshot struct {
  BotID int64 `json:"bot_id"`
  Accounts map[int64]Account `json:"accounts,omitempty"`
@@ -51,6 +52,7 @@ func Open(path,token,key string)(*server,error){
  db.SetMaxOpenConns(1)
  if _,err=db.Exec("PRAGMA busy_timeout=3000");err!=nil{return nil,err}
  if _,err=db.Exec("PRAGMA synchronous=FULL");err!=nil{return nil,err}
+ if _,err=db.Exec("PRAGMA foreign_keys=ON");err!=nil{return nil,err}
  if _,err=db.Exec("CREATE TABLE IF NOT EXISTS sandbox_state (id INTEGER PRIMARY KEY CHECK(id=1), schema_version INTEGER NOT NULL, revision INTEGER NOT NULL, payload BLOB NOT NULL)");err!=nil{return nil,err}
  s:=New(token,key).(*server)
  payload,err:=json.Marshal(s.capture());if err!=nil{return nil,err}
@@ -58,20 +60,25 @@ func Open(path,token,key string)(*server,error){
  var version int
  var revision int64
  if err=db.QueryRow("SELECT schema_version,revision,payload FROM sandbox_state WHERE id=1 AND length(payload)<=?",maxSnapshotBytes).Scan(&version,&revision,&payload);err!=nil{return nil,err}
- if version!=1||revision<0{return nil,errors.New("unsupported sandbox database schema")}
+ if (version!=1&&version!=2)||revision<0{return nil,errors.New("unsupported sandbox database schema")}
  var state snapshot
  if err=json.Unmarshal(payload,&state);err!=nil{return nil,errors.New("invalid sandbox state")}
  if state.BotID!=s.bot.ID||state.Messages==nil||state.Updates==nil||state.Callbacks==nil||state.NextMessage<0||state.NextUpdate<0||state.NextCallback<0||len(state.Messages)>10000||len(state.Updates)>10000||len(state.Callbacks)>10000{return nil,errors.New("invalid or incompatible sandbox state")}
  // Legacy version-1 snapshots predate the account map.
- if state.Accounts==nil{state.Accounts=defaultAccounts();state.NextUser=defaultUserID}
- if !validAccounts(state.Accounts,state.NextUser){return nil,errors.New("invalid sandbox accounts")}
+ if version==1{
+  if state.Accounts==nil{state.Accounts=defaultAccounts();state.NextUser=defaultUserID}
+  if !validAccounts(state.Accounts,state.NextUser){return nil,errors.New("invalid sandbox accounts")}
+ }else if state.Accounts!=nil{return nil,errors.New("unexpected account snapshot in schema v2")}
  if state.Keyboards==nil{state.Keyboards=map[int64]ReplyKeyboardState{}}
  if !validCommandLists(state.CommandLists){return nil,errors.New("invalid sandbox command settings")}
  if !validProfileOverrides(state.ProfileOverrides){return nil,errors.New("invalid sandbox bot profile settings")}
  s.restore(state)
  s.store=&stateStore{db:db,revision:revision}
- if err=s.loadBots();err!=nil{return nil,err}
- if !s.registry.validSharedAccounts(){return nil,errors.New("inconsistent shared virtual identities")}
+ if err=s.loadBots(version);err!=nil{return nil,err}
+ if version==1{
+  if !s.registry.validSharedAccounts(){return nil,errors.New("inconsistent shared virtual identities")}
+  if err=s.migrateAccounts();err!=nil{return nil,err}
+ }else if err=s.loadRelationalAccounts();err!=nil{return nil,err}
  success=true
  return s,nil
 }
@@ -106,13 +113,7 @@ func(s *server)commitState(w http.ResponseWriter,before *snapshot)bool{
  if err==nil&&len(payload)<=maxSnapshotBytes{
   old,marshalErr:=json.Marshal(before)
   if marshalErr==nil&&bytes.Equal(old,payload){return true}
-  var result sql.Result
-  if s.store.botID==0{result,err=s.store.db.Exec("UPDATE sandbox_state SET payload=?,revision=revision+1 WHERE id=1 AND revision=?",payload,s.store.revision)}else{result,err=s.store.db.Exec("UPDATE sandbox_bots SET payload=?,revision=revision+1 WHERE bot_id=? AND revision=?",payload,s.store.botID,s.store.revision)}
-  if err==nil{
-   var changed int64
-   changed,err=result.RowsAffected()
-   if err==nil&&changed==1{s.store.revision++;return true}
-  }
+  if err=s.persistPartition(!reflect.DeepEqual(before.Accounts,s.accounts));err==nil{return true}
  }
  s.restore(*before)
  fail(w,503,"Sandbox state could not be saved; reopen the database")

@@ -36,3 +36,7 @@ The first multi-bot slice reuses the existing server as a partition: one root re
 ## Shared virtual identity transition
 
 New accounts use environment-wide ID allocation (999 non-fixture IDs maximum) and explicit shared identity metadata. Memberships retain local first-contact and block state; Premium is shared across linked partitions. Registry lock followed by ordered partition locks serializes identity mutations; SQLite commits all changed snapshots plus root revision atomically. Root revision is an allocator guard against stale processes. Existing same-ID legacy accounts remain local and are never implicitly merged; fixture 100001 remains local. This is a compatibility bridge, not the final normalized SQL schema. Historical messages remain immutable. Back up stopped databases before downgrade.
+
+## SQLite schema v2
+
+Current user identity and membership storage is relational; snapshot account maps are retained only in memory and in v1 migration input. The composite identity key (scope_bot_id,user_id) distinguishes shared identity (scope 0) from legacy/fixture identities. Memberships store bot_id, user_id, identity scope and local flags with a foreign key. V1 migrates transactionally with partition revision bumps; v2 opens load and validate relational state. Domain/history/update snapshots remain; do not downgrade a migrated file. See ADR 0004.
