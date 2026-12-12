@@ -70,11 +70,13 @@ func(s *server)controlCallbacks(w http.ResponseWriter,r *http.Request){
  for i:=range s.messages{if s.messages[i].ID==p.MessageID{m=&s.messages[i];break}}
  if m==nil||!m.From.IsBot||m.ReplyMarkup==nil||*p.Row>=len(m.ReplyMarkup.Rows)||*p.Column>=len(m.ReplyMarkup.Rows[*p.Row]){s.mu.Unlock();fail(w,400,"Bad Request: button not found");return}
  if len(s.callbacks)>=10000||(s.callbackUpdates&&len(s.updates)>=10000){s.mu.Unlock();fail(w,429,"Sandbox capacity reached");return}
+ before:=s.checkpoint()
  s.nextCallback++
  id:=fmt.Sprintf("callback-%d",s.nextCallback)
  q:=CallbackQuery{ID:id,From:s.user,Message:*m,ChatInstance:"sandbox-private-100001",Data:m.ReplyMarkup.Rows[*p.Row][*p.Column].CallbackData}
  s.callbacks=append(s.callbacks,CallbackState{ID:id})
  if s.callbackUpdates{s.enqueue(Update{CallbackQuery:&q})}
+ if !s.commitState(w,before){s.mu.Unlock();return}
  s.mu.Unlock();send(w,200,q,"")
 }
 func(s *server)answerCallback(w http.ResponseWriter,r *http.Request){
@@ -89,7 +91,9 @@ func(s *server)answerCallback(w http.ResponseWriter,r *http.Request){
  s.mu.Lock()
  for i:=range s.callbacks{
   if s.callbacks[i].ID==id{
+   before:=s.checkpoint()
    s.callbacks[i].Answered=true;s.callbacks[i].Text=text;s.callbacks[i].ShowAlert=alert
+   if !s.commitState(w,before){s.mu.Unlock();return}
    s.mu.Unlock();send(w,200,true,"");return
   }
  }

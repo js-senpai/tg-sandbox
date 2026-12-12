@@ -62,6 +62,7 @@ type server struct {
  callbacks []CallbackState
  nextCallback int64
  polling bool
+ store *stateStore
 }
 
 // New creates an isolated in-memory sandbox. Callers must bind it to loopback.
@@ -108,7 +109,8 @@ func (s *server) ServeHTTP(w http.ResponseWriter,r *http.Request) {
    if !decode(w,r,&p)||!validText(p.Text){fail(w,400,"Bad Request: invalid text");return}
    s.mu.Lock()
    if len(s.messages)>=10000||len(s.updates)>=10000{s.mu.Unlock();fail(w,429,"Sandbox capacity reached");return}
-   m:=s.addMessage(s.user,p.Text);if s.messageUpdates{s.enqueue(Update{Message:&m})};s.mu.Unlock()
+   before:=s.checkpoint()
+   m:=s.addMessage(s.user,p.Text);if s.messageUpdates{s.enqueue(Update{Message:&m})};if !s.commitState(w,before){s.mu.Unlock();return};s.mu.Unlock()
    send(w,200,m,"")
   default:fail(w,405,"Method not allowed")
   }
@@ -130,7 +132,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter,r *http.Request) {
   p,err:=params(w,r);if err!=nil{fail(w,400,"Bad Request: invalid parameters");return}
   for k:=range p{if k!="drop_pending_updates"{fail(w,400,"Bad Request: unsupported parameter");return}}
   drop,ok:=boolParam(p,"drop_pending_updates");if !ok{fail(w,400,"Bad Request: invalid drop_pending_updates");return}
-  if drop{s.mu.Lock();s.updates=[]Update{};s.mu.Unlock()}
+  if drop{s.mu.Lock();before:=s.checkpoint();s.updates=[]Update{};if !s.commitState(w,before){s.mu.Unlock();return};s.mu.Unlock()}
   send(w,200,true,"")
  case "answerCallbackQuery":
   s.answerCallback(w,r)
@@ -141,7 +143,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter,r *http.Request) {
   if !ok||id!=s.chat.ID||!ok2||!validText(text){fail(w,400,"Bad Request: invalid chat or text");return}
   var markup *InlineKeyboard
   if value,exists:=p["reply_markup"];exists{var valid bool;markup,valid=parseInlineKeyboard(value);if !valid{fail(w,400,"Bad Request: invalid or unsupported reply_markup");return}}
-  s.mu.Lock();if len(s.messages)>=10000{s.mu.Unlock();fail(w,429,"Sandbox capacity reached");return};m:=s.addMessage(s.bot,text);m.ReplyMarkup=markup;s.messages[len(s.messages)-1]=m;s.mu.Unlock();send(w,200,m,"")
+  s.mu.Lock();if len(s.messages)>=10000{s.mu.Unlock();fail(w,429,"Sandbox capacity reached");return};before:=s.checkpoint();m:=s.addMessage(s.bot,text);m.ReplyMarkup=markup;s.messages[len(s.messages)-1]=m;if !s.commitState(w,before){s.mu.Unlock();return};s.mu.Unlock();send(w,200,m,"")
  default:fail(w,404,"Not Found: method not implemented")
  }
 }
@@ -189,12 +191,14 @@ func (s *server)getUpdates(w http.ResponseWriter,r *http.Request){
  if hasAllowed{var valid bool;allowMessage,allowCallback,valid=allowedKinds(allowed);if !valid{fail(w,400,"Bad Request: invalid allowed_updates");return}}
  s.mu.Lock()
  if s.polling{s.mu.Unlock();fail(w,409,"Conflict: another getUpdates request is active");return}
+ before:=s.checkpoint()
  if hasAllowed{s.messageUpdates=allowMessage;s.callbackUpdates=allowCallback}
  if offset<0{
   n:=int64(len(s.updates));if offset > -n{s.updates=append([]Update{},s.updates[n+offset:]...)}
  }else{
   i:=0;for i<len(s.updates)&&s.updates[i].ID<offset{i++};s.updates=append([]Update{},s.updates[i:]...)
  }
+ if !s.commitState(w,before){s.mu.Unlock();return}
  s.polling=true;s.mu.Unlock()
  defer func(){s.mu.Lock();s.polling=false;s.mu.Unlock()}()
  timer:=time.NewTimer(time.Duration(timeout)*time.Second);defer timer.Stop()
