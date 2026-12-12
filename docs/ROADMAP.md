@@ -1,6 +1,6 @@
 # Delivery roadmap
 
-All runtime milestones are planned. Estimates intentionally omitted until P0 validates complexity. Team Lead owns sequencing; QA independently verifies each exit criterion.
+M0 is in progress: initial in-memory HTTP runtime and Studio are available on the development branch. Other runtime milestones remain planned. Estimates intentionally omitted until P0 validates complexity. Team Lead owns sequencing; QA independently verifies each exit criterion.
 
 | ID | Work | Exit gate |
 | --- | --- | --- |
