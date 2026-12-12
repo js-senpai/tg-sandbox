@@ -1,6 +1,9 @@
 import os
 import unittest
 import tempfile
+import json
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import patch
 from urllib.error import URLError
@@ -135,6 +138,63 @@ class SandboxTests(unittest.TestCase):
                     self.assertNotEqual(bot.token, token)
                     self.assertEqual([m["text"] for m in bot.messages()], ["child"])
                     self.assertEqual([m["text"] for m in root.messages()], ["root"])
+
+    def test_client_initiates_connection_close(self):
+        # urllib forces Connection: close, leaving server-side TCP teardown.
+        # The direct transport must read the complete response before closing.
+        observed = []
+        class Handler(BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+            def do_POST(self):
+                body = self.rfile.read(int(self.headers["Content-Length"]))
+                observed.append((self.headers.get("Connection"), json.loads(body)))
+                raw = b'{"ok":true,"result":{"is_bot":true}}'
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(raw)))
+                self.end_headers()
+                self.wfile.write(raw)
+            def log_message(self, *args):
+                pass
+        with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            try:
+                client = Sandbox({"api_root": f"http://127.0.0.1:{server.server_port}",
+                                  "bot_token": "123456:" + "a"*48,
+                                  "control_key": "test", "protocol_version": 1})
+                with client:
+                    self.assertTrue(client.bot_api("getMe")["is_bot"])
+                    self.assertTrue(client.bot_api("getMe")["is_bot"])
+            finally:
+                server.shutdown()
+                thread.join(timeout=5)
+        self.assertEqual(observed, [(None, {}), (None, {})])
+
+    def test_no_redirect_or_proxy(self):
+        requests = []
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                requests.append(self.path)
+                self.send_response(302)
+                self.send_header("Location", "/never")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+            def log_message(self, *args):
+                pass
+        with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            try:
+                client = Sandbox({"api_root": f"http://127.0.0.1:{server.server_port}",
+                                  "bot_token": "123456:" + "a"*48,
+                                  "control_key": "test", "protocol_version": 1})
+                with client, patch.dict(os.environ, {"http_proxy": "http://127.0.0.1:1", "no_proxy": ""}):
+                    with self.assertRaisesRegex(RuntimeError, "HTTP 302"):
+                        client._request("/health")
+            finally:
+                server.shutdown()
+                thread.join(timeout=5)
+        self.assertEqual(requests, ["/health"])
 
     def test_missing_binary(self):
         with self.assertRaises(OSError):
