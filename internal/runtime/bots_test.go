@@ -2,6 +2,8 @@ package runtime
 
 import (
  "fmt"
+ "net/http/httptest"
+ "time"
  "path/filepath"
  "strings"
  "testing"
@@ -61,4 +63,39 @@ func TestMultiBotRestart(t *testing.T){
  if len(res["result"].([]any))!=1||res["result"].([]any)[0].(map[string]any)["message"].(map[string]any)["text"]!="saved"{t.Fatal(res)}
  _,res=call(t,h,"GET",controlPath,"",controlKey)
  if len(res["result"].([]any))!=1||res["result"].([]any)[0].(map[string]any)["text"]!="default"{t.Fatal(res)}
+}
+
+func TestConcurrentBotPolling(t *testing.T){
+ h:=New("123456:local_test",controlKey).(*server)
+ id,token:=addBot(t,h,"Support","support_test_bot")
+ child:=h.registry.byToken(token)
+ doneA:=make(chan *httptest.ResponseRecorder,1);doneB:=make(chan *httptest.ResponseRecorder,1)
+ poll:=func(path string,done chan *httptest.ResponseRecorder){
+  req:=httptest.NewRequest("POST",path+"getUpdates",strings.NewReader(`{"timeout":2}`))
+  w:=httptest.NewRecorder();h.ServeHTTP(w,req);done<-w
+ }
+ go poll(botPath,doneA);go poll("/bot"+token+"/",doneB)
+ deadline:=time.Now().Add(time.Second)
+ for{
+  h.mu.Lock();a:=h.polling;h.mu.Unlock()
+  child.mu.Lock();b:=child.polling;child.mu.Unlock()
+  if a&&b{break};if time.Now().After(deadline){t.Fatal("both bots did not enter polling")};time.Sleep(time.Millisecond)
+ }
+ if code,_:=call(t,h,"POST",fmt.Sprintf("/sandbox/v1/bots/%d/messages",id),`{"text":"child only"}`,controlKey);code!=200{t.Fatal(code)}
+ select{case w:=<-doneB:if w.Code!=200||!strings.Contains(w.Body.String(),"child only"){t.Fatal(w.Code,w.Body.String())};case <-time.After(time.Second):t.Fatal("child poll did not wake")}
+ select{case w:=<-doneA:t.Fatal("primary woke from child event",w.Body.String());default:}
+ call(t,h,"POST",controlPath,`{"text":"primary only"}`,controlKey)
+ select{case w:=<-doneA:if w.Code!=200||!strings.Contains(w.Body.String(),"primary only"){t.Fatal(w.Code,w.Body.String())};case <-time.After(time.Second):t.Fatal("primary poll did not wake")}
+}
+func TestBotRegistryStaleWrite(t *testing.T){
+ path:=filepath.Join(t.TempDir(),"state.sqlite")
+ a,err:=Open(path,"123456:local_test",controlKey);if err!=nil{t.Fatal(err)};defer a.Close()
+ b,err:=Open(path,"123456:local_test",controlKey);if err!=nil{t.Fatal(err)};defer b.Close()
+ addBot(t,a,"First","first_test_bot")
+ if code,_:=call(t,b,"POST","/sandbox/v1/bots",`{"first_name":"Stale","username":"stale_test_bot"}`,controlKey);code!=503{t.Fatal(code)}
+ _,res:=call(t,b,"GET","/sandbox/v1/bots","",controlKey)
+ if len(res["result"].([]any))!=1{t.Fatal(res)}
+ c,err:=Open(path,"123456:local_test",controlKey);if err!=nil{t.Fatal(err)};defer c.Close()
+ _,res=call(t,c,"GET","/sandbox/v1/bots","",controlKey)
+ if len(res["result"].([]any))!=2{t.Fatal(res)}
 }

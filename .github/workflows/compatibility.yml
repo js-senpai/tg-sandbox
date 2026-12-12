@@ -46,3 +46,9 @@ jobs:
           python compatibility/python/polling.py aiogram
           python compatibility/python/polling.py ptb
         timeout-minutes: 3
+      - name: Simultaneous native multi-bot polling
+        if: matrix.suite == 'node'
+        env:
+          TG_SANDBOX_BINARY: ${{ github.workspace }}/sandbox
+        run: node compatibility/node/multi-bot.mjs
+        timeout-minutes: 3
