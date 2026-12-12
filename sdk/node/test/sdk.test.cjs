@@ -27,3 +27,16 @@ test('owned process, attached client, actual bot reply and isolation',async()=>{
 });
 test('missing executable rejects without hanging',async()=>{await assert.rejects(Sandbox.start({binary:binary+'.missing'}))});
 
+
+test('inline keyboard and callback answer through SDK',async()=>{
+ const s=await Sandbox.start({binary});
+ try{
+  const m=await s.botApi('sendMessage',{chat_id:100001,text:'Choose',reply_markup:{inline_keyboard:[[{text:'Confirm',callback_data:'confirm'}]]}});
+  const q=await s.clickButton(m.message_id,0,0);
+  assert.equal(q.data,'confirm');
+  const updates=await s.botApi('getUpdates',{timeout:0});
+  assert.equal(updates[0].callback_query.id,q.id);
+  await s.botApi('answerCallbackQuery',{callback_query_id:q.id,text:'Confirmed'});
+  assert.deepEqual(await s.callbacks(),[{id:q.id,answered:true,text:'Confirmed',show_alert:false}]);
+ }finally{await s.stop()}
+});

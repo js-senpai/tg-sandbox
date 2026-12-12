@@ -16,11 +16,15 @@ try{
  if(kind==='telegraf'){
   bot=new Telegraf(sandbox.token,sandbox.adapters.telegraf());
   bot.start(ctx=>ctx.reply('reply '+ctx.message.text));
-  task=bot.launch({allowedUpdates:['message']},()=>{started=true});
+  bot.command('menu',ctx=>ctx.reply('Choose',{reply_markup:{inline_keyboard:[[{text:'Confirm',callback_data:'confirm'}]]}}));
+  bot.action('confirm',async ctx=>{await ctx.answerCbQuery('Confirmed');await ctx.reply('Callback handled')});
+  task=bot.launch({allowedUpdates:['message','callback_query']},()=>{started=true});
  }else{
   bot=new Bot(sandbox.token,sandbox.adapters.grammy());
   bot.command('start',ctx=>ctx.reply('reply '+ctx.message.text));
-  task=bot.start({timeout:1,allowed_updates:['message'],onStart:()=>{started=true}});
+  bot.command('menu',ctx=>ctx.reply('Choose',{reply_markup:{inline_keyboard:[[{text:'Confirm',callback_data:'confirm'}]]}}));
+  bot.callbackQuery('confirm',async ctx=>{await ctx.answerCallbackQuery({text:'Confirmed'});await ctx.reply('Callback handled')});
+  task=bot.start({timeout:1,allowed_updates:['message','callback_query'],onStart:()=>{started=true}});
  }
  task.catch(e=>{if(!stopping)failure=e});
  await until(()=>started);
@@ -30,11 +34,21 @@ try{
  }
  await until(async()=>(await sandbox.botApi('getWebhookInfo')).pending_update_count===0);
  assert.deepEqual((await sandbox.messages()).map(m=>m.text),['/start first','reply /start first','/start second','reply /start second']);
+ await sandbox.sendMessage('/menu');
+ await until(async()=>(await sandbox.messages()).some(m=>m.text==='Choose'));
+ const menu=(await sandbox.messages()).find(m=>m.text==='Choose');
+ const query=await sandbox.clickButton(menu.message_id,0,0);
+ await until(async()=>(await sandbox.messages()).some(m=>m.text==='Callback handled'));
+ const answer=(await sandbox.callbacks()).find(c=>c.id===query.id);
+ assert.equal(answer.answered,true);
+ assert.equal(answer.text,'Confirmed');
+ await until(async()=>(await sandbox.botApi('getWebhookInfo')).pending_update_count===0);
+ assert.deepEqual((await sandbox.messages()).map(m=>m.text),['/start first','reply /start first','/start second','reply /start second','/menu','Choose','Callback handled']);
  stopping=true;
  await bot.stop();
  await task;
  assert.deepEqual(await sandbox.botApi('getUpdates',{timeout:0}),[]);
- console.log(kind+': native polling, two commands, acknowledgements and shutdown passed');
+ console.log(kind+': native polling, commands, inline callback, acknowledgements and shutdown passed');
 }catch(e){
  console.error(kind+' polling failed: '+String(e.message).replaceAll(sandbox.token,'[token]').replaceAll(sandbox.config.control_key,'[key]'));
  process.exitCode=1;

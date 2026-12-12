@@ -30,10 +30,25 @@ async def scenario(sandbox, task=None):
         expected.extend([text, reply])
     await wait_until(acknowledged, task)
     assert [m["text"] for m in await asyncio.to_thread(sandbox.messages)] == expected
+    await asyncio.to_thread(sandbox.send_message, "/menu")
+    async def menu_ready():
+        return any(m["text"] == "Choose" for m in await asyncio.to_thread(sandbox.messages))
+    await wait_until(menu_ready, task)
+    menu = next(m for m in await asyncio.to_thread(sandbox.messages) if m["text"] == "Choose")
+    query = await asyncio.to_thread(sandbox.click_button, menu["message_id"], 0, 0)
+    async def callback_handled():
+        return any(m["text"] == "Callback handled" for m in await asyncio.to_thread(sandbox.messages))
+    await wait_until(callback_handled, task)
+    answer = next(c for c in await asyncio.to_thread(sandbox.callbacks) if c["id"] == query["id"])
+    assert answer["answered"] and answer["text"] == "Confirmed"
+    await wait_until(acknowledged, task)
+    assert [m["text"] for m in await asyncio.to_thread(sandbox.messages)] == expected + ["/menu", "Choose", "Callback handled"]
 
 async def aiogram(sandbox):
     from aiogram import Bot, Dispatcher
-    from aiogram.filters import CommandStart
+    from aiogram.filters import CommandStart, Command
+    from aiogram import F
+    from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
     ready = asyncio.Event()
     async with Bot(token=sandbox.token, session=sandbox.adapters.aiogram()) as bot:
         dp = Dispatcher()
@@ -43,9 +58,16 @@ async def aiogram(sandbox):
         @dp.message(CommandStart())
         async def start(message):
             await message.answer("reply " + message.text)
+        @dp.message(Command("menu"))
+        async def menu(message):
+            await message.answer("Choose", reply_markup=InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="Confirm", callback_data="confirm")]]))
+        @dp.callback_query(F.data == "confirm")
+        async def callback(query):
+            await query.answer("Confirmed")
+            await query.message.answer("Callback handled")
         task = asyncio.create_task(dp.start_polling(
             bot, polling_timeout=1, handle_signals=False,
-            allowed_updates=["message"], close_bot_session=False))
+            allowed_updates=["message", "callback_query"], close_bot_session=False))
         try:
             await asyncio.wait_for(ready.wait(), 8)
             await scenario(sandbox, task)
@@ -55,7 +77,8 @@ async def aiogram(sandbox):
             await asyncio.wait_for(task, 8)
 
 async def ptb(sandbox):
-    from telegram.ext import Application, CommandHandler
+    from telegram.ext import Application, CommandHandler, CallbackQueryHandler
+    from telegram import InlineKeyboardMarkup, InlineKeyboardButton
     opts = sandbox.adapters.ptb()
     app = (Application.builder().token(sandbox.token)
            .base_url(opts["base_url"]).base_file_url(opts["base_file_url"]).build())
@@ -64,12 +87,19 @@ async def ptb(sandbox):
         await update.message.reply_text("reply " + update.message.text)
     async def error(update, context):
         errors.append(type(context.error).__name__)
+    async def menu(update, context):
+        await update.message.reply_text("Choose", reply_markup=InlineKeyboardMarkup([[InlineKeyboardButton("Confirm", callback_data="confirm")]]))
+    async def callback(update, context):
+        await update.callback_query.answer("Confirmed")
+        await update.callback_query.message.reply_text("Callback handled")
     app.add_handler(CommandHandler("start", start))
+    app.add_handler(CommandHandler("menu", menu))
+    app.add_handler(CallbackQueryHandler(callback, pattern="^confirm$"))
     app.add_error_handler(error)
     async with app:
         await app.start()
         try:
-            await app.updater.start_polling(timeout=1, bootstrap_retries=0, allowed_updates=["message"])
+            await app.updater.start_polling(timeout=1, bootstrap_retries=0, allowed_updates=["message", "callback_query"])
             await scenario(sandbox)
             assert not errors, errors
         finally:
@@ -85,7 +115,7 @@ async def main(kind):
         except Exception as exc:
             print(kind + " polling failed: " + str(exc).replace(sandbox.token, "[token]").replace(sandbox.config["control_key"], "[key]"), file=sys.stderr)
             raise SystemExit(1) from None
-    print(kind + ": native polling, two commands, acknowledgements and shutdown passed")
+    print(kind + ": native polling, commands, inline callback, acknowledgements and shutdown passed")
 
 if __name__ == "__main__":
     asyncio.run(main(sys.argv[1]))

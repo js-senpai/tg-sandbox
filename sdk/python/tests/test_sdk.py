@@ -27,6 +27,17 @@ class SandboxTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             a.messages()
 
+    def test_inline_callback(self):
+        with Sandbox.start(BINARY) as s:
+            message = s.bot_api("sendMessage", chat_id=100001, text="Choose",
+                                reply_markup={"inline_keyboard":[[{"text":"Confirm","callback_data":"confirm"}]]})
+            query = s.click_button(message["message_id"], 0, 0)
+            self.assertEqual(query["data"], "confirm")
+            updates = s.bot_api("getUpdates", timeout=0)
+            self.assertEqual(updates[0]["callback_query"]["id"], query["id"])
+            s.bot_api("answerCallbackQuery", callback_query_id=query["id"], text="Confirmed")
+            self.assertEqual(s.callbacks(), [{"id":query["id"],"answered":True,"text":"Confirmed","show_alert":False}])
+
     def test_missing_binary(self):
         with self.assertRaises(OSError):
             Sandbox.start(BINARY + ".missing")
