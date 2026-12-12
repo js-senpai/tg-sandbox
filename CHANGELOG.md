@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased — 2026-12-12
+- Prioritized functionality over final design per owner direction.
+- Implemented cancellable long polling, negative offsets, sticky message update filters, command entities, getWebhookInfo and deleteWebhook polling bootstrap.
+- Added real pinned framework command-dispatch CI fixtures; all four passed (Telegraf, grammY, aiogram, PTB). Full lifecycle/packaging remains pending.
 - Introduced a Telegram-inspired blue brand for the landing page and Studio.
 - Added an initial source-only Go runtime: one private chat, getMe, immediate getUpdates, text-only sendMessage, authenticated control endpoints and embedded functional Studio.
 - Added runtime HTTP tests and CI; M0 compatibility and packaging gates remain open.
@@ -8,4 +11,5 @@
 - Added cross-host agent roles, workflow and execution plan conventions.
 - Added English website, draft brand, documentation and deployment guidance.
 - No runtime/SDK release yet.
+
 

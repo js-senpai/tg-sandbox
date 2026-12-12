@@ -8,6 +8,9 @@ All project artifacts, code comments, documentation, commits and agent handoffs 
 3. Delegate independent tasks with bounded paths and acceptance criteria; use isolated worktrees where supported. Never run competing writes to the same files. If native subagents are unavailable, execute sequentially and explicitly report the lack of independent review.
 4. For a nontrivial task, create/update a living execution plan using PLANS.md. Keep decisions, blockers and verification current. Never replace user changes or silently revise product scope.
 
+## Current delivery priority
+Functionality first (owner direction 2026-12-12): build and verify core protocol, native SDKs, framework integration, Business and automation before final landing/Studio visual design. Existing UI remains a debugging surface.
+
 ## Non-negotiable engineering rules
 - One Go runtime; Python and Node SDKs manage the same binary and use a versioned HTTP Control API. Do not duplicate Telegram behavior in adapters.
 - Bot API wire compatibility is distinct from MTProto. No claim of compatibility without versioned, executable integration evidence.
@@ -27,4 +30,5 @@ All project artifacts, code comments, documentation, commits and agent handoffs 
 - `go build ./cmd/sandbox` — build local runtime
 - `go run ./cmd/sandbox` — run local Studio (source-only)
 SDK commands are planned, not yet available. Add them to this section as implemented.
+
 

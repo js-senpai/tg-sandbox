@@ -12,3 +12,11 @@ https://core.telegram.org/bots/api#deletewebhook
 https://core.telegram.org/bots/api#getwebhookinfo
 https://core.telegram.org/bots/api#messageentity
 
+
+## Execution evidence
+- RED: run 48974853524 failed four new behavior tests on baseline. Existing three passed.
+- GREEN: runtime implementation 0b89496cb52c4a7ef7aeee4f486d3ce7304127f8; run 48974962259 passed seven race-enabled Go tests, vet, build and smoke.
+- Framework fixtures 3fd77bc77dd696aadcf6a70124e3092c8353c743; run 48975084736 passed Telegraf 4.16.3, grammY 1.35.0, aiogram 3.18.0, PTB 21.11.1 real command-dispatch roundtrips. Runtime 48975084721 and foundation 48975084666 also passed.
+- No visual changes. Documentation and capability label only. M0 remains open: SDK launch/attach/stop, continuous polling lifecycle and cross-platform packaging.
+- Self-review only; independent QA and native host subagent execution unavailable. CI is Linux-only for this slice. No upstream contract run or full parity claim.
+

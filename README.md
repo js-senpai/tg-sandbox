@@ -17,7 +17,7 @@ TG Sandbox is an independent, local-first Telegram Bot API emulator and develope
 
 ## Run the local proof of concept
 
-See [local development](docs/LOCAL-DEVELOPMENT.md). Run `go run ./cmd/sandbox`, open the printed Studio URL and use the synthetic control key. The first slice supports one private chat and three Bot API methods only.
+See [local development](docs/LOCAL-DEVELOPMENT.md). Run `go run ./cmd/sandbox`, open the printed Studio URL and use the synthetic control key. The first slice supports one private chat and five Bot API methods, including polling bootstrap, and command updates. Four pinned frameworks passed a limited command-handler roundtrip; see [compatibility](docs/COMPATIBILITY.md).
 
 ## Preview the website
 
@@ -32,4 +32,5 @@ python -m http.server 8080 --directory site/dist
 Open http://localhost:8080. Set SITE_URL to the actual HTTPS production origin when building for deployment.
 
 Independent project; not affiliated with Telegram. Package names, license and production hostname are pending confirmation.
+
 

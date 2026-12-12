@@ -1,6 +1,6 @@
 # Compatibility target matrix
 
-All targets are **planned / unverified**. Configurability alone does not imply compatibility. Pin exact framework versions before testing and publish CI evidence per version, platform and transport.
+Four pinned frameworks passed a narrow real command-dispatch integration slice on Linux; all other targets and broader behavior remain planned / unverified. Configurability alone does not imply compatibility. Pin exact framework versions before testing and publish CI evidence per version, platform and transport.
 
 | Ecosystem | Framework | Integration approach |
 | --- | --- | --- |
@@ -16,7 +16,22 @@ All targets are **planned / unverified**. Configurability alone does not imply c
 | Any | Custom HTTP clients | explicit Bot API base URL and test token |
 | Research | GramJS, Telethon, Pyrogram, Hydrogram, TDLib | MTProto, not Bot API; no compatibility claim |
 
+## Verified slice — 2026-12-12
+
+[CI evidence](https://github.com/js-senpai/tg-sandbox/actions/runs/48975084736), commit 3fd77bc77dd696aadcf6a70124e3092c8353c743. Node 22 / Python 3.12 on Linux. Each uses an actual compiled Go runtime, synthetic token, framework getUpdates, registered /start command handler, reply and acknowledgement.
+
+| Framework | Tested version | Result |
+| --- | --- | --- |
+| Telegraf | 4.16.3 | PASS — command roundtrip |
+| grammY | 1.35.0 | PASS — command roundtrip |
+| aiogram | 3.18.0 | PASS — command roundtrip |
+| python-telegram-bot | 21.11.1 | PASS — command roundtrip |
+
+See [fixture instructions](../compatibility/README.md). Continuous native polling lifecycle, version ranges, OS matrix and SDK packaging not yet verified.
+
+## Remaining coverage
 Test suite for each: getMe/init, polling and webhook where supported, command, callback, reply/edit/delete, multipart upload and download, error 400/403/429, shutdown and isolated concurrent instances. Business and payment tests only where framework version supports them.
 
 SDK interfaces must be lazy-loaded/optional; never require all frameworks. Document adapter-specific behavior and any unsupported global configuration. Verify sources at pinned versions: https://docs.aiogram.dev/ ; https://docs.python-telegram-bot.org/ ; https://grammy.dev/ ; https://telegraf.js.org/ ; https://gramio.dev/ ; https://pytba.readthedocs.io/ .
+
 
