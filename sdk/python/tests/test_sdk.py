@@ -6,7 +6,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import patch
-from urllib.error import URLError
+from http.client import HTTPConnection
 from tg_sandbox import Sandbox
 
 BINARY = os.environ["TG_SANDBOX_BINARY"]
@@ -79,8 +79,8 @@ class SandboxTests(unittest.TestCase):
 
     def test_retry_only_safe_reads(self):
         with Sandbox.start(BINARY) as s:
-            original = s._opener.open
-            reset = URLError(ConnectionResetError(10054, "connection reset"))
+            original = HTTPConnection.request
+            reset = ConnectionResetError(10054, "connection reset")
             attempts = 0
             def flaky(*args, **kwargs):
                 nonlocal attempts
@@ -88,14 +88,14 @@ class SandboxTests(unittest.TestCase):
                 if attempts == 1:
                     raise reset
                 return original(*args, **kwargs)
-            with patch.object(s._opener, "open", side_effect=flaky) as read:
+            with patch.object(HTTPConnection, "request", autospec=True, side_effect=flaky) as read:
                 self.assertEqual(s._request("/health")["status"], "ready")
                 self.assertEqual(read.call_count, 2)
-            with patch.object(s._opener, "open", side_effect=reset) as write:
+            with patch.object(HTTPConnection, "request", autospec=True, side_effect=reset) as write:
                 with self.assertRaises(RuntimeError):
                     s.send_message("must not retry")
                 self.assertEqual(write.call_count, 1)
-            with patch.object(s._opener, "open", side_effect=reset) as poll:
+            with patch.object(HTTPConnection, "request", autospec=True, side_effect=reset) as poll:
                 with self.assertRaises(RuntimeError):
                     s.bot_api("getUpdates", offset=2)
                 self.assertEqual(poll.call_count, 1)

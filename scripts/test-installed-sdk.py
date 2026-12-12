@@ -46,11 +46,13 @@ const {Sandbox}=require('tg-sandbox');
         run([python, "-m", "pip", "install", "--no-index", "--no-deps", wheels[0]], work, env)
         run([python, "-c", """
 from tg_sandbox import Sandbox
-with Sandbox.start() as s:
-    for _ in range(10):
-        assert s.bot_api("getMe")["is_bot"]
-    s.send_message("/start")
-    assert s.messages()[0]["text"] == "/start"
+for session in range(3):
+    with Sandbox.start() as s:
+        for _ in range(30):
+            assert s.bot_api("getMe")["is_bot"]
+        s.send_message("/start")
+        assert [m["text"] for m in s.messages()] == ["/start"]
+        print(f"Installed wheel session {session + 1}: 30 reads and one mutation passed", flush=True)
 """], work, env)
         print("Installed Python wheel: bundled runtime, command roundtrip passed", flush=True)
 

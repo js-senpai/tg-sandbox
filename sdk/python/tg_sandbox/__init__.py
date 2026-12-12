@@ -1,5 +1,6 @@
 """Source-only SDK for the local TG Sandbox runtime."""
 import json
+import http.client
 import os
 import re
 import subprocess
@@ -8,15 +9,9 @@ import time
 import queue
 from pathlib import Path
 from types import MappingProxyType
-from urllib.request import Request, build_opener, ProxyHandler, HTTPRedirectHandler
-from urllib.error import HTTPError, URLError
 
 class _TransientTransport(RuntimeError):
     pass
-
-class _NoRedirect(HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        return None
 
 def _validate(config):
     if not isinstance(config, dict) and not hasattr(config, "get"):
@@ -90,7 +85,6 @@ class Sandbox:
         self._config = _validate(config)
         self._process = process
         self._closed = False
-        self._opener = build_opener(ProxyHandler({}), _NoRedirect())
 
     @property
     def config(self):
@@ -178,29 +172,43 @@ class Sandbox:
             headers["Content-Type"] = "application/json"
         if key:
             headers["Authorization"] = "Bearer " + key
-        req = Request(self.api_root + path, data=data, headers=headers)
+        # A fresh direct loopback connection per request avoids shared socket
+        # state between polling and concurrent control calls. Unlike urllib,
+        # do not force the server to close before the client drains the body.
+        port = int(self.api_root.rsplit(":", 1)[1])
+        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=65)
+        phase = "request"
         try:
-            with self._opener.open(req, timeout=65) as response:
-                raw = response.read(64*1024*1024+1)
-                if len(raw)>64*1024*1024:
+            conn.request("GET" if body is None else "POST", path, body=data, headers=headers)
+            phase = "response_headers"
+            with conn.getresponse() as response:
+                phase = "response_body"
+                limit = 64 * 1024 * 1024
+                if response.length is not None and response.length > limit:
                     raise RuntimeError("Sandbox response too large")
+                raw = response.read(limit + 1)
+                if len(raw) > limit:
+                    raise RuntimeError("Sandbox response too large")
+                if response.length not in (None, 0):
+                    raise RuntimeError("Incomplete sandbox response")
+                if response.status != 200:
+                    raise RuntimeError(f"Sandbox request failed (HTTP {response.status})")
                 result = json.loads(raw)
-                if response.status != 200 or result.get("ok") is not True:
+                if result.get("ok") is not True:
                     raise RuntimeError("Sandbox request failed")
                 return result["result"]
-        except HTTPError as exc:
-            raise RuntimeError(f"Sandbox request failed (HTTP {exc.code})") from None
-        except (URLError, OSError) as exc:
-            reason = exc.reason if isinstance(exc, URLError) else exc
-            number = getattr(reason, "winerror", None) or getattr(reason, "errno", None)
+        except (OSError, http.client.HTTPException) as exc:
+            number = getattr(exc, "winerror", None) or getattr(exc, "errno", None)
             error_code = number if isinstance(number, int) else "unknown"
             exit_code = self._process.poll() if self._process is not None else None
-            message = f"Local sandbox transport failed ({type(reason).__name__}; code={error_code}; child_exit={exit_code})"
-            if isinstance(reason, (ConnectionResetError, ConnectionAbortedError)) or number in (10054, 10053):
+            message = f"Local sandbox transport failed ({type(exc).__name__}; code={error_code}; child_exit={exit_code}; phase={phase})"
+            if isinstance(exc, (ConnectionResetError, ConnectionAbortedError)) or number in (10054, 10053):
                 raise _TransientTransport(message) from None
             raise RuntimeError(message) from None
         except (ValueError, KeyError, AttributeError):
             raise RuntimeError("Invalid sandbox response") from None
+        finally:
+            conn.close()
 
     def _verify(self):
         health = self._request("/health")
