@@ -1,0 +1,6 @@
+# M1 persistent state slice
+Baseline 0cee2333fd4e627e82ed3de2c55290900884c77f. Owner requested continuation; functionality first, no design changes. Team Lead executes sequentially; independent review unavailable.
+- RED: restart, stale writer, storage failure tests against Open(path, token, key) and Close.
+- GREEN: optional SQLite persistence with pure-Go modernc driver, schema version, atomic state snapshot and optimistic revision. Persist message history, queue/offset, filters, callback state and counters in one transaction before acknowledging a mutation. Failed writes roll back in-memory state; no false success. Default remains isolated ephemeral memory. Database contains synthetic domain state, not control credentials; fresh credentials per process. Single active writer per DB supported; stale writes fail 503, reopen required. Snapshot schema is transitional until normalized multi-account model; no claim of multi-user support.
+- CLI -db and SDK opt-in databasePath/database_path, restart process smoke. Preserve existing APIs and packaging CGO=0. Pin dependency and commit go.sum. Validate race, vet, build and cross-platform SDK/package regressions. Do not publish or merge.
+- Next: normalized users/bots/chats and per-bot queues; no design, media, webhook or Business in this slice.
