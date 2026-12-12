@@ -24,5 +24,13 @@
   ],
   "scripts": {
     "test": "node --test test/*.test.cjs"
+  },
+  "optionalDependencies": {
+    "@tg-sandbox/runtime-linux-x64": "0.0.0-alpha.0",
+    "@tg-sandbox/runtime-linux-arm64": "0.0.0-alpha.0",
+    "@tg-sandbox/runtime-darwin-x64": "0.0.0-alpha.0",
+    "@tg-sandbox/runtime-darwin-arm64": "0.0.0-alpha.0",
+    "@tg-sandbox/runtime-win32-x64": "0.0.0-alpha.0",
+    "@tg-sandbox/runtime-win32-arm64": "0.0.0-alpha.0"
   }
 }

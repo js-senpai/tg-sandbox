@@ -13,7 +13,7 @@ export interface Message {
 }
 export class Sandbox {
  private constructor();
- static start(options: {binary: string; timeout?: number}): Promise<Sandbox>;
+ static start(options?: {binary?: string; timeout?: number}): Promise<Sandbox>;
  static attach(config: SandboxConfig): Promise<Sandbox>;
  readonly config: SandboxConfig;
  readonly token: string;
@@ -25,4 +25,5 @@ export class Sandbox {
  messages(): Promise<Message[]>;
  stop(): Promise<void>;
 }
+
 

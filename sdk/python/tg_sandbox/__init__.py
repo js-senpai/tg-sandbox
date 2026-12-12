@@ -1,5 +1,6 @@
 """Source-only SDK for the local TG Sandbox runtime."""
 import json
+import os
 import re
 import subprocess
 import threading
@@ -108,7 +109,11 @@ class Sandbox:
         return _Adapters(self)
 
     @classmethod
-    def start(cls, binary, timeout=10):
+    def start(cls, binary=None, timeout=10):
+        if binary is None:
+            binary = Path(__file__).parent / 'bin' / ('sandbox.exe' if os.name == 'nt' else 'sandbox')
+            if not binary.is_file():
+                raise FileNotFoundError('No bundled runtime; provide an explicit executable path')
         if not isinstance(timeout, (float, int)) or not 0 < timeout <= 300:
             raise ValueError("Invalid startup timeout")
         process = subprocess.Popen([str(Path(binary).resolve()), "-port", "0", "-json"],
@@ -183,4 +188,5 @@ class Sandbox:
 
     def __exit__(self, exc_type, exc, tb):
         self.close()
+
 

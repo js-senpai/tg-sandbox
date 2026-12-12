@@ -24,6 +24,11 @@ function request(root,path,body,key){
   req.end(data||undefined);
  });
 }
+function bundledBinary(){
+ const suffix=process.platform==='win32'?'.exe':'';
+ const name='@tg-sandbox/runtime-'+process.platform+'-'+process.arch;
+ try{return require.resolve(name+'/bin/sandbox'+suffix)}catch{throw Error('No bundled runtime for this platform; provide an explicit executable path')}
+}
 function terminate(child){
  return new Promise(resolve=>{
   if(!child||child.exitCode!==null||child.signalCode!==null){resolve();return}
@@ -51,6 +56,7 @@ class Sandbox {
  get studioUrl(){return this.apiRoot+'/studio/'}
  get adapters(){this.#ensure();return {telegraf:()=>({telegram:{apiRoot:this.apiRoot}}),grammy:()=>({client:{apiRoot:this.apiRoot}})}}
  static async start({binary,timeout=10000}={}){
+  if(binary===undefined)binary=bundledBinary();
   if(typeof binary!=='string'||!binary||!Number.isFinite(timeout)||timeout<=0)throw Error('An executable path and positive startup timeout are required');
   const child=spawn(resolve(binary),['-port','0','-json'],{stdio:['ignore','pipe','ignore'],windowsHide:true,shell:false});
   try{const config=await startup(child,timeout);child.stdout.resume();const sandbox=new Sandbox(config,child);await sandbox.#verify();return sandbox}
@@ -65,4 +71,5 @@ class Sandbox {
  async stop(){if(this.#closed)return;this.#closed=true;await terminate(this.#child)}
 }
 module.exports={Sandbox};
+
 
