@@ -10,7 +10,40 @@ assert.match(token,/^123456:[a-f0-9]+$/);
 const kind=process.argv[2];
 const reply='reply from '+kind;
 const businessId=process.env.TG_TEST_BUSINESS_ID;
-if(process.env.TG_TEST_MEDIA==='1'){
+if(process.env.TG_TEST_GROUP_ID){
+ const groupId=Number(process.env.TG_TEST_GROUP_ID);
+ assert.ok(Number.isSafeInteger(groupId)&&groupId<0);
+ let handled=0;
+ let bot,api,getUpdates;
+ const receive=async ctx=>{
+  const msg=ctx.message;
+  assert.equal(msg.chat.id,groupId);
+  assert.equal(msg.chat.type,'supergroup');
+  assert.equal(await api.getChatMemberCount(groupId),3);
+  assert.equal((await api.getChatMember(groupId,msg.from.id)).status,'member');
+  const response=await api.sendMessage(groupId,'group reply from '+kind,{reply_parameters:{message_id:msg.message_id}});
+  await api.editMessageText(groupId,response.message_id,'edited group reply from '+kind);
+  await api.banChatMember(groupId,msg.from.id);
+  assert.equal((await api.getChatMember(groupId,msg.from.id)).status,'kicked');
+  handled++;
+ };
+ if(kind==='telegraf'){
+  bot=new Telegraf(token,{telegram:{apiRoot:root}});
+  // The legacy convenience method uses getChatMembersCount; call the current
+  // Bot API method through Telegraf's own generic client instead.
+  api={getChatMemberCount:id=>bot.telegram.callApi('getChatMemberCount',{chat_id:id}),getChatMember:(id,uid)=>bot.telegram.getChatMember(id,uid),sendMessage:(...args)=>bot.telegram.sendMessage(...args),editMessageText:(id,mid,text)=>bot.telegram.editMessageText(id,mid,undefined,text),banChatMember:(id,uid)=>bot.telegram.banChatMember(id,uid)};
+  bot.start(receive);bot.botInfo=await bot.telegram.getMe();
+  getUpdates=opts=>bot.telegram.callApi('getUpdates',opts);
+ }else if(kind==='grammy'){
+  bot=new Bot(token,{client:{apiRoot:root}});api=bot.api;bot.command('start',receive);await bot.init();
+  getUpdates=opts=>bot.api.getUpdates(opts);
+ }else throw Error('Unknown fixture');
+ const updates=await getUpdates({timeout:1,allowed_updates:['message']});
+ assert.equal(updates.length,1);
+ await bot.handleUpdate(updates[0]);
+ assert.equal(handled,1);
+ await getUpdates({offset:updates[0].update_id+1,timeout:0});
+}else if(process.env.TG_TEST_MEDIA==='1'){
  const data=Buffer.from('framework media fixture');
  const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC','base64');
  let document,photo,lookup,reuse;

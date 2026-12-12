@@ -208,12 +208,71 @@ async def media_fixture(kind):
     else:
         raise ValueError("Unknown fixture")
 
+async def group_fixture(kind):
+    chat_id = int(os.environ["TG_TEST_GROUP_ID"])
+    assert chat_id < 0
+    handled = 0
+
+    async def receive(bot, message):
+        nonlocal handled
+        assert message.chat.id == chat_id
+        assert message.chat.type == "supergroup"
+        assert await bot.get_chat_member_count(chat_id) == 3
+        assert (await bot.get_chat_member(chat_id, message.from_user.id)).status == "member"
+        if kind == "aiogram":
+            from aiogram.types import ReplyParameters
+        else:
+            from telegram import ReplyParameters
+        response = await bot.send_message(chat_id=chat_id, text="group reply from " + kind, reply_parameters=ReplyParameters(message_id=message.message_id))
+        await bot.edit_message_text(chat_id=chat_id, message_id=response.message_id, text="edited group reply from " + kind)
+        await bot.ban_chat_member(chat_id=chat_id, user_id=message.from_user.id)
+        assert (await bot.get_chat_member(chat_id, message.from_user.id)).status == "kicked"
+        handled += 1
+
+    if kind == "aiogram":
+        from aiogram import Bot, Dispatcher
+        from aiogram.client.session.aiohttp import AiohttpSession
+        from aiogram.client.telegram import TelegramAPIServer
+        from aiogram.filters import CommandStart
+        async with Bot(token=TOKEN, session=AiohttpSession(api=TelegramAPIServer.from_base(ROOT))) as bot:
+            dp = Dispatcher()
+
+            @dp.message(CommandStart())
+            async def start(message):
+                await receive(bot, message)
+
+            updates = await bot.get_updates(timeout=1, allowed_updates=["message"])
+            assert len(updates) == 1
+            await dp.feed_update(bot, updates[0])
+            assert handled == 1
+            await bot.get_updates(offset=updates[0].update_id + 1, timeout=0)
+    elif kind == "ptb":
+        from telegram.ext import Application, CommandHandler
+        app = (Application.builder().token(TOKEN)
+               .base_url(ROOT + "/bot")
+               .base_file_url(ROOT + "/file/bot").build())
+
+        async def start(update, context):
+            await receive(context.bot, update.message)
+
+        app.add_handler(CommandHandler("start", start))
+        async with app:
+            updates = await app.bot.get_updates(timeout=1, allowed_updates=["message"])
+            assert len(updates) == 1
+            await app.process_update(updates[0])
+            assert handled == 1
+            await app.bot.get_updates(offset=updates[0].update_id + 1, timeout=0)
+    else:
+        raise ValueError("Unknown fixture")
+
 if __name__ == "__main__":
     kind = sys.argv[1]
     fixtures = {"aiogram": aiogram_business, "ptb": ptb_business} if BUSINESS_ID else {"aiogram": aiogram_fixture, "ptb": ptb_fixture}
     if os.environ.get("TG_TEST_WEBHOOK") == "1":
         fixtures = {"aiogram": aiogram_webhook, "ptb": ptb_webhook}
-    if os.environ.get("TG_TEST_MEDIA") == "1":
+    if os.environ.get("TG_TEST_GROUP_ID"):
+        asyncio.run(group_fixture(kind))
+    elif os.environ.get("TG_TEST_MEDIA") == "1":
         asyncio.run(media_fixture(kind))
     else:
         asyncio.run(fixtures[kind]())

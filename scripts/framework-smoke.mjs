@@ -106,6 +106,27 @@ for(const kind of cases){
   assert.equal(mediaHistory[2].document.file_id,mediaHistory[0].document.file_id);
   assert.equal(mediaHistory[2].caption,'reused');
   console.log(kind+': native media upload, file lookup, download bytes and reuse verified');
+  const groupOwner=(await api('/sandbox/v1/users',{first_name:'Group Owner'},true)).user.id;
+  const groupPeer=(await api('/sandbox/v1/users',{first_name:'Group Member'},true)).user.id;
+  const group=(await api('/sandbox/v1/groups',{title:'Framework Group',type:'supergroup',owner_id:groupOwner},true)).chat;
+  const groupPath='/sandbox/v1/groups/'+group.id;
+  await api('/bot'+token+'/getUpdates',{allowed_updates:['message']});
+  await api(groupPath+'/members',{user_id:groupPeer,status:'member'},true);
+  await api(groupPath+'/members',{user_id:123456,status:'administrator',rights:{can_restrict_members:true}},true);
+  await api(groupPath+'/messages',{user_id:groupPeer,text:'/start'},true);
+  fixture=spawn(cmd,args,{env:{...process.env,TG_TEST_API_ROOT:root,TG_TEST_BOT_TOKEN:token,TG_TEST_GROUP_ID:String(group.id)},stdio:['ignore','pipe','pipe']});
+  let groupLog='';fixture.stdout.on('data',s=>{groupLog+=s});fixture.stderr.on('data',s=>{groupLog+=s});
+  const groupTimer=setTimeout(()=>fixture.kill('SIGKILL'),30000);
+  let groupCode;try{[groupCode]=await once(fixture,'exit')}finally{clearTimeout(groupTimer)}
+  console.log(groupLog.replaceAll(token,'[synthetic-token]').replaceAll(key,'[control-key]'));
+  assert.equal(groupCode,0,kind+' group fixture failed');
+  const groupHistory=await api('/sandbox/v1/messages?chat_id='+group.id,null,true);
+  assert.deepEqual(groupHistory.map(m=>m.text),['/start','edited group reply from '+kind]);
+  assert.equal(groupHistory[1].reply_to_message.message_id,groupHistory[0].message_id);
+  assert.equal(groupHistory[1].chat.type,'supergroup');
+  assert.equal((await api('/bot'+token+'/getChatMember',{chat_id:group.id,user_id:groupPeer})).status,'kicked');
+  assert.deepEqual(await api('/bot'+token+'/getUpdates',{}),[]);
+  console.log(kind+': native group command, membership, reply, edit and moderation verified');
  }finally{
   if(fixture?.exitCode===null&&fixture?.signalCode===null)fixture.kill('SIGKILL');
   child.kill('SIGTERM');

@@ -156,3 +156,5 @@ Added explicit can_delete_messages admin right and promotion constraint; own gro
 
 ## Group SDK (CI pending)
 Nine matched native group control helpers for Node/Python, negative safe chat IDs in history, TypeScript Chat and VirtualGroup/member/admin-rights types. Scoped group creation/list/get, attach, role/rights, privacy, incoming text/reply and edit; Bot API moderation stays generic. Shared history/moderation/negative-ID tests in both SDKs. Test-first f6529e1355a1b661c7dd51fcf73700790bb8eecc. CI pending, independent QA unavailable.
+
+- Added four pinned real-framework group command scenarios, with member count/member lookup, reply parameters, own edit, authorized ban, queue acknowledgement and resulting history checks. Telegraf uses its generic callApi for current getChatMemberCount rather than the legacy getChatMembersCount helper. CI pending; no claim of complete ChatFullInfo or moderation parity.
