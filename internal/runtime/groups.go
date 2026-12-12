@@ -106,9 +106,10 @@ func(s *server)controlGroups(w http.ResponseWriter,r *http.Request){
   send(w,200,g,"");return
  }
  if len(parts)==2&&parts[1]=="attach"{if r.Method!="POST"{fail(w,405,"Method not allowed");return};s.attachGroup(w,r,id);return}
- if len(parts)!=2||(parts[1]!="members"&&parts[1]!="messages"){fail(w,404,"Unknown group control method");return}
+ if len(parts)!=2||(parts[1]!="members"&&parts[1]!="messages"&&parts[1]!="edit"){fail(w,404,"Unknown group control method");return}
  if r.Method!="POST"{fail(w,405,"Method not allowed");return}
  if parts[1]=="members"{s.setGroupMember(w,r,id);return}
+ if parts[1]=="edit"{s.controlGroupEdit(w,r,id);return}
  s.injectGroupText(w,r,id)
 }
 func(s *server)setGroupMember(w http.ResponseWriter,r *http.Request,id int64){
@@ -130,7 +131,7 @@ func(s *server)groupMemberWire(id int64,m GroupMembership)map[string]any{
  if status=="administrator"{
   result["is_anonymous"]=false;result["can_be_edited"]=m.PromotedBy==s.bot.ID;result["can_manage_chat"]=true
   for _,name:=range []string{"can_delete_messages","can_manage_video_chats","can_restrict_members","can_promote_members","can_change_info","can_invite_users","can_post_stories","can_edit_stories","can_delete_stories","can_pin_messages","can_manage_topics"}{result[name]=false}
-  result["can_restrict_members"]=m.Rights.CanRestrictMembers;result["can_promote_members"]=m.Rights.CanPromoteMembers
+  result["can_delete_messages"]=m.Rights.CanDeleteMessages;result["can_restrict_members"]=m.Rights.CanRestrictMembers;result["can_promote_members"]=m.Rights.CanPromoteMembers
  }
  if status=="kicked"{result["until_date"]=int64(0)}
  if status=="restricted"{result["is_member"]=true;result["until_date"]=int64(0);for k,v:=range groupPermissions(false){result[k]=v}}

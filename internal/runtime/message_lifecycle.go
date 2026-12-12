@@ -49,7 +49,7 @@ func(s *server)mutateMessage(w http.ResponseWriter,r *http.Request,method string
   fail(w,400,"Bad Request: unsupported message mutation parameter");return
  }
  chat,ok:=intParam(p,"chat_id",0);id,ok2:=intParam(p,"message_id",0)
- if !ok||!ok2||chat<1||id<1{fail(w,400,"Bad Request: invalid chat or message");return}
+ if !ok||!ok2||chat==0||id<1{fail(w,400,"Bad Request: invalid chat or message");return}
  var markup *InlineKeyboard
  if v,exists:=p["reply_markup"];exists{
   obj,valid:=objectParam(v);if !valid{fail(w,400,"Bad Request: invalid reply markup");return}
@@ -60,6 +60,11 @@ func(s *server)mutateMessage(w http.ResponseWriter,r *http.Request,method string
  }
  text,_:=p["text"].(string)
  if method=="editMessageText"&&!validText(text){fail(w,400,"Bad Request: invalid text");return}
+ if chat<0{
+  if _,hasMarkup:=p["reply_markup"];hasMarkup||method=="editMessageReplyMarkup"{fail(w,400,"Bad Request: group markup not implemented");return}
+  if method=="deleteMessage"{s.deleteGroupBatch(w,chat,[]int64{id});return}
+  s.editGroupText(w,chat,id,s.bot.ID,text,false);return
+ }
  s.mu.Lock();defer s.mu.Unlock()
  index:=s.messageIndex(chat,id)
  if index<0{fail(w,400,"Bad Request: message not found");return}

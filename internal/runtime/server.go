@@ -65,6 +65,7 @@ type Update struct {
  DeletedBusinessMessages *BusinessMessagesDeleted `json:"deleted_business_messages,omitempty"`
  ChatMember *ChatMemberUpdated `json:"chat_member,omitempty"`
  MyChatMember *ChatMemberUpdated `json:"my_chat_member,omitempty"`
+ EditedMessage *Message `json:"edited_message,omitempty"`
 }
 type server struct {
  mu sync.Mutex
@@ -105,6 +106,7 @@ type server struct {
  groupPrivacy bool
  chatMemberUpdates bool
  myChatMemberUpdatesDisabled bool
+ editedMessageUpdatesDisabled bool
  store *stateStore
  registry *botRegistry
  environment *botRegistry
@@ -207,6 +209,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter,r *http.Request) {
  case "getWebhookInfo":s.getWebhookInfo(w,r)
  case "setWebhook":s.setWebhook(w,r)
  case "deleteWebhook":s.deleteWebhook(w,r)
+ case "deleteMessages":s.deleteGroupMessages(w,r)
  case "editMessageText","editMessageReplyMarkup","deleteMessage":
   s.mutateMessage(w,r,parts[1])
  case "answerCallbackQuery":
@@ -254,25 +257,25 @@ func boolParam(p map[string]any,k string)(bool,bool){
  return false,false
 }
 // allowed_updates is sticky; existing queued events are not retroactively filtered.
-func allowedKinds(v any)(message,callback,business,businessMessage,editedBusiness,deletedBusiness,chatMember,myChatMember,valid bool){
- if str,ok:=v.(string);ok{if json.Unmarshal([]byte(str),&v)!=nil{return false,false,false,false,false,false,false,false,false}}
- a,ok:=v.([]any);if !ok{return false,false,false,false,false,false,false,false,false}
- if len(a)==0{return true,true,true,true,true,true,false,true,true}
- for _,item:=range a{kind,ok:=item.(string);if !ok||kind==""{return false,false,false,false,false,false,false,false,false};switch kind{case "message":message=true;case "callback_query":callback=true;case "business_connection":business=true;case "business_message":businessMessage=true;case "edited_business_message":editedBusiness=true;case "deleted_business_messages":deletedBusiness=true;case "chat_member":chatMember=true;case "my_chat_member":myChatMember=true}}
- return message,callback,business,businessMessage,editedBusiness,deletedBusiness,chatMember,myChatMember,true
+func allowedKinds(v any)(message,callback,business,businessMessage,editedBusiness,deletedBusiness,chatMember,myChatMember,editedMessage,valid bool){
+ if str,ok:=v.(string);ok{if json.Unmarshal([]byte(str),&v)!=nil{return false,false,false,false,false,false,false,false,false,false}}
+ a,ok:=v.([]any);if !ok{return false,false,false,false,false,false,false,false,false,false}
+ if len(a)==0{return true,true,true,true,true,true,false,true,true,true}
+ for _,item:=range a{kind,ok:=item.(string);if !ok||kind==""{return false,false,false,false,false,false,false,false,false,false};switch kind{case "message":message=true;case "callback_query":callback=true;case "business_connection":business=true;case "business_message":businessMessage=true;case "edited_business_message":editedBusiness=true;case "deleted_business_messages":deletedBusiness=true;case "chat_member":chatMember=true;case "my_chat_member":myChatMember=true;case "edited_message":editedMessage=true}}
+ return message,callback,business,businessMessage,editedBusiness,deletedBusiness,chatMember,myChatMember,editedMessage,true
 }
 func (s *server)getUpdates(w http.ResponseWriter,r *http.Request){
  p,err:=params(w,r);if err!=nil{fail(w,400,"Bad Request: invalid parameters");return}
  for k:=range p{switch k{case "offset","limit","timeout","allowed_updates":default:fail(w,400,"Bad Request: unsupported parameter");return}}
  offset,ok:=intParam(p,"offset",0);limit,ok2:=intParam(p,"limit",100);timeout,ok3:=intParam(p,"timeout",0)
  if !ok||!ok2||!ok3||limit<1||limit>100||timeout<0||timeout>50{fail(w,400,"Bad Request: invalid offset, limit or timeout (0-50 seconds)");return}
- allowed,hasAllowed:=p["allowed_updates"];allowMessage,allowCallback,allowBusiness,allowBusinessMessage,allowEditedBusiness,allowDeletedBusiness,allowChatMember,allowMyChatMember:=true,true,true,true,true,true,false,true
- if hasAllowed{var valid bool;allowMessage,allowCallback,allowBusiness,allowBusinessMessage,allowEditedBusiness,allowDeletedBusiness,allowChatMember,allowMyChatMember,valid=allowedKinds(allowed);if !valid{fail(w,400,"Bad Request: invalid allowed_updates");return}}
+ allowed,hasAllowed:=p["allowed_updates"];allowMessage,allowCallback,allowBusiness,allowBusinessMessage,allowEditedBusiness,allowDeletedBusiness,allowChatMember,allowMyChatMember,allowEditedMessage:=true,true,true,true,true,true,false,true,true
+ if hasAllowed{var valid bool;allowMessage,allowCallback,allowBusiness,allowBusinessMessage,allowEditedBusiness,allowDeletedBusiness,allowChatMember,allowMyChatMember,allowEditedMessage,valid=allowedKinds(allowed);if !valid{fail(w,400,"Bad Request: invalid allowed_updates");return}}
  s.mu.Lock()
  if s.webhook!=nil{s.mu.Unlock();fail(w,409,"Conflict: webhook is active");return}
  if s.polling{s.mu.Unlock();fail(w,409,"Conflict: another getUpdates request is active");return}
  before:=s.checkpoint()
- if hasAllowed{s.messageUpdates=allowMessage;s.callbackUpdates=allowCallback;s.businessUpdatesDisabled=!allowBusiness;s.businessMessageUpdatesDisabled=!allowBusinessMessage;s.editedBusinessUpdatesDisabled=!allowEditedBusiness;s.deletedBusinessUpdatesDisabled=!allowDeletedBusiness;s.chatMemberUpdates=allowChatMember;s.myChatMemberUpdatesDisabled=!allowMyChatMember}
+ if hasAllowed{s.messageUpdates=allowMessage;s.callbackUpdates=allowCallback;s.businessUpdatesDisabled=!allowBusiness;s.businessMessageUpdatesDisabled=!allowBusinessMessage;s.editedBusinessUpdatesDisabled=!allowEditedBusiness;s.deletedBusinessUpdatesDisabled=!allowDeletedBusiness;s.chatMemberUpdates=allowChatMember;s.myChatMemberUpdatesDisabled=!allowMyChatMember;s.editedMessageUpdatesDisabled=!allowEditedMessage}
  if offset<0{
   n:=int64(len(s.updates));if offset > -n{s.updates=append([]Update{},s.updates[n+offset:]...)}
  }else{

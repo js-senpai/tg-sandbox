@@ -89,3 +89,6 @@ Explicit group attachment, shared membership/history and independent update deli
 
 ## Group moderation
 Permanent text moderation and explicit scoped admin rights implemented; CI pending. Next group message edits/deletion, SDK/framework evidence and channels.
+
+## Group message lifecycle
+Shared text edits and authorized atomic deletions implemented; CI pending. Next group SDK/framework evidence and channels.

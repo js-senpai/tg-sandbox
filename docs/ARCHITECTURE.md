@@ -67,3 +67,6 @@ Existing per-bot maps are replicated on explicit attachment; group ID encodes or
 
 ## Moderation subset
 Admin rights and promotion provenance are persisted in comparable GroupMembership records, group default text permission stored as inverse flag for legacy compatibility. Membership updates include real simulated acting bot for moderation, not fixture owner. Permission checks and all-partition capacity checks run under registry/ordered locks, then one atomic replica transaction. No actual Telegram calls or timed expiry. Existing group history remains intact after bans.
+
+## Group message lifecycle
+Shared edit/delete preflight under registry and ordered partition locks, copy-on-write deletion and immutable historical payloads. One root-guarded SQLite transaction updates all linked projections, separate persisted edited_message subscription and per-bot privacy delivery for human edits. Deletion has no update echo; no partial batch commits.

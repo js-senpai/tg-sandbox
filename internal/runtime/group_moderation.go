@@ -5,6 +5,7 @@ import "net/http"
 // Deliberately limited rights. The control plane can grant these to an admin;
 // Bot API promotion cannot grant rights the acting bot does not possess.
 type GroupAdminRights struct {
+ CanDeleteMessages bool `json:"can_delete_messages,omitempty"`
  CanRestrictMembers bool `json:"can_restrict_members,omitempty"`
  CanPromoteMembers bool `json:"can_promote_members,omitempty"`
 }
@@ -38,7 +39,7 @@ func(s *server)moderateGroup(w http.ResponseWriter,r *http.Request,method string
   case "unbanChatMember":if k=="only_if_banned"{continue}
   case "restrictChatMember":if k=="permissions"||k=="until_date"||k=="use_independent_chat_permissions"{continue}
   case "setChatPermissions":if k=="permissions"||k=="use_independent_chat_permissions"{continue}
-  case "promoteChatMember":if k=="can_restrict_members"||k=="can_promote_members"{continue}
+  case "promoteChatMember":if k=="can_restrict_members"||k=="can_promote_members"||k=="can_delete_messages"{continue}
   }
   fail(w,400,"Bad Request: unsupported moderation parameter");return
  }
@@ -58,7 +59,8 @@ func(s *server)moderateGroup(w http.ResponseWriter,r *http.Request,method string
  }
  restrict,ok:=boolParam(p,"can_restrict_members")
  promote,ok2:=boolParam(p,"can_promote_members")
- if !ok||!ok2{fail(w,400,"Bad Request: invalid admin rights");return}
+ deleteMessages,ok3:=boolParam(p,"can_delete_messages")
+ if !ok||!ok2||!ok3{fail(w,400,"Bad Request: invalid admin rights");return}
  all,unlock:=s.lockAccountPartitions();defer unlock()
  g,exists:=s.groups[id]
  if !exists{fail(w,400,"Bad Request: chat not found");return}
@@ -93,9 +95,9 @@ func(s *server)moderateGroup(w http.ResponseWriter,r *http.Request,method string
   if allowed{next=GroupMembership{Status:"member",CanSendMessages:true}}
  case "promoteChatMember":
   if !memberPresent(old){fail(w,400,"Bad Request: user is not a member");return}
-  if restrict&&!actor.Rights.CanRestrictMembers||promote&&!actor.Rights.CanPromoteMembers{fail(w,403,"Forbidden: cannot grant unowned rights");return}
-  if !restrict&&!promote{next=GroupMembership{Status:"member",CanSendMessages:true}}else{
-   next=GroupMembership{Status:"administrator",CanSendMessages:true,Rights:GroupAdminRights{CanRestrictMembers:restrict,CanPromoteMembers:promote},PromotedBy:s.bot.ID}
+  if restrict&&!actor.Rights.CanRestrictMembers||promote&&!actor.Rights.CanPromoteMembers||deleteMessages&&!actor.Rights.CanDeleteMessages{fail(w,403,"Forbidden: cannot grant unowned rights");return}
+  if !restrict&&!promote&&!deleteMessages{next=GroupMembership{Status:"member",CanSendMessages:true}}else{
+   next=GroupMembership{Status:"administrator",CanSendMessages:true,Rights:GroupAdminRights{CanRestrictMembers:restrict,CanPromoteMembers:promote,CanDeleteMessages:deleteMessages},PromotedBy:s.bot.ID}
   }
  }
  if old==next{send(w,200,true,"");return}
