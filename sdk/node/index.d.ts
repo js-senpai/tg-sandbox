@@ -9,13 +9,19 @@ export interface Message {
  from: { id: number; is_bot: boolean; first_name: string; username?: string; language_code?: string; is_premium?: boolean };
  chat: { id: number; type: string; first_name: string };
  date: number;
- text: string;
+ text?: string;
+ caption?: string;
+ document?: Document;
+ photo?: PhotoSize[];
  edit_date?: number;
  business_connection_id?: string;
  sender_business_bot?: Message['from'];
  reply_to_message?: Message;
  reply_markup?: {inline_keyboard: Array<Array<{text: string; callback_data: string}>>};
 }
+export interface Document { file_id: string; file_unique_id: string; file_name: string; mime_type: string; file_size: number; }
+export interface PhotoSize { file_id: string; file_unique_id: string; width: number; height: number; file_size: number; }
+export interface SandboxFile { file_id: string; file_unique_id: string; file_size: number; file_path: string; }
 export interface ReplyKeyboardState { keyboard: string[][]; one_time_keyboard: boolean; resize_keyboard: boolean; hidden: boolean; }
 export interface UserProfile { first_name: string; username?: string; language_code?: string; is_premium?: boolean; }
 export interface Account { user: Message['from']; started: boolean; blocked: boolean; shared_identity?: boolean; }
@@ -68,6 +74,12 @@ export class Sandbox {
  setWebhook(url: string, options?: WebhookOptions): Promise<boolean>;
  webhookInfo(): Promise<WebhookInfo>;
  deleteWebhook(dropPendingUpdates?: boolean): Promise<boolean>;
+ injectDocument(bytes: Uint8Array, filename: string, options?: {userId?: number; caption?: string}): Promise<Message & {document: Document}>;
+ injectPhoto(bytes: Uint8Array, filename: string, options?: {userId?: number; caption?: string}): Promise<Message & {photo: PhotoSize[]}>;
+ sendDocument(chatId: number, bytes: Uint8Array, filename: string, options?: {caption?: string}): Promise<Message & {document: Document}>;
+ sendPhoto(chatId: number, bytes: Uint8Array, filename: string, options?: {caption?: string}): Promise<Message & {photo: PhotoSize[]}>;
+ getFile(id: string): Promise<SandboxFile>;
+ downloadFile(id: string): Promise<Uint8Array>;
  listBots(): Promise<Message['from'][]>;
  createBot(profile: {first_name: string; username: string}): Promise<Sandbox>;
  forBot(botId: number): Promise<Sandbox>;

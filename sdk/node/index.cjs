@@ -2,20 +2,21 @@
 const {spawn}=require('node:child_process');
 const {resolve}=require('node:path');
 const http=require('node:http');
+const {randomBytes}=require('node:crypto');
 
 function validate(config){
  if(!config||config.protocol_version!==1||typeof config.api_root!=='string'||!/^http:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}$/.test(config.api_root)||Number(config.api_root.split(':').at(-1))>65535||typeof config.bot_token!=='string'||!/^1234[0-9]{2}:[a-f0-9]{48}$/.test(config.bot_token)||Number(config.bot_token.split(':')[0])<123456||Number(config.bot_token.split(':')[0])>123487||typeof config.control_key!=='string'||!config.control_key||config.control_key.length>256)throw Error('Invalid local sandbox configuration');
  return Object.freeze({protocol_version:1,api_root:config.api_root,bot_token:config.bot_token,control_key:config.control_key});
 }
-function request(root,path,body,key){
+function request(root,path,body,key,{contentType,raw=false}={}){
  return new Promise((resolve,reject)=>{
-  const data=body===undefined?null:Buffer.from(JSON.stringify(body));
-  const req=http.request(root+path,{method:data?'POST':'GET',agent:false,headers:{...(key?{Authorization:'Bearer '+key}:{}),...(data?{'Content-Type':'application/json','Content-Length':data.length}:{})}},res=>{
+  const data=body===undefined?null:contentType?body:Buffer.from(JSON.stringify(body));
+  const req=http.request(root+path,{method:data?'POST':'GET',agent:false,headers:{...(key?{Authorization:'Bearer '+key}:{}),...(data?{'Content-Type':contentType||'application/json','Content-Length':data.length}:{})}},res=>{
    let size=0;const chunks=[];
-   res.on('data',chunk=>{size+=chunk.length;if(size>64*1024*1024){res.destroy();reject(Error('Sandbox response too large'));return}chunks.push(chunk)});
+   res.on('data',chunk=>{size+=chunk.length;if(size>(raw?1048576:64*1024*1024)){res.destroy();reject(Error('Sandbox response too large'));return}chunks.push(chunk)});
    res.on('error',()=>reject(Error('Sandbox response failed')));
    res.on('end',()=>{
-    try{const json=JSON.parse(Buffer.concat(chunks).toString('utf8'));if(res.statusCode!==200||json.ok!==true)throw Error('Sandbox request failed (HTTP '+res.statusCode+')');resolve(json.result)}
+    try{if(raw){if(res.statusCode!==200)throw Error('Sandbox request failed (HTTP '+res.statusCode+')');if(res.headers['content-type']!=='application/octet-stream'||!res.complete)throw Error('Invalid sandbox file response');resolve(Buffer.concat(chunks));return}const json=JSON.parse(Buffer.concat(chunks).toString('utf8'));if(res.statusCode!==200||json.ok!==true)throw Error('Sandbox request failed (HTTP '+res.statusCode+')');resolve(json.result)}
     catch(e){reject(e instanceof SyntaxError?Error('Invalid sandbox response'):e)}
    });
   });
@@ -47,6 +48,21 @@ function startup(child,timeout){
   child.stdout.setEncoding('utf8');child.stdout.on('data',onData);child.once('close',onClose);child.on('error',()=>finish(Error('Unable to start sandbox executable')));
  });
 }
+function multipart(kind,bytes,filename,fields){
+ if(!(bytes instanceof Uint8Array)||bytes.length<1||bytes.length>1048576)throw Error('Invalid media bytes');
+ if(typeof filename!=='string'||!filename||filename==='.'||filename==='..'||Buffer.byteLength(filename)>255||/[\x00-\x1f\x7f"\\/:]/.test(filename))throw Error('Invalid media filename');
+ const boundary='sandbox-'+randomBytes(24).toString('hex');
+ const chunks=[];
+ for(const [key,value] of Object.entries(fields)){
+  if(value===undefined)continue;
+  chunks.push(Buffer.from('--'+boundary+'\r\nContent-Disposition: form-data; name="'+key+'"\r\n\r\n'+String(value)+'\r\n'));
+ }
+ chunks.push(Buffer.from('--'+boundary+'\r\nContent-Disposition: form-data; name="'+kind+'"; filename="'+filename+'"\r\nContent-Type: application/octet-stream\r\n\r\n'),Buffer.from(bytes),Buffer.from('\r\n--'+boundary+'--\r\n'));
+ return {data:Buffer.concat(chunks),contentType:'multipart/form-data; boundary='+boundary};
+}
+function mediaCaption(caption){if(caption!==undefined&&(typeof caption!=='string'||Array.from(caption).length>1024))throw Error('Invalid media caption');return caption}
+function localFileId(id){if(typeof id!=='string'||!/^sandbox-(doc|photo)-[a-f0-9]{64}$/.test(id))throw Error('Invalid local file ID');return id}
+function filePath(info,id){const folder=id.startsWith('sandbox-photo-')?'photos/':'documents/';if(!info||info.file_id!==id||info.file_path!==folder+id||!Number.isSafeInteger(info.file_size)||info.file_size<1||info.file_size>1048576)throw Error('Invalid sandbox file metadata');return info.file_path}
 function positiveId(value){if(!Number.isSafeInteger(value)||value<1)throw Error('Invalid positive ID');return value}
 function enabledFlag(value){if(typeof value!=='boolean')throw Error('Invalid enabled flag');return value}
 function connectionId(value){if(typeof value!=='string'||!value||value.length>256)throw Error('Invalid business connection ID');return value}
@@ -104,6 +120,13 @@ class Sandbox {
  async setWebhook(url,options={}){if(typeof url!=='string'||!url||!options||typeof options!=='object'||Array.isArray(options))throw Error('Invalid webhook configuration');return this.botApi('setWebhook',{...options,url})}
  async webhookInfo(){return this.botApi('getWebhookInfo')}
  async deleteWebhook(dropPendingUpdates=false){return this.botApi('deleteWebhook',{drop_pending_updates:enabledFlag(dropPendingUpdates)})}
+ async #media(kind,bytes,filename,fields,incoming){this.#ensure();const {data,contentType}=multipart(kind,bytes,filename,fields);const path=incoming?this.#control('/'+(kind==='photo'?'photos':'documents')):'/bot'+this.token+'/'+(kind==='photo'?'sendPhoto':'sendDocument');return request(this.apiRoot,path,data,incoming?this.config.control_key:undefined,{contentType})}
+ async injectDocument(bytes,filename,{userId,caption}={}){return this.#media('document',bytes,filename,{user_id:userId===undefined?undefined:positiveId(userId),caption:mediaCaption(caption)},true)}
+ async injectPhoto(bytes,filename,{userId,caption}={}){return this.#media('photo',bytes,filename,{user_id:userId===undefined?undefined:positiveId(userId),caption:mediaCaption(caption)},true)}
+ async sendDocument(chatId,bytes,filename,{caption}={}){return this.#media('document',bytes,filename,{chat_id:positiveId(chatId),caption:mediaCaption(caption)},false)}
+ async sendPhoto(chatId,bytes,filename,{caption}={}){return this.#media('photo',bytes,filename,{chat_id:positiveId(chatId),caption:mediaCaption(caption)},false)}
+ async getFile(id){return this.botApi('getFile',{file_id:localFileId(id)})}
+ async downloadFile(id){this.#ensure();const info=await this.getFile(id);const path=filePath(info,id);const bytes=await request(this.apiRoot,'/file/bot'+this.token+'/'+path,undefined,undefined,{raw:true});if(bytes.length!==info.file_size)throw Error('Incomplete sandbox file');return bytes}
  async listBots(){this.#ensure();return request(this.apiRoot,'/sandbox/v1/bots',undefined,this.config.control_key)}
  async createBot(profile){this.#ensure();const result=await request(this.apiRoot,'/sandbox/v1/bots',profile,this.config.control_key);return Sandbox.attach({...this.config,bot_token:result.bot_token})}
  async forBot(botId){this.#ensure();if(!Number.isSafeInteger(botId)||botId<123456||botId>123487)throw Error('Invalid bot ID');const result=await request(this.apiRoot,'/sandbox/v1/bots/'+botId,undefined,this.config.control_key);return Sandbox.attach({...this.config,bot_token:result.bot_token})}

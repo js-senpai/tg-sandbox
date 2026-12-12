@@ -216,7 +216,7 @@ test('scoped media SDK byte upload, reuse and download',async()=>{
    assert.deepEqual(await child.downloadFile(id),bytes);
    assert.equal((await child.getFile(id)).file_size,bytes.length);
    assert.equal((await child.botApi('sendDocument',{chat_id:100001,document:id})).document.file_id,id);
-   const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a1GQAAAAASUVORK5CYII=','base64');
+   const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC','base64');
    const photo=await child.injectPhoto(png,'sample.png');
    assert.deepEqual(await child.downloadFile(photo.photo[0].file_id),png);
    assert.equal((await child.sendPhoto(100001,png,'sample.png')).photo[0].file_id,photo.photo[0].file_id);

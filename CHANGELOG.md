@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — 2026-12-12
+- Added native Node/Python byte-only media upload and download helpers (CI pending).
 - Added bounded PNG/JPEG photos, original PhotoSize, file reuse and media caption editing (CI pending).
 - Added bounded local document upload, reuse, download and incoming document fixtures (CI pending).
 - Added scoped webhook authorization and configuration helpers to Node and Python SDKs (CI pending).

@@ -109,3 +109,8 @@ Added direct multipart sendDocument and scoped file_id reuse, getFile and token-
 
 ## Photo and caption slice (CI pending)
 Added sendPhoto, incoming multipart /photos, single original PhotoSize, PNG/JPEG config and full decode with 4096-per-side and 4 million pixel bounds, scoped type-specific IDs and shared content hashes, safe getFile/download and same combined file quotas. Original bytes preserved; no thumbnails, resize or recompression. editMessageCaption supports own ordinary photo/document messages, empty caption clears; text edits on media rejected. Test-first bad7bbe58282ca92bf66e038ab400faaaf7b6b12; CI pending. No remote URLs, Business media, albums or SDK multipart helpers yet. No independent QA or visual changes.
+
+- Photo runtime 5c71ef1b554eeb999aac5d4116efc02789750fcc: both Runtime CI failed only obsolete TestHealthAndAuth expecting unsupported sendPhoto (now correctly returns 400 for empty body); 48 tests passed including all 3 photo tests. SDK, frameworks, packaging, foundation passed. Corrected assertion and retained sendVideo unsupported 404 in test-first a5d19b8be92477875989c9b918fa7cf90611255a.
+
+## Native media SDK (CI pending)
+Six byte-only helpers per SDK: inject and bot-send document/photo, getFile and binary download. Existing direct loopback transport extended with bounded multipart/binary handling, no redirects, explicit synthetic path and exact byte-size validation; no local path reads or mutation retry. Node TS media types and optional text, deterministic valid PNG fixture, child isolation and negative tests. No framework media evidence yet, no independent QA or design changes.

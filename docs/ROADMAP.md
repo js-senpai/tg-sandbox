@@ -68,3 +68,6 @@ Local document upload/reuse, incoming fixtures, download and snapshot storage im
 
 ## Photo/caption slice
 PNG/JPEG photos, scoped reuse/download, incoming fixtures and media caption mutation implemented; CI pending. Next multipart SDK and real framework media evidence, then media groups.
+
+## Native media SDK
+Byte-only multipart upload/download helpers implemented; CI pending. Next real framework media coverage and media groups.

@@ -3,6 +3,7 @@ import json
 import http.client
 import os
 import re
+import secrets
 import subprocess
 import threading
 import time
@@ -96,6 +97,32 @@ def _connection_id(value):
         raise ValueError("Invalid business connection ID")
     return value
 
+def _multipart(kind, data, filename, fields):
+    if not isinstance(data, (bytes, bytearray)) or not 1 <= len(data) <= 1048576:
+        raise ValueError("Invalid media bytes")
+    if (not isinstance(filename, str) or not filename or filename in (".", "..")
+        or len(filename.encode("utf-8")) > 255
+        or any(ord(c) < 32 or ord(c) == 127 or c in '"\\ /:'.replace(" ", "") for c in filename)):
+        raise ValueError("Invalid media filename")
+    boundary = "sandbox-" + secrets.token_hex(24)
+    parts = []
+    for key, value in fields.items():
+        if value is not None:
+            parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{key}"\r\n\r\n{value}\r\n'.encode())
+    parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{kind}"; filename="{filename}"\r\nContent-Type: application/octet-stream\r\n\r\n'.encode())
+    parts.extend((bytes(data), f"\r\n--{boundary}--\r\n".encode()))
+    return b"".join(parts), "multipart/form-data; boundary=" + boundary
+
+def _media_caption(caption):
+    if caption is not None and (not isinstance(caption, str) or len(caption) > 1024):
+        raise ValueError("Invalid media caption")
+    return caption
+
+def _local_file_id(file_id):
+    if not isinstance(file_id, str) or not re.fullmatch(r"sandbox-(doc|photo)-[a-f0-9]{64}", file_id):
+        raise ValueError("Invalid local file ID")
+    return file_id
+
 class Sandbox:
     def __init__(self, config, process=None):
         self._config = _validate(config)
@@ -180,12 +207,12 @@ class Sandbox:
                     raise RuntimeError(str(exc)) from None
                 time.sleep(0.05 * (attempt + 1))
 
-    def _request_once(self, path, body=None, key=None):
+    def _request_once(self, path, body=None, key=None, *, content_type=None, raw_file=False):
         self._ensure()
-        data = None if body is None else json.dumps(body).encode()
+        data = None if body is None else body if content_type else json.dumps(body).encode()
         headers = {}
         if data is not None:
-            headers["Content-Type"] = "application/json"
+            headers["Content-Type"] = content_type or "application/json"
         if key:
             headers["Authorization"] = "Bearer " + key
         # A fresh direct loopback connection per request avoids shared socket
@@ -199,7 +226,7 @@ class Sandbox:
             phase = "response_headers"
             with conn.getresponse() as response:
                 phase = "response_body"
-                limit = 64 * 1024 * 1024
+                limit = 1048576 if raw_file else 64 * 1024 * 1024
                 if response.length is not None and response.length > limit:
                     raise RuntimeError("Sandbox response too large")
                 raw = response.read(limit + 1)
@@ -209,6 +236,10 @@ class Sandbox:
                     raise RuntimeError("Incomplete sandbox response")
                 if response.status != 200:
                     raise RuntimeError(f"Sandbox request failed (HTTP {response.status})")
+                if raw_file:
+                    if response.getheader('Content-Type') != 'application/octet-stream':
+                        raise RuntimeError('Invalid sandbox file response')
+                    return raw
                 result = json.loads(raw)
                 if result.get("ok") is not True:
                     raise RuntimeError("Sandbox request failed")
@@ -350,6 +381,38 @@ class Sandbox:
 
     def delete_webhook(self, drop_pending_updates=False):
         return self.bot_api("deleteWebhook", drop_pending_updates=_enabled_flag(drop_pending_updates))
+
+    def _media(self, kind, data, filename, fields, incoming):
+        self._ensure()
+        body, content_type = _multipart(kind, data, filename, fields)
+        path = self._control("/" + ("photos" if kind == "photo" else "documents")) if incoming else "/bot" + self.token + "/" + ("sendPhoto" if kind == "photo" else "sendDocument")
+        return self._request_once(path, body, self.config["control_key"] if incoming else None, content_type=content_type)
+
+    def inject_document(self, data, filename, *, user_id=None, caption=None):
+        return self._media("document", data, filename, {"user_id": _positive_id(user_id) if user_id is not None else None, "caption": _media_caption(caption)}, True)
+
+    def inject_photo(self, data, filename, *, user_id=None, caption=None):
+        return self._media("photo", data, filename, {"user_id": _positive_id(user_id) if user_id is not None else None, "caption": _media_caption(caption)}, True)
+
+    def send_document(self, chat_id, data, filename, *, caption=None):
+        return self._media("document", data, filename, {"chat_id": _positive_id(chat_id), "caption": _media_caption(caption)}, False)
+
+    def send_photo(self, chat_id, data, filename, *, caption=None):
+        return self._media("photo", data, filename, {"chat_id": _positive_id(chat_id), "caption": _media_caption(caption)}, False)
+
+    def get_file(self, file_id):
+        return self.bot_api("getFile", file_id=_local_file_id(file_id))
+
+    def download_file(self, file_id):
+        info = self.get_file(file_id)
+        path = ("photos/" if file_id.startswith("sandbox-photo-") else "documents/") + file_id
+        size = info.get("file_size")
+        if info.get("file_id") != file_id or info.get("file_path") != path or type(size) is not int or not 1 <= size <= 1048576:
+            raise RuntimeError("Invalid sandbox file metadata")
+        data = self._request_once("/file/bot" + self.token + "/" + path, raw_file=True)
+        if len(data) != size:
+            raise RuntimeError("Incomplete sandbox file")
+        return data
 
     def list_bots(self):
         return self._request("/sandbox/v1/bots", key=self.config["control_key"])
