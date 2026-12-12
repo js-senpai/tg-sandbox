@@ -40,3 +40,25 @@ test('inline keyboard and callback answer through SDK',async()=>{
   assert.deepEqual(await s.callbacks(),[{id:q.id,answered:true,text:'Confirmed',show_alert:false}]);
  }finally{await s.stop()}
 });
+
+test('persistent history and queue survive owned process restart',async()=>{
+ const fs=require('node:fs/promises'),os=require('node:os'),path=require('node:path');
+ const dir=await fs.mkdtemp(path.join(os.tmpdir(),'tg-state-'));
+ const databasePath=path.join(dir,'sandbox.sqlite');
+ let s;
+ try{
+  s=await Sandbox.start({binary,databasePath});
+  const oldToken=s.token;
+  await s.sendMessage('/start');
+  await s.botApi('sendMessage',{chat_id:100001,text:'Saved'});
+  await s.stop();
+  s=await Sandbox.start({binary,databasePath});
+  assert.notEqual(s.token,oldToken);
+  assert.deepEqual((await s.messages()).map(m=>m.text),['/start','Saved']);
+  assert.equal((await s.botApi('getUpdates'))[0].message.text,'/start');
+  await s.botApi('getUpdates',{offset:2});
+  await s.stop();
+  s=await Sandbox.start({binary,databasePath});
+  assert.deepEqual(await s.botApi('getUpdates'),[]);
+ }finally{if(s)await s.stop();await fs.rm(dir,{recursive:true,force:true})}
+});

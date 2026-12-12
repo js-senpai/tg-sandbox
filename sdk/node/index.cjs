@@ -55,10 +55,12 @@ class Sandbox {
  get apiRoot(){return this.#config.api_root}
  get studioUrl(){return this.apiRoot+'/studio/'}
  get adapters(){this.#ensure();return {telegraf:()=>({telegram:{apiRoot:this.apiRoot}}),grammy:()=>({client:{apiRoot:this.apiRoot}})}}
- static async start({binary,timeout=10000}={}){
+ static async start({binary,timeout=10000,databasePath}={}){
   if(binary===undefined)binary=bundledBinary();
   if(typeof binary!=='string'||!binary||!Number.isFinite(timeout)||timeout<=0)throw Error('An executable path and positive startup timeout are required');
-  const child=spawn(resolve(binary),['-port','0','-json'],{stdio:['ignore','pipe','ignore'],windowsHide:true,shell:false});
+  if(databasePath!==undefined&&(typeof databasePath!=='string'||!databasePath))throw Error('Invalid database path');
+  const args=['-port','0','-json',...(databasePath===undefined?[]:['-db',resolve(databasePath)])];
+  const child=spawn(resolve(binary),args,{stdio:['ignore','pipe','ignore'],windowsHide:true,shell:false});
   try{const config=await startup(child,timeout);child.stdout.resume();const sandbox=new Sandbox(config,child);await sandbox.#verify();return sandbox}
   catch(e){await terminate(child);throw e}
  }

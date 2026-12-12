@@ -1,5 +1,7 @@
 import os
 import unittest
+import tempfile
+from pathlib import Path
 from tg_sandbox import Sandbox
 
 BINARY = os.environ["TG_SANDBOX_BINARY"]
@@ -37,6 +39,21 @@ class SandboxTests(unittest.TestCase):
             self.assertEqual(updates[0]["callback_query"]["id"], query["id"])
             s.bot_api("answerCallbackQuery", callback_query_id=query["id"], text="Confirmed")
             self.assertEqual(s.callbacks(), [{"id":query["id"],"answered":True,"text":"Confirmed","show_alert":False}])
+
+    def test_persistent_restart(self):
+        with tempfile.TemporaryDirectory() as temp:
+            db = Path(temp) / "sandbox.sqlite"
+            with Sandbox.start(BINARY, database_path=db) as s:
+                token = s.token
+                s.send_message("/start")
+                s.bot_api("sendMessage", chat_id=100001, text="Saved")
+            with Sandbox.start(BINARY, database_path=db) as s:
+                self.assertNotEqual(s.token, token)
+                self.assertEqual([m["text"] for m in s.messages()], ["/start", "Saved"])
+                self.assertEqual(s.bot_api("getUpdates")[0]["message"]["text"], "/start")
+                s.bot_api("getUpdates", offset=2)
+            with Sandbox.start(BINARY, database_path=db) as s:
+                self.assertEqual(s.bot_api("getUpdates"), [])
 
     def test_missing_binary(self):
         with self.assertRaises(OSError):

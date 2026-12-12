@@ -16,7 +16,7 @@ export interface CallbackQuery { id: string; from: Message['from']; message: Mes
 export interface CallbackState { id: string; answered: boolean; text?: string; show_alert: boolean; }
 export class Sandbox {
  private constructor();
- static start(options?: {binary?: string; timeout?: number}): Promise<Sandbox>;
+ static start(options?: {binary?: string; timeout?: number; databasePath?: string}): Promise<Sandbox>;
  static attach(config: SandboxConfig): Promise<Sandbox>;
  readonly config: SandboxConfig;
  readonly token: string;

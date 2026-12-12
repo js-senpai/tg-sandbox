@@ -109,14 +109,19 @@ class Sandbox:
         return _Adapters(self)
 
     @classmethod
-    def start(cls, binary=None, timeout=10):
+    def start(cls, binary=None, timeout=10, *, database_path=None):
         if binary is None:
             binary = Path(__file__).parent / 'bin' / ('sandbox.exe' if os.name == 'nt' else 'sandbox')
             if not binary.is_file():
                 raise FileNotFoundError('No bundled runtime; provide an explicit executable path')
         if not isinstance(timeout, (float, int)) or not 0 < timeout <= 300:
             raise ValueError("Invalid startup timeout")
-        process = subprocess.Popen([str(Path(binary).resolve()), "-port", "0", "-json"],
+        args = [str(Path(binary).resolve()), "-port", "0", "-json"]
+        if database_path is not None:
+            if not os.fspath(database_path):
+                raise ValueError("Invalid database path")
+            args.extend(["-db", str(Path(database_path).resolve())])
+        process = subprocess.Popen(args,
                                    stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                                    stderr=subprocess.DEVNULL, shell=False)
         try:
