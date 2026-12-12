@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased — 2026-12-12
+- Added multi-bot registry, independent bot tokens, scoped Control API and per-bot queues, histories, keyboard/callback state.
+- Added persistent bot identities and independent revisions, restart token rotation, scoped Node/Python clients and simultaneous native Node framework polling tests.
 - Added private text message replies, editMessageText, editMessageReplyMarkup and deleteMessage with chat ownership, deletion age and rollback checks.
 - Added persistent per-chat text reply keyboards, remove/one-time behavior and Node/Python SDK controls.
 - Extended native polling fixtures for all four pinned frameworks to exercise the message lifecycle and reply keyboard interaction.
@@ -22,6 +24,7 @@
 - Added cross-host agent roles, workflow and execution plan conventions.
 - Added English website, draft brand, documentation and deployment guidance.
 - No runtime/SDK release yet.
+
 
 
 

@@ -1,6 +1,6 @@
 # Delivery roadmap
 
-M0 technical implementation gates are satisfied for the scoped prototype; independent QA remains pending. M1 has started with callback-only inline keyboards and observable callback answers. Opt-in SQLite persistence and multiple virtual private accounts are implemented in the first M1 slices. Private text replies, bot-authored edits, inline markup edits, deletion and per-chat text reply keyboards are implemented and tested. Multi-bot routing, normalized storage, user-authored edit events, files and actual webhook delivery remain planned. Estimates intentionally omitted until P0 validates complexity. Team Lead owns sequencing; QA independently verifies each exit criterion.
+M0 technical implementation gates are satisfied for the scoped prototype; independent QA remains pending. M1 has started with callback-only inline keyboards and observable callback answers. Opt-in SQLite persistence and multiple virtual private accounts are implemented in the first M1 slices. Private text replies, bot-authored edits, inline markup edits, deletion and per-chat text reply keyboards are implemented and tested. Multi-bot routing with isolated queues and per-bot persistent partitions is implemented. Shared user identities, fully normalized storage, bot settings, user-authored edit events, files and actual webhook delivery remain planned. Estimates intentionally omitted until P0 validates complexity. Team Lead owns sequencing; QA independently verifies each exit criterion.
 
 | ID | Work | Exit gate |
 | --- | --- | --- |
@@ -26,5 +26,6 @@ Functionality first: prioritize runtime behavior, real framework integration, SD
 6. Add Studio chat and API inspector, then Business state transition vertical slice. Add Playwright flow and independent QA before MVP claims.
 
 For every milestone create an execution plan with exact signatures and red/green commands when implementation begins. Preserve ADRs and status. No package publication before names/license and release approval.
+
 
 

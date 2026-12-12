@@ -31,9 +31,12 @@ See [fixture instructions](../compatibility/README.md). Additional native pollin
 
 Message lifecycle evidence: [48978234192](https://github.com/js-senpai/tg-sandbox/actions/runs/48978234192), commit 70c7146fbaa757314e28ed3eecb99b8201761462. The four real framework handlers create a reply, edit it, delete it, send a keyboard, handle the button's text and remove the keyboard. This verifies the selected scenario, not every option or Telegram API version.
 
+Multi-bot evidence: [48978936691](https://github.com/js-senpai/tg-sandbox/actions/runs/48978936691), commit 1dbfc10c2162b9272620bb4252ee38ca88415734. Telegraf and grammY run simultaneous native polling on two distinct bots within one runtime; each handles its own command and acknowledges its own update. All four single-bot framework regression scenarios passed. Simultaneous Python framework polling remains untested; Python SDK multi-bot lifecycle has separate evidence in STATUS.
+
 ## Remaining coverage
 Test suite for each: getMe/init, polling and webhook where supported, command, callback, reply/edit/delete, multipart upload and download, error 400/403/429, shutdown and isolated concurrent instances. Business and payment tests only where framework version supports them.
 
 SDK interfaces must be lazy-loaded/optional; never require all frameworks. Document adapter-specific behavior and any unsupported global configuration. Verify sources at pinned versions: https://docs.aiogram.dev/ ; https://docs.python-telegram-bot.org/ ; https://grammy.dev/ ; https://telegraf.js.org/ ; https://gramio.dev/ ; https://pytba.readthedocs.io/ .
+
 
 

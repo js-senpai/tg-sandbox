@@ -47,7 +47,7 @@ The SDK is synchronous. Async applications can use asyncio.to_thread to call SDK
 - stop/close terminates an owned process and prevents further requests through that client. Explicit lifecycle cleanup is required; no guarantee of cleanup after an abrupt host crash.
 - config contains local credentials; never log or commit it. Bot API calls do not follow redirects or use proxy configuration. Only explicit loopback URLs are accepted.
 - botApi/bot_api accepts method names and JSON parameters, not arbitrary URLs. Unsupported methods are rejected by the runtime.
-- The current SDK supports the M0 runtime and early M1 callbacks: one bot, multiple virtual users/private chats, bounded state, optional SQLite database, no webhook delivery.
+- The current SDK supports the M0 runtime and early M1 callbacks: multiple bot partitions, multiple virtual users/private chats per bot, bounded state, optional SQLite database, no webhook delivery.
 
 ## Development packaging spike
 
@@ -81,7 +81,7 @@ Node: await sandbox.clickButton(messageId, 0, 0); await sandbox.callbacks(). Pyt
 
 ## Persistent environments and virtual accounts
 
-The default is ephemeral. Start with databasePath (Node) or database_path (Python) to restore a SQLite environment. One active writer per database; state is persisted before mutations are acknowledged. Credentials rotate on restart. SQLite uses a transitional versioned snapshot; no normalized multi-bot schema yet.
+The default is ephemeral. Start with databasePath (Node) or database_path (Python) to restore a SQLite environment. One active writer per database; state is persisted before mutations are acknowledged. Credentials rotate on restart. SQLite uses transitional per-bot snapshots and a relational bot registry; no fully normalized entity schema yet.
 
 Node (development SDK):
 ```js
@@ -125,3 +125,29 @@ const keyboard = await sandbox.replyKeyboard(100001);
 await sandbox.pressReplyButton(100001, 0, 0);
 ```
 Python equivalent: sandbox.reply_keyboard(chat_id) and sandbox.press_reply_button(chat_id, row, column). Rows and columns are zero-based. Read returns null/None when no keyboard is active. Press enqueues a message update if subscribed, not callback_query. One-time keyboard press marks the keyboard hidden, and another explicit press models reopening it. ReplyKeyboardRemove clears it. Resize is metadata; no complete client visibility simulation, selective, persistent, special contact/location/poll/WebApp buttons or ForceReply. Each chat has independent keyboard state, persisted when SQLite is enabled. The UI is intentionally unchanged.
+
+## Multiple bots in one environment
+
+Node:
+```js
+const root = await Sandbox.start({binary: './sandbox-sdk.exe', databasePath: './sandbox.sqlite'});
+try {
+  const support = await root.createBot({first_name: 'Support Bot', username: 'support_test_bot'});
+  try {
+    await support.sendMessage('/start');
+    console.log(await support.messages());
+    console.log(await root.listBots());
+    // Use support.token and support.adapters.grammy() in your actual bot.
+  } finally { await support.stop(); }
+} finally { await root.stop(); }
+```
+Python:
+```python
+with Sandbox.start('./sandbox-sdk.exe', database_path='./sandbox.sqlite') as root:
+    with root.create_bot('Support Bot', 'support_test_bot') as support:
+        support.send_message('/start')
+        print(support.messages())
+        print(root.list_bots())
+```
+Use root.forBot(botId) or root.for_bot(bot_id) to reconnect to an existing bot, including after restart. The ID is exposed as botId/bot_id. A child client is non-owning. Each bot has its own token, queue, filter, history, users, keyboard and callback state. IDs are scoped to the bot; the fixture user 100001 exists in each partition. Maximum 32 bots including default. No shared user identity across partitions, group support, bot deletion, manual rotation or BotFather settings yet. The control key gives access to the entire environment, even through a scoped SDK client. Never expose it to untrusted bot code. Tokens rotate on process restart; list methods return profiles only. Studio still displays the default bot.
+
