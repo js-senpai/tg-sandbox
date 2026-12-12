@@ -250,3 +250,39 @@ test('native album SDK preserves order and bot scope',async()=>{
   }finally{await child.stop()}
  }finally{await root.stop()}
 });
+
+test('group SDK shares history and applies moderation',async()=>{
+ const root=await Sandbox.start({binary});
+ try{
+  const child=await root.createBot({first_name:'Group',username:'group_sdk_bot'});
+  try{
+   const owner=(await root.createUser({first_name:'Owner'})).user.id;
+   const peer=(await root.createUser({first_name:'Peer'})).user.id;
+   for(const id of [owner,peer])await child.attachUser(id,root.botId);
+   const group=await root.createGroup('SDK Group','supergroup',owner);
+   const id=group.chat.id;
+   assert.ok(id<0);
+   assert.deepEqual(await child.groups(),[]);
+   await root.attachGroup(id,child.botId);
+   await root.setGroupMember(id,peer,'member');
+   await root.setGroupMember(id,child.botId,'administrator',{rights:{can_delete_messages:true,can_restrict_members:true}});
+   assert.deepEqual(await root.group(id),await child.group(id));
+   await root.setGroupPrivacy(true);
+   assert.equal((await root.groupPrivacy()).enabled,true);
+   assert.equal((await child.groupPrivacy()).enabled,false);
+   const m=await child.injectGroupMessage(id,peer,'original');
+   await root.editGroupMessage(id,peer,m.message_id,'edited');
+   const answer=await child.botApi('sendMessage',{chat_id:id,text:'answer',reply_parameters:{message_id:m.message_id}});
+   assert.equal(answer.reply_to_message.text,'edited');
+   assert.deepEqual((await root.messages(id)).map(m=>m.text),['edited','answer']);
+   assert.deepEqual(await root.messages(id),await child.messages(id));
+   await child.botApi('banChatMember',{chat_id:id,user_id:peer});
+   await assert.rejects(root.injectGroupMessage(id,peer,'blocked'),/HTTP 403/);
+   await child.botApi('deleteMessages',{chat_id:id,message_ids:[m.message_id,answer.message_id]});
+   assert.deepEqual(await root.messages(id),[]);
+   await assert.rejects(root.group(100001));
+   await assert.rejects(root.group('../users'));
+   await assert.rejects(root.setGroupPrivacy('true'));
+  }finally{await child.stop()}
+ }finally{await root.stop()}
+});

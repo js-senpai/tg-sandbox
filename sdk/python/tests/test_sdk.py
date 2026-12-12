@@ -283,6 +283,41 @@ class SandboxTests(unittest.TestCase):
                 self.assertEqual(root.messages(), [])
                 self.assertEqual(len(child.messages()), 4)
 
+    def test_group_sdk(self):
+        with Sandbox.start(BINARY) as root:
+            with root.create_bot("Group", "group_sdk_bot") as child:
+                owner = root.create_user("Owner")["user"]["id"]
+                peer = root.create_user("Peer")["user"]["id"]
+                for uid in (owner, peer):
+                    child.attach_user(uid, root.bot_id)
+                group = root.create_group("SDK Group", "supergroup", owner)
+                chat = group["chat"]["id"]
+                self.assertLess(chat, 0)
+                self.assertEqual(child.groups(), [])
+                root.attach_group(chat, child.bot_id)
+                root.set_group_member(chat, peer, "member")
+                root.set_group_member(chat, child.bot_id, "administrator", rights={"can_delete_messages": True, "can_restrict_members": True})
+                self.assertEqual(root.group(chat), child.group(chat))
+                root.set_group_privacy(True)
+                self.assertTrue(root.group_privacy()["enabled"])
+                self.assertFalse(child.group_privacy()["enabled"])
+                message = child.inject_group_message(chat, peer, "original")
+                root.edit_group_message(chat, peer, message["message_id"], "edited")
+                answer = child.bot_api("sendMessage", chat_id=chat, text="answer", reply_parameters={"message_id": message["message_id"]})
+                self.assertEqual(answer["reply_to_message"]["text"], "edited")
+                self.assertEqual([m["text"] for m in root.messages(chat)], ["edited", "answer"])
+                self.assertEqual(root.messages(chat), child.messages(chat))
+                child.bot_api("banChatMember", chat_id=chat, user_id=peer)
+                with self.assertRaisesRegex(RuntimeError, "HTTP 403"):
+                    root.inject_group_message(chat, peer, "blocked")
+                child.bot_api("deleteMessages", chat_id=chat, message_ids=[message["message_id"], answer["message_id"]])
+                self.assertEqual(root.messages(chat), [])
+                for bad in (100001, "../users"):
+                    with self.assertRaises(ValueError):
+                        root.group(bad)
+                with self.assertRaises(ValueError):
+                    root.set_group_privacy("true")
+
     def test_missing_binary(self):
         with self.assertRaises(OSError):
             Sandbox.start(BINARY + ".missing")
