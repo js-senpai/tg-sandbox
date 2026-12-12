@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id);
-let key='',busy=false,lastId=0;
+let key='',busy=false,lastSnapshot='';
 const activity=[];
 function record(text){activity.unshift(new Date().toLocaleTimeString()+'  '+text);$('activity').textContent=activity.slice(0,12).join('\n');}
 function status(text){$('status').textContent=text;}
@@ -10,15 +10,20 @@ async function api(method,body){
  const data=await res.json();if(!res.ok||!data.ok)throw Error(data.description||'Request failed');return data.result;
 }
 function render(messages){
- const newest=messages.at(-1)?.message_id||0;
- if(newest===lastId)return;
+ const snapshot=JSON.stringify(messages);
+ if(snapshot===lastSnapshot)return;
  const nearBottom=$('messages').scrollHeight-$('messages').scrollTop-$('messages').clientHeight<80;
  $('messages').replaceChildren();
  for(const msg of messages){
-  const el=document.createElement('div');el.className='message'+(msg.from.is_bot?'':' user');el.textContent=msg.text;
-  const meta=document.createElement('small');meta.textContent=msg.from.first_name+' · '+new Date(msg.date*1000).toLocaleTimeString();el.append(meta);$('messages').append(el);
+  const el=document.createElement('div');
+  el.className='message'+(msg.from?.is_bot?'':' user');
+  const content=msg.text??msg.caption??(msg.document?'[Document: '+msg.document.file_name+']':msg.photo?.length?'[Photo]':'[Message]');
+  el.textContent=content;
+  const meta=document.createElement('small');
+  const sender=msg.from?.first_name??msg.sender_chat?.title??msg.chat?.title??'Unknown sender';
+  meta.textContent=sender+' · '+new Date(msg.date*1000).toLocaleTimeString();el.append(meta);$('messages').append(el);
  }
- lastId=newest;if(nearBottom)$('messages').scrollTop=$('messages').scrollHeight;
+ lastSnapshot=snapshot;if(nearBottom)$('messages').scrollTop=$('messages').scrollHeight;
 }
 async function refresh(){
  if(!key||busy)return;busy=true;
