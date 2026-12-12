@@ -31,3 +31,6 @@ Functionality first: protocol behavior, SDKs, real framework integration, Busine
 
 Owner decisions pending: license, final package names, canonical hostname, release approval. Resume via docs/ROADMAP.md, docs/COMPATIBILITY.md, docs/SDK.md and latest execution plans.
 
+
+
+Final observed verification for functional commit 1dbfc10c2162b9272620bb4252ee38ca88415734: runtime run 48978936712 passed 21 Go tests with race detector, vet, build and process smoke; SDK run 48978936635 passed 7 Node and 8 Python tests on each of 3 hosts (45 executions); framework run 48978936691 passed four existing scenarios and simultaneous Telegraf/grammY; foundation run 48978936699 passed. Packaging run 48978936640: package (ubuntu-latest): success; package (windows-latest): success; package (macos-latest): success. Pending jobs are not claimed passed.
