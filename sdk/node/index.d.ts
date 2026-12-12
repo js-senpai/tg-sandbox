@@ -10,7 +10,10 @@ export interface Message {
  chat: { id: number; type: string; first_name: string };
  date: number;
  text: string;
+ reply_markup?: {inline_keyboard: Array<Array<{text: string; callback_data: string}>>};
 }
+export interface CallbackQuery { id: string; from: Message['from']; message: Message; chat_instance: string; data: string; }
+export interface CallbackState { id: string; answered: boolean; text?: string; show_alert: boolean; }
 export class Sandbox {
  private constructor();
  static start(options?: {binary?: string; timeout?: number}): Promise<Sandbox>;
@@ -22,6 +25,8 @@ export class Sandbox {
  readonly adapters: {telegraf(): {telegram: {apiRoot: string}}; grammy(): {client: {apiRoot: string}}};
  botApi<T=unknown>(method: string, params?: Record<string, unknown>): Promise<T>;
  sendMessage(text: string): Promise<Message>;
+ clickButton(messageId: number, row: number, column: number): Promise<CallbackQuery>;
+ callbacks(): Promise<CallbackState[]>;
  messages(): Promise<Message[]>;
  stop(): Promise<void>;
 }

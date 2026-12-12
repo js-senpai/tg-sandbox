@@ -67,6 +67,8 @@ class Sandbox {
  async #verify(){const h=await request(this.apiRoot,'/health');if(h?.status!=='ready'||h.protocol_version!==1)throw Error('Sandbox protocol mismatch');const bot=await this.botApi('getMe');if(bot?.is_bot!==true)throw Error('Invalid sandbox bot');await this.messages()}
  async botApi(method,params={}){this.#ensure();if(typeof method!=='string'||! /^[A-Za-z][A-Za-z0-9]*$/.test(method))throw Error('Invalid Bot API method');return request(this.apiRoot,'/bot'+this.token+'/'+method,params)}
  async sendMessage(text){this.#ensure();return request(this.apiRoot,'/sandbox/v1/messages',{text},this.config.control_key)}
+ async clickButton(messageId,row,column){this.#ensure();return request(this.apiRoot,'/sandbox/v1/callbacks',{message_id:messageId,row,column},this.config.control_key)}
+ async callbacks(){this.#ensure();return request(this.apiRoot,'/sandbox/v1/callbacks',undefined,this.config.control_key)}
  async messages(){this.#ensure();return request(this.apiRoot,'/sandbox/v1/messages',undefined,this.config.control_key)}
  async stop(){if(this.#closed)return;this.#closed=true;await terminate(this.#child)}
 }

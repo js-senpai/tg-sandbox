@@ -36,6 +36,7 @@ type Message struct {
  Date int64 `json:"date"`
  Text string `json:"text"`
  Entities []Entity `json:"entities,omitempty"`
+ ReplyMarkup *InlineKeyboard `json:"reply_markup,omitempty"`
 }
 type Entity struct {
  Type string `json:"type"`
@@ -44,7 +45,8 @@ type Entity struct {
 }
 type Update struct {
  ID int64 `json:"update_id"`
- Message Message `json:"message"`
+ Message *Message `json:"message,omitempty"`
+ CallbackQuery *CallbackQuery `json:"callback_query,omitempty"`
 }
 type server struct {
  mu sync.Mutex
@@ -56,13 +58,16 @@ type server struct {
  nextMessage,nextUpdate int64
  notify chan struct{}
  messageUpdates bool
+ callbackUpdates bool
+ callbacks []CallbackState
+ nextCallback int64
  polling bool
 }
 
 // New creates an isolated in-memory sandbox. Callers must bind it to loopback.
 func New(token, controlKey string) http.Handler {
  id,_:=strconv.ParseInt(strings.SplitN(token,":",2)[0],10,64)
- return &server{token:token,key:controlKey,bot:User{ID:id,IsBot:true,FirstName:"Sandbox Bot",Username:"sandbox_fixture_bot"},user:User{ID:100001,FirstName:"Test User"},chat:Chat{ID:100001,Type:"private",FirstName:"Test User"},messages:[]Message{},updates:[]Update{},notify:make(chan struct{}),messageUpdates:true}
+ return &server{token:token,key:controlKey,bot:User{ID:id,IsBot:true,FirstName:"Sandbox Bot",Username:"sandbox_fixture_bot"},user:User{ID:100001,FirstName:"Test User"},chat:Chat{ID:100001,Type:"private",FirstName:"Test User"},messages:[]Message{},updates:[]Update{},notify:make(chan struct{}),messageUpdates:true,callbackUpdates:true,callbacks:[]CallbackState{}}
 }
 func send(w http.ResponseWriter,code int,result any,description string) {
  w.Header().Set("Content-Type","application/json")
@@ -94,6 +99,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter,r *http.Request) {
  }
  if strings.HasPrefix(r.URL.Path,"/sandbox/v1/"){
   if !equal(r.Header.Get("Authorization"),"Bearer "+s.key)||s.key==""{fail(w,401,"Unauthorized");return}
+  if r.URL.Path=="/sandbox/v1/callbacks"{s.controlCallbacks(w,r);return}
   if r.URL.Path!="/sandbox/v1/messages"{fail(w,404,"Unknown control method");return}
   switch r.Method {
   case "GET":s.mu.Lock();m:=append([]Message{},s.messages...);s.mu.Unlock();send(w,200,m,"")
@@ -102,7 +108,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter,r *http.Request) {
    if !decode(w,r,&p)||!validText(p.Text){fail(w,400,"Bad Request: invalid text");return}
    s.mu.Lock()
    if len(s.messages)>=10000||len(s.updates)>=10000{s.mu.Unlock();fail(w,429,"Sandbox capacity reached");return}
-   m:=s.addMessage(s.user,p.Text);if s.messageUpdates{s.nextUpdate++;s.updates=append(s.updates,Update{ID:s.nextUpdate,Message:m});close(s.notify);s.notify=make(chan struct{})};s.mu.Unlock()
+   m:=s.addMessage(s.user,p.Text);if s.messageUpdates{s.enqueue(Update{Message:&m})};s.mu.Unlock()
    send(w,200,m,"")
   default:fail(w,405,"Method not allowed")
   }
@@ -126,12 +132,16 @@ func (s *server) ServeHTTP(w http.ResponseWriter,r *http.Request) {
   drop,ok:=boolParam(p,"drop_pending_updates");if !ok{fail(w,400,"Bad Request: invalid drop_pending_updates");return}
   if drop{s.mu.Lock();s.updates=[]Update{};s.mu.Unlock()}
   send(w,200,true,"")
+ case "answerCallbackQuery":
+  s.answerCallback(w,r)
  case "sendMessage":
   p,err:=params(w,r);if err!=nil{fail(w,400,"Bad Request: invalid parameters");return}
-  for k:=range p{if k!="chat_id"&&k!="text"{fail(w,400,"Bad Request: unsupported sendMessage parameter");return}}
+  for k:=range p{if k!="chat_id"&&k!="text"&&k!="reply_markup"{fail(w,400,"Bad Request: unsupported sendMessage parameter");return}}
   id,ok:=intParam(p,"chat_id",0);text,ok2:=p["text"].(string)
   if !ok||id!=s.chat.ID||!ok2||!validText(text){fail(w,400,"Bad Request: invalid chat or text");return}
-  s.mu.Lock();if len(s.messages)>=10000{s.mu.Unlock();fail(w,429,"Sandbox capacity reached");return};m:=s.addMessage(s.bot,text);s.mu.Unlock();send(w,200,m,"")
+  var markup *InlineKeyboard
+  if value,exists:=p["reply_markup"];exists{var valid bool;markup,valid=parseInlineKeyboard(value);if !valid{fail(w,400,"Bad Request: invalid or unsupported reply_markup");return}}
+  s.mu.Lock();if len(s.messages)>=10000{s.mu.Unlock();fail(w,429,"Sandbox capacity reached");return};m:=s.addMessage(s.bot,text);m.ReplyMarkup=markup;s.messages[len(s.messages)-1]=m;s.mu.Unlock();send(w,200,m,"")
  default:fail(w,404,"Not Found: method not implemented")
  }
 }
@@ -163,23 +173,23 @@ func boolParam(p map[string]any,k string)(bool,bool){
  return false,false
 }
 // allowed_updates is sticky; existing queued events are not retroactively filtered.
-func allowedMessages(v any)(bool,bool){
- if str,ok:=v.(string);ok{if json.Unmarshal([]byte(str),&v)!=nil{return false,false}}
- a,ok:=v.([]any);if !ok{return false,false}
- if len(a)==0{return true,true};found:=false
- for _,item:=range a{kind,ok:=item.(string);if !ok||kind==""{return false,false};if kind=="message"{found=true}}
- return found,true
+func allowedKinds(v any)(message,callback,valid bool){
+ if str,ok:=v.(string);ok{if json.Unmarshal([]byte(str),&v)!=nil{return false,false,false}}
+ a,ok:=v.([]any);if !ok{return false,false,false}
+ if len(a)==0{return true,true,true}
+ for _,item:=range a{kind,ok:=item.(string);if !ok||kind==""{return false,false,false};switch kind{case "message":message=true;case "callback_query":callback=true}}
+ return message,callback,true
 }
 func (s *server)getUpdates(w http.ResponseWriter,r *http.Request){
  p,err:=params(w,r);if err!=nil{fail(w,400,"Bad Request: invalid parameters");return}
  for k:=range p{switch k{case "offset","limit","timeout","allowed_updates":default:fail(w,400,"Bad Request: unsupported parameter");return}}
  offset,ok:=intParam(p,"offset",0);limit,ok2:=intParam(p,"limit",100);timeout,ok3:=intParam(p,"timeout",0)
  if !ok||!ok2||!ok3||limit<1||limit>100||timeout<0||timeout>50{fail(w,400,"Bad Request: invalid offset, limit or timeout (0-50 seconds)");return}
- allowed,hasAllowed:=p["allowed_updates"];allowMessage:=true
- if hasAllowed{var valid bool;allowMessage,valid=allowedMessages(allowed);if !valid{fail(w,400,"Bad Request: invalid allowed_updates");return}}
+ allowed,hasAllowed:=p["allowed_updates"];allowMessage,allowCallback:=true,true
+ if hasAllowed{var valid bool;allowMessage,allowCallback,valid=allowedKinds(allowed);if !valid{fail(w,400,"Bad Request: invalid allowed_updates");return}}
  s.mu.Lock()
  if s.polling{s.mu.Unlock();fail(w,409,"Conflict: another getUpdates request is active");return}
- if hasAllowed{s.messageUpdates=allowMessage}
+ if hasAllowed{s.messageUpdates=allowMessage;s.callbackUpdates=allowCallback}
  if offset<0{
   n:=int64(len(s.updates));if offset > -n{s.updates=append([]Update{},s.updates[n+offset:]...)}
  }else{

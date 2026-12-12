@@ -182,6 +182,12 @@ class Sandbox:
     def send_message(self, text):
         return self._request("/sandbox/v1/messages", {"text": text}, self.config["control_key"])
 
+    def click_button(self, message_id, row, column):
+        return self._request('/sandbox/v1/callbacks', {'message_id': message_id, 'row': row, 'column': column}, self.config['control_key'])
+
+    def callbacks(self):
+        return self._request('/sandbox/v1/callbacks', key=self.config['control_key'])
+
     def messages(self):
         return self._request("/sandbox/v1/messages", key=self.config["control_key"])
 
