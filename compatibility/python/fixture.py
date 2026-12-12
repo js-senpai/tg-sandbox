@@ -25,6 +25,7 @@ async def aiogram_business():
             assert message.business_connection_id == BUSINESS_ID
             connection = await bot.get_business_connection(BUSINESS_ID)
             assert connection.is_enabled
+            assert connection.rights and connection.rights.can_reply
             await bot.send_message(chat_id=message.chat.id, text="business reply from aiogram", business_connection_id=BUSINESS_ID)
             handled += 1
 
@@ -49,6 +50,7 @@ async def ptb_business():
         assert message.business_connection_id == BUSINESS_ID
         connection = await context.bot.get_business_connection(BUSINESS_ID)
         assert connection.is_enabled
+        assert connection.rights and connection.rights.can_reply
         await context.bot.send_message(chat_id=message.chat.id, text="business reply from ptb", business_connection_id=BUSINESS_ID)
         handled += 1
 

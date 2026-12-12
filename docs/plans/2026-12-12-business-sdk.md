@@ -4,3 +4,5 @@ Baseline 6ebd43b0c23543ebfe8e5d60c586e1f869118990. Add matching Node/Python conv
 Progress: test-first commit 472a22a850fb29496dee1d93769a62e62f997ebc; SDK wrappers, types and docs implemented. Framework scenarios next; CI pending.
 
 Added separate Business fixture runs for grammY, aiogram and PTB; no dependency version changes. CI pending.
+
+Correction: Python framework RED from 48983176609: legacy aiogram requires can_reply. Compatibility-only pins updated to rights-aware aiogram 3.20.0.post0 and PTB 22.4, no runtime shim. Both Python handlers assert rights.can_reply. Older ordinary-command evidence remains historical; new verification pending.

@@ -1,3 +1,2 @@
-aiogram==3.18.0
-python-telegram-bot==21.11.1
-
+aiogram==3.20.0.post0
+python-telegram-bot==22.4
