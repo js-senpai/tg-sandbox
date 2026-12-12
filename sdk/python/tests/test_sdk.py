@@ -243,6 +243,27 @@ class SandboxTests(unittest.TestCase):
                 with self.assertRaises(RuntimeError):
                     root.business_messages(cid)
 
+    def test_webhook_sdk_scope(self):
+        with Sandbox.start(BINARY) as root:
+            with root.create_bot("Hook", "webhook_sdk_bot") as child:
+                url = "http://127.0.0.1:18081/hook"
+                with self.assertRaisesRegex(RuntimeError, "HTTP 403"):
+                    child.set_webhook(url)
+                child.allow_webhook(url)
+                self.assertEqual(child.webhook_authorization()["url"], url)
+                self.assertEqual(root.webhook_authorization()["url"], "")
+                self.assertTrue(child.set_webhook(url, secret_token="fixture_secret", allowed_updates=["message"]))
+                info = child.webhook_info()
+                self.assertEqual(info["url"], url)
+                self.assertNotIn("secret_token", info)
+                self.assertEqual(root.webhook_info()["url"], "")
+                with self.assertRaisesRegex(RuntimeError, "HTTP 409"):
+                    child.bot_api("getUpdates")
+                child.delete_webhook()
+                child.allow_webhook("")
+                self.assertEqual(child.webhook_info()["url"], "")
+                self.assertEqual(child.webhook_authorization()["url"], "")
+
     def test_missing_binary(self):
         with self.assertRaises(OSError):
             Sandbox.start(BINARY + ".missing")

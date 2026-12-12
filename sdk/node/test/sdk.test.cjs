@@ -179,3 +179,27 @@ test('Business SDK lifecycle, scoped history and rights',async()=>{
   }finally{await child.stop()}
  }finally{await root.stop()}
 });
+
+test('scoped webhook SDK authorization and configuration',async()=>{
+ const root=await Sandbox.start({binary});
+ try{
+  const child=await root.createBot({first_name:'Hook',username:'webhook_sdk_bot'});
+  try{
+   const url='http://127.0.0.1:18081/hook';
+   await assert.rejects(child.setWebhook(url),/HTTP 403/);
+   await child.allowWebhook(url);
+   assert.equal((await child.webhookAuthorization()).url,url);
+   assert.equal((await root.webhookAuthorization()).url,'');
+   assert.equal(await child.setWebhook(url,{secret_token:'fixture_secret',allowed_updates:['message']}),true);
+   const info=await child.webhookInfo();
+   assert.equal(info.url,url);
+   assert.equal(info.secret_token,undefined);
+   assert.equal((await root.webhookInfo()).url,'');
+   await assert.rejects(child.botApi('getUpdates'),/HTTP 409/);
+   await child.deleteWebhook();
+   await child.allowWebhook('');
+   assert.equal((await child.webhookInfo()).url,'');
+   assert.equal((await child.webhookAuthorization()).url,'');
+  }finally{await child.stop()}
+ }finally{await root.stop()}
+});
