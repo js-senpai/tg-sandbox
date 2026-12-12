@@ -1,7 +1,9 @@
-# Brand & design — Signal Chamber
+# Brand & design — Signal Chamber / Blue
 
-Proposed brand: TG Sandbox. Original geometric mark: an open containment chamber with two offset signal nodes and a rising pulse; no paper plane or official Telegram logo. The shape represents a safe, observable test environment. It is a custom vector, not a trademark clearance claim.
+The owner requested Telegram-inspired blue for both landing and local Studio on 2026-12-12. Preserve the original geometric signal chamber mark; do not use Telegram's official paper plane or imply affiliation.
 
-Palette: ink #101B20, paper #F4F3EB, teal #006D65, signal lime #C9FF73, slate #52646B. Typography: system sans-serif, bold editorial display, monospace for technical details. Avoid generic purple gradients and stock illustrations. Use an oversized headline, technical labels, offset panel composition, numbered sections and a dark illustrative console. Copy: "Test the bot. Not your Telegram account." Use clear pre-alpha status and GitHub/docs links, not pretend install buttons. Provide a light high-contrast layout, mobile stacking, skip link, visible focus, reduced motion, semantic headings and no required JS. Preview panel is illustrative, never claim it is a working product.
+Design tokens: deep ink #112841, paper #F2F8FF, primary #116FBA (accessible action blue), signal #229ED9, sky #D7EDFF, highlight #9EDBFF, muted #49647E. White surfaces, blue chat bubbles, dark navy developer inspector. System sans and monospace. Use consistent hierarchy, focus styles, keyboard support, mobile stacking and reduced motion. Avoid generic gradients and fake functionality.
 
-Public pages: landing, documentation, compatibility, roadmap. Shared navigation and clear cross-links. Each page has unique title/description, canonical (when configured) and Open Graph text metadata. Machine-readable pages plus llms.txt. The original logo SVG is at site/assets/logo.svg. Production social preview raster (1200x630), og:image, and structured data validation remain follow-up work. Browser-based visual QA is pending.
+Landing: editorial headline, visual chat/inspector concept, numbered capabilities, static crawlable docs. Mark mockups and future capabilities honestly. Studio: three-panel account/chat/inspector layout, local control authentication, explicit empty/error states, actual runtime messages. Business/Premium controls are unavailable until state and permission semantics are implemented. Studio is a local surface only, not part of Cloudflare deployment.
+
+Public pages retain canonical metadata, noindex previews, robots, sitemap and llms.txt. Social raster and deployed audit pending. Browser visual verification must be recorded, not inferred from source.
