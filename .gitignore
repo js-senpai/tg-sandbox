@@ -1,0 +1,11 @@
+site/dist/
+node_modules/
+.env
+.env.*
+!.env.example
+__pycache__/
+.venv/
+*.sqlite*
+*.log
+.DS_Store
+

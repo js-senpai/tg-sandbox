@@ -1,0 +1,25 @@
+# Architecture proposal
+
+## Decision
+Go core as a standalone executable, React + TypeScript + Vite Studio embedded with go:embed; net/http plus Chi if routing warrants it; SQLite with pure-Go modernc.org/sqlite, sqlc and migrations as complexity warrants. TypeScript SDK (ESM/CJS/types) and Python SDK (sync/async httpx) wrap a common Control API. Go MCP SDK exposes bounded control tools; CLI via Cobra if needed. Public site uses dependency-free static HTML generation with Node.js, decoupled from runtime. Cloudflare Pages serves only the marketing site and docs.
+
+Alternatives: Node single executable makes Python distribution/runtime trickier; Python bundling adds platform complexity; Rust is viable but higher initial development cost. Prefer Go for small cross-platform binaries and maintainability; benchmark rather than promise size/speed.
+
+## Interfaces
+Bot API: /bot{token}/{method}, /file/bot{token}/{path}, JSON, form-urlencoded and multipart; exact Telegram response envelopes and method errors. Support GET/POST as specified. Control API /sandbox/v1 with authenticated, versioned operations for bots/users/chats/actions, scenarios, logs, snapshots, clock, fault rules and capabilities. WebSocket or SSE streams ordered events to Studio. Health/readiness and protocol version handshake. SDK launch/attach/stop semantics, dynamic loopback port, ownership of child process, graceful cancellation and cleanup. No implicit fallback to api.telegram.org.
+
+## Domain
+Environment -> users, bots, chats, memberships, messages, files, update queues, webhook state, business connections, payment ledger and fixtures. Deterministic IDs/time via injectable clock and seed. Transactionally persist state plus updates. Long polling offset semantics, allowed_updates, webhook retry/secret and exclusive delivery modes. Correct UTF-16 entity offsets, file IDs and ownership, chat rights and error cases. Bound memory, logs and upload sizes. Store binary files separately with safe paths. Isolate sessions and tests. Do not execute bot code in the server.
+
+## Packaging
+Build Go binary and embedded UI per OS/arch (Linux, macOS, Windows x64/ARM64 where verified), CGO_ENABLED=0, test artifacts on actual supported hosts. npm root package selects platform packages via optionalDependencies/os/cpu; no install-time download or other runtime. PyPI platform-specific wheels include binary and Python wrapper; no external Go/Node requirement. Verify executable permissions, Windows lifecycle and wheel tags, hashes, clean offline install after download, version handshake. Publish only after owner approval. Package names must be checked for ownership/availability. Docker optional.
+
+## Testing
+Go unit/race/integration; SDK Vitest/pytest; real framework fixture tests; Playwright Studio; CI matrix; opt-in sanitized upstream contract comparisons. No real tokens in CI. Separate official Bot API schema snapshots, generated types and hand-written behavior. Track unknown methods. Pin versions and record upstream differences.
+
+## Security
+Loopback by default, randomized control credentials, strict origin checks/CSRF protection, file traversal and SSRF defense (including redirects/DNS rebinding), local webhook allowlist, Mini App sandbox isolation, masked logs, request limits and no remote telemetry by default. Public site must never access local sandbox without explicit user action and authorization. Test environment is not a production Telegram gateway.
+
+## Planned layout
+cmd/sandbox, internal/{botapi,controlapi,domain,storage,updates,webhooks,business,payments,miniapps,simulation,mcp}, apps/studio, sdk/{node,python}, schemas, compatibility, packaging, site, docs. Create modules as needed rather than empty scaffolding.
+
