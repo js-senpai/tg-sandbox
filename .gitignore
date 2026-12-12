@@ -12,3 +12,8 @@ __pycache__/
 
 /sandbox
 /sandbox.exe
+
+/sandbox-sdk.exe
+*.egg-info/
+__pycache__/
+

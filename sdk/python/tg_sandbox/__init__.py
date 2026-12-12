@@ -1,0 +1,186 @@
+"""Source-only SDK for the local TG Sandbox runtime."""
+import json
+import re
+import subprocess
+import threading
+import queue
+from pathlib import Path
+from types import MappingProxyType
+from urllib.request import Request, build_opener, ProxyHandler, HTTPRedirectHandler
+from urllib.error import URLError
+
+class _NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+def _validate(config):
+    if not isinstance(config, dict) and not hasattr(config, "get"):
+        raise ValueError("Invalid sandbox configuration")
+    root = config.get("api_root")
+    token = config.get("bot_token")
+    key = config.get("control_key")
+    if (config.get("protocol_version") != 1
+        or not isinstance(root, str)
+        or not re.fullmatch(r"http://127\.0\.0\.1:[1-9][0-9]{0,4}", root)
+        or int(root.rsplit(":", 1)[1]) > 65535
+        or not isinstance(token, str)
+        or not re.fullmatch(r"123456:[a-f0-9]{48}", token)
+        or not isinstance(key, str) or not key or len(key) > 256):
+        raise ValueError("Invalid local sandbox configuration")
+    return MappingProxyType(dict(protocol_version=1, api_root=root, bot_token=token, control_key=key))
+
+def _terminate(process):
+    if process is None:
+        return
+    try:
+        if process.poll() is None:
+            process.terminate()
+            try:
+                process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                process.kill()
+                process.wait(timeout=5)
+    finally:
+        if process.stdout is not None:
+            process.stdout.close()
+
+def _startup(process, timeout):
+    results = queue.Queue(maxsize=1)
+    def read():
+        try:
+            results.put(process.stdout.readline(8193))
+        except Exception:
+            results.put(b"")
+    thread = threading.Thread(target=read, daemon=True)
+    thread.start()
+    try:
+        line = results.get(timeout=timeout)
+    except queue.Empty:
+        raise TimeoutError("Sandbox startup timed out") from None
+    if not line or len(line)>8192 or not line.endswith(b"\n"):
+        raise RuntimeError("Invalid sandbox startup record")
+    try:
+        return _validate(json.loads(line))
+    except (ValueError, TypeError):
+        raise RuntimeError("Invalid sandbox startup record") from None
+
+class _Adapters:
+    def __init__(self, sandbox):
+        self._sandbox = sandbox
+
+    def ptb(self):
+        self._sandbox._ensure()
+        root = self._sandbox.api_root
+        return {"base_url": root + "/bot", "base_file_url": root + "/file/bot"}
+
+    def aiogram(self):
+        self._sandbox._ensure()
+        from aiogram.client.session.aiohttp import AiohttpSession
+        from aiogram.client.telegram import TelegramAPIServer
+        return AiohttpSession(api=TelegramAPIServer.from_base(self._sandbox.api_root))
+
+class Sandbox:
+    def __init__(self, config, process=None):
+        self._config = _validate(config)
+        self._process = process
+        self._closed = False
+        self._opener = build_opener(ProxyHandler({}), _NoRedirect())
+
+    @property
+    def config(self):
+        return self._config
+
+    @property
+    def token(self):
+        return self._config["bot_token"]
+
+    @property
+    def api_root(self):
+        return self._config["api_root"]
+
+    @property
+    def studio_url(self):
+        return self.api_root + "/studio/"
+
+    @property
+    def adapters(self):
+        self._ensure()
+        return _Adapters(self)
+
+    @classmethod
+    def start(cls, binary, timeout=10):
+        if not isinstance(timeout, (float, int)) or not 0 < timeout <= 300:
+            raise ValueError("Invalid startup timeout")
+        process = subprocess.Popen([str(Path(binary).resolve()), "-port", "0", "-json"],
+                                   stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                   stderr=subprocess.DEVNULL, shell=False)
+        try:
+            client = cls(_startup(process, timeout), process)
+            client._verify()
+            return client
+        except BaseException:
+            _terminate(process)
+            raise
+
+    @classmethod
+    def attach(cls, config):
+        client = cls(config)
+        client._verify()
+        return client
+
+    def _ensure(self):
+        if self._closed:
+            raise RuntimeError("Sandbox client is closed")
+
+    def _request(self, path, body=None, key=None):
+        self._ensure()
+        data = None if body is None else json.dumps(body).encode()
+        headers = {}
+        if data is not None:
+            headers["Content-Type"] = "application/json"
+        if key:
+            headers["Authorization"] = "Bearer " + key
+        req = Request(self.api_root + path, data=data, headers=headers)
+        try:
+            with self._opener.open(req, timeout=65) as response:
+                raw = response.read(64*1024*1024+1)
+                if len(raw)>64*1024*1024:
+                    raise RuntimeError("Sandbox response too large")
+                result = json.loads(raw)
+                if response.status != 200 or result.get("ok") is not True:
+                    raise RuntimeError("Sandbox request failed")
+                return result["result"]
+        except (URLError, OSError, ValueError, KeyError, AttributeError):
+            raise RuntimeError("Local sandbox request failed") from None
+
+    def _verify(self):
+        health = self._request("/health")
+        if health.get("status") != "ready" or health.get("protocol_version") != 1:
+            raise RuntimeError("Sandbox protocol mismatch")
+        if self.bot_api("getMe").get("is_bot") is not True:
+            raise RuntimeError("Invalid sandbox bot")
+        self.messages()
+
+    def bot_api(self, method, **params):
+        if not isinstance(method, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9]*", method):
+            raise ValueError("Invalid Bot API method")
+        return self._request("/bot" + self.token + "/" + method, params)
+
+    def send_message(self, text):
+        return self._request("/sandbox/v1/messages", {"text": text}, self.config["control_key"])
+
+    def messages(self):
+        return self._request("/sandbox/v1/messages", key=self.config["control_key"])
+
+    def close(self):
+        if not self._closed:
+            self._closed = True
+            _terminate(self._process)
+
+    def __enter__(self):
+        self._ensure()
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        self.close()
+

@@ -1,0 +1,68 @@
+'use strict';
+const {spawn}=require('node:child_process');
+const {resolve}=require('node:path');
+const http=require('node:http');
+
+function validate(config){
+ if(!config||config.protocol_version!==1||typeof config.api_root!=='string'||!/^http:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}$/.test(config.api_root)||Number(config.api_root.split(':').at(-1))>65535||typeof config.bot_token!=='string'||!/^123456:[a-f0-9]{48}$/.test(config.bot_token)||typeof config.control_key!=='string'||!config.control_key||config.control_key.length>256)throw Error('Invalid local sandbox configuration');
+ return Object.freeze({protocol_version:1,api_root:config.api_root,bot_token:config.bot_token,control_key:config.control_key});
+}
+function request(root,path,body,key){
+ return new Promise((resolve,reject)=>{
+  const data=body===undefined?null:Buffer.from(JSON.stringify(body));
+  const req=http.request(root+path,{method:data?'POST':'GET',agent:false,headers:{...(key?{Authorization:'Bearer '+key}:{}),...(data?{'Content-Type':'application/json','Content-Length':data.length}:{})}},res=>{
+   let size=0;const chunks=[];
+   res.on('data',chunk=>{size+=chunk.length;if(size>64*1024*1024){res.destroy();reject(Error('Sandbox response too large'));return}chunks.push(chunk)});
+   res.on('error',()=>reject(Error('Sandbox response failed')));
+   res.on('end',()=>{
+    try{const json=JSON.parse(Buffer.concat(chunks).toString('utf8'));if(res.statusCode!==200||json.ok!==true)throw Error('Sandbox request failed (HTTP '+res.statusCode+')');resolve(json.result)}
+    catch(e){reject(e instanceof SyntaxError?Error('Invalid sandbox response'):e)}
+   });
+  });
+  const timer=setTimeout(()=>req.destroy(Error('Sandbox request timed out')),65000);
+  req.on('close',()=>clearTimeout(timer));req.on('error',()=>reject(Error('Local sandbox connection failed')));
+  req.end(data||undefined);
+ });
+}
+function terminate(child){
+ return new Promise(resolve=>{
+  if(!child||child.exitCode!==null||child.signalCode!==null){resolve();return}
+  let timer;const finish=()=>{clearTimeout(timer);resolve()};child.once('close',finish);
+  timer=setTimeout(()=>{try{child.kill('SIGKILL')}catch{}},5000);
+  try{child.kill('SIGTERM')}catch{finish()}
+ });
+}
+function startup(child,timeout){
+ return new Promise((resolve,reject)=>{
+  let output='',settled=false;
+  const finish=(err,value)=>{if(settled)return;settled=true;clearTimeout(timer);child.stdout.off('data',onData);child.off('close',onClose);if(err)reject(err);else resolve(value)};
+  const onClose=()=>finish(Error('Sandbox exited before startup'));
+  const onData=chunk=>{output+=chunk;if(output.length>8192){finish(Error('Invalid sandbox startup record'));return}const i=output.indexOf('\n');if(i>=0){try{finish(null,validate(JSON.parse(output.slice(0,i))))}catch{finish(Error('Invalid sandbox startup record'))}}};
+  const timer=setTimeout(()=>finish(Error('Sandbox startup timed out')),timeout);
+  child.stdout.setEncoding('utf8');child.stdout.on('data',onData);child.once('close',onClose);child.on('error',()=>finish(Error('Unable to start sandbox executable')));
+ });
+}
+class Sandbox {
+ #child;#closed=false;#config;
+ constructor(config,child){this.#config=validate(config);this.#child=child}
+ get config(){return this.#config}
+ get token(){return this.#config.bot_token}
+ get apiRoot(){return this.#config.api_root}
+ get studioUrl(){return this.apiRoot+'/studio/'}
+ get adapters(){this.#ensure();return {telegraf:()=>({telegram:{apiRoot:this.apiRoot}}),grammy:()=>({client:{apiRoot:this.apiRoot}})}}
+ static async start({binary,timeout=10000}={}){
+  if(typeof binary!=='string'||!binary||!Number.isFinite(timeout)||timeout<=0)throw Error('An executable path and positive startup timeout are required');
+  const child=spawn(resolve(binary),['-port','0','-json'],{stdio:['ignore','pipe','ignore'],windowsHide:true,shell:false});
+  try{const config=await startup(child,timeout);child.stdout.resume();const sandbox=new Sandbox(config,child);await sandbox.#verify();return sandbox}
+  catch(e){await terminate(child);throw e}
+ }
+ static async attach(config){const s=new Sandbox(config);await s.#verify();return s}
+ #ensure(){if(this.#closed)throw Error('Sandbox client is closed')}
+ async #verify(){const h=await request(this.apiRoot,'/health');if(h?.status!=='ready'||h.protocol_version!==1)throw Error('Sandbox protocol mismatch');const bot=await this.botApi('getMe');if(bot?.is_bot!==true)throw Error('Invalid sandbox bot');await this.messages()}
+ async botApi(method,params={}){this.#ensure();if(typeof method!=='string'||! /^[A-Za-z][A-Za-z0-9]*$/.test(method))throw Error('Invalid Bot API method');return request(this.apiRoot,'/bot'+this.token+'/'+method,params)}
+ async sendMessage(text){this.#ensure();return request(this.apiRoot,'/sandbox/v1/messages',{text},this.config.control_key)}
+ async messages(){this.#ensure();return request(this.apiRoot,'/sandbox/v1/messages',undefined,this.config.control_key)}
+ async stop(){if(this.#closed)return;this.#closed=true;await terminate(this.#child)}
+}
+module.exports={Sandbox};
+
