@@ -6,3 +6,6 @@ Baseline 8bd0d9687843b364bbb089daf19ff9ccdf2d41c0. Functionality first. Continue
 4. Record real CI results; keep M0 open until packaging and continuous native framework polling are verified. SDKs initially require explicit binary path and are source-only. Python sync core, async via thread offload or native adapter later. No npm/PyPI publication.
 Team Lead executes sequentially; independent reviewer unavailable. Rollback via reverting slice commits. No main merge.
 
+
+## Packaging spike extension
+Build native SDK tarballs and platform-tagged Python wheel from the same Go executable on each CI OS. Root npm package uses platform-specific optional runtime package names; offline install of both local tarballs in a clean directory. Python wheel contains native binary; use native Linux tag (not manylinux), explicit macOS/Windows architecture tags. Verify clean install, default launch, CJS/ESM import, Python import and actual local API roundtrip. No registry publish. Names provisional. CI artifacts are development-only. Independent QA remains pending.
