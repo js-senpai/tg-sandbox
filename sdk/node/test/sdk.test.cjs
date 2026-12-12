@@ -203,3 +203,28 @@ test('scoped webhook SDK authorization and configuration',async()=>{
   }finally{await child.stop()}
  }finally{await root.stop()}
 });
+
+test('scoped media SDK byte upload, reuse and download',async()=>{
+ const root=await Sandbox.start({binary});
+ try{
+  const child=await root.createBot({first_name:'Media',username:'media_sdk_bot'});
+  try{
+   const bytes=Buffer.from('synthetic document');
+   const m=await child.injectDocument(bytes,'sample.txt',{caption:'Incoming'});
+   assert.equal(m.caption,'Incoming');
+   const id=m.document.file_id;
+   assert.deepEqual(await child.downloadFile(id),bytes);
+   assert.equal((await child.getFile(id)).file_size,bytes.length);
+   assert.equal((await child.botApi('sendDocument',{chat_id:100001,document:id})).document.file_id,id);
+   const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a1GQAAAAASUVORK5CYII=','base64');
+   const photo=await child.injectPhoto(png,'sample.png');
+   assert.deepEqual(await child.downloadFile(photo.photo[0].file_id),png);
+   assert.equal((await child.sendPhoto(100001,png,'sample.png')).photo[0].file_id,photo.photo[0].file_id);
+   assert.equal((await child.sendDocument(100001,bytes,'sample.txt')).document.file_id,id);
+   await assert.rejects(root.downloadFile(id),/HTTP 400/);
+   await assert.rejects(child.injectDocument(Buffer.alloc(1048577),'large.txt'));
+   await assert.rejects(child.injectDocument(bytes,'../bad.txt'));
+   assert.equal((await root.messages()).length,0);
+  }finally{await child.stop()}
+ }finally{await root.stop()}
+});

@@ -25,7 +25,8 @@ func TestHealthAndAuth(t *testing.T){
  if code,res:=call(t,h,"POST","/bot123456:local_test/getMe","{}","");code!=200||res["ok"]!=true||res["result"].(map[string]any)["is_bot"]!=true{t.Fatal(code,res)}
  if code,_:=call(t,h,"POST","/botwrong/getMe","{}","");code!=401{t.Fatal(code)}
  if code,_:=call(t,h,"POST","/sandbox/v1/messages",`{"text":"/start"}`,"");code!=401{t.Fatal(code)}
- if code,_:=call(t,h,"POST","/bot123456:local_test/sendPhoto","{}","");code!=404{t.Fatal(code)}
+ if code,_:=call(t,h,"POST","/bot123456:local_test/sendPhoto","{}","");code!=400{t.Fatal(code)}
+ if code,_:=call(t,h,"POST","/bot123456:local_test/sendVideo","{}","");code!=404{t.Fatal(code)}
 }
 func TestRoundTripAndOffset(t *testing.T){
  h:=New("123456:local_test","control-test")
