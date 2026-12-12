@@ -6,12 +6,14 @@ export interface SandboxConfig {
 }
 export interface Message {
  message_id: number;
- from: { id: number; is_bot: boolean; first_name: string; username?: string };
+ from: { id: number; is_bot: boolean; first_name: string; username?: string; language_code?: string; is_premium?: boolean };
  chat: { id: number; type: string; first_name: string };
  date: number;
  text: string;
  reply_markup?: {inline_keyboard: Array<Array<{text: string; callback_data: string}>>};
 }
+export interface UserProfile { first_name: string; username?: string; language_code?: string; is_premium?: boolean; }
+export interface Account { user: Message['from']; started: boolean; blocked: boolean; }
 export interface CallbackQuery { id: string; from: Message['from']; message: Message; chat_instance: string; data: string; }
 export interface CallbackState { id: string; answered: boolean; text?: string; show_alert: boolean; }
 export class Sandbox {
@@ -24,10 +26,13 @@ export class Sandbox {
  readonly studioUrl: string;
  readonly adapters: {telegraf(): {telegram: {apiRoot: string}}; grammy(): {client: {apiRoot: string}}};
  botApi<T=unknown>(method: string, params?: Record<string, unknown>): Promise<T>;
- sendMessage(text: string): Promise<Message>;
+ sendMessage(text: string, userId?: number): Promise<Message>;
+ createUser(profile: UserProfile): Promise<Account>;
+ users(): Promise<Account[]>;
+ updateUserSettings(userId: number, settings: {blocked?: boolean; is_premium?: boolean}): Promise<Account>;
  clickButton(messageId: number, row: number, column: number): Promise<CallbackQuery>;
  callbacks(): Promise<CallbackState[]>;
- messages(): Promise<Message[]>;
+ messages(chatId?: number): Promise<Message[]>;
  stop(): Promise<void>;
 }
 

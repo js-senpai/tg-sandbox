@@ -184,8 +184,22 @@ class Sandbox:
             raise ValueError("Invalid Bot API method")
         return self._request("/bot" + self.token + "/" + method, params)
 
-    def send_message(self, text):
-        return self._request("/sandbox/v1/messages", {"text": text}, self.config["control_key"])
+    def send_message(self, text, user_id=None):
+        body = {"text": text}
+        if user_id is not None:
+            body["user_id"] = user_id
+        return self._request("/sandbox/v1/messages", body, self.config["control_key"])
+
+    def create_user(self, first_name, **profile):
+        return self._request("/sandbox/v1/users", {"first_name": first_name, **profile}, self.config["control_key"])
+
+    def users(self):
+        return self._request("/sandbox/v1/users", key=self.config["control_key"])
+
+    def update_user_settings(self, user_id, **settings):
+        if type(user_id) is not int or user_id < 1:
+            raise ValueError("Invalid user ID")
+        return self._request(f"/sandbox/v1/users/{user_id}/settings", settings, self.config["control_key"])
 
     def click_button(self, message_id, row, column):
         return self._request('/sandbox/v1/callbacks', {'message_id': message_id, 'row': row, 'column': column}, self.config['control_key'])
@@ -193,8 +207,11 @@ class Sandbox:
     def callbacks(self):
         return self._request('/sandbox/v1/callbacks', key=self.config['control_key'])
 
-    def messages(self):
-        return self._request("/sandbox/v1/messages", key=self.config["control_key"])
+    def messages(self, chat_id=None):
+        if chat_id is not None and (type(chat_id) is not int or chat_id < 1):
+            raise ValueError("Invalid chat ID")
+        path = "/sandbox/v1/messages" if chat_id is None else f"/sandbox/v1/messages?chat_id={chat_id}"
+        return self._request(path, key=self.config["control_key"])
 
     def close(self):
         if not self._closed:

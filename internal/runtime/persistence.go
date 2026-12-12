@@ -16,6 +16,8 @@ const maxSnapshotBytes = 64 << 20
 // stores the domain and queue together; later migrations can normalize it.
 type snapshot struct {
  BotID int64 `json:"bot_id"`
+ Accounts map[int64]Account `json:"accounts,omitempty"`
+ NextUser int64 `json:"next_user,omitempty"`
  Messages []Message `json:"messages"`
  Updates []Update `json:"updates"`
  Callbacks []CallbackState `json:"callbacks"`
@@ -56,6 +58,9 @@ func Open(path,token,key string)(*server,error){
  var state snapshot
  if err=json.Unmarshal(payload,&state);err!=nil{return nil,errors.New("invalid sandbox state")}
  if state.BotID!=s.bot.ID||state.Messages==nil||state.Updates==nil||state.Callbacks==nil||state.NextMessage<0||state.NextUpdate<0||state.NextCallback<0||len(state.Messages)>10000||len(state.Updates)>10000||len(state.Callbacks)>10000{return nil,errors.New("invalid or incompatible sandbox state")}
+ // Legacy version-1 snapshots predate the account map.
+ if state.Accounts==nil{state.Accounts=defaultAccounts();state.NextUser=defaultUserID}
+ if !validAccounts(state.Accounts,state.NextUser){return nil,errors.New("invalid sandbox accounts")}
  s.restore(state)
  s.store=&stateStore{db:db,revision:revision}
  success=true
@@ -71,9 +76,10 @@ func(s *server)Close()error{
 // All snapshot operations require the server mutex. Nested message payloads
 // are immutable in this slice; callback state values must be copied.
 func(s *server)capture()snapshot{
- return snapshot{BotID:s.bot.ID,Messages:append([]Message{},s.messages...),Updates:append([]Update{},s.updates...),Callbacks:append([]CallbackState{},s.callbacks...),NextMessage:s.nextMessage,NextUpdate:s.nextUpdate,NextCallback:s.nextCallback,MessageUpdates:s.messageUpdates,CallbackUpdates:s.callbackUpdates}
+ return snapshot{BotID:s.bot.ID,Accounts:cloneAccounts(s.accounts),NextUser:s.nextUser,Messages:append([]Message{},s.messages...),Updates:append([]Update{},s.updates...),Callbacks:append([]CallbackState{},s.callbacks...),NextMessage:s.nextMessage,NextUpdate:s.nextUpdate,NextCallback:s.nextCallback,MessageUpdates:s.messageUpdates,CallbackUpdates:s.callbackUpdates}
 }
 func(s *server)restore(v snapshot){
+ s.accounts=v.Accounts;s.nextUser=v.NextUser
  s.messages=v.Messages;s.updates=v.Updates;s.callbacks=v.Callbacks
  s.nextMessage=v.NextMessage;s.nextUpdate=v.NextUpdate;s.nextCallback=v.NextCallback
  s.messageUpdates=v.MessageUpdates;s.callbackUpdates=v.CallbackUpdates

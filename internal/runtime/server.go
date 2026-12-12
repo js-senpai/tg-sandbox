@@ -23,11 +23,14 @@ type User struct {
  IsBot bool `json:"is_bot"`
  FirstName string `json:"first_name"`
  Username string `json:"username,omitempty"`
+ LanguageCode string `json:"language_code,omitempty"`
+ IsPremium bool `json:"is_premium,omitempty"`
 }
 type Chat struct {
  ID int64 `json:"id"`
  Type string `json:"type"`
  FirstName string `json:"first_name"`
+ Username string `json:"username,omitempty"`
 }
 type Message struct {
  ID int64 `json:"message_id"`
@@ -51,8 +54,9 @@ type Update struct {
 type server struct {
  mu sync.Mutex
  token,key string
- bot,user User
- chat Chat
+ bot User
+ accounts map[int64]Account
+ nextUser int64
  messages []Message
  updates []Update
  nextMessage,nextUpdate int64
@@ -68,7 +72,7 @@ type server struct {
 // New creates an isolated in-memory sandbox. Callers must bind it to loopback.
 func New(token, controlKey string) http.Handler {
  id,_:=strconv.ParseInt(strings.SplitN(token,":",2)[0],10,64)
- return &server{token:token,key:controlKey,bot:User{ID:id,IsBot:true,FirstName:"Sandbox Bot",Username:"sandbox_fixture_bot"},user:User{ID:100001,FirstName:"Test User"},chat:Chat{ID:100001,Type:"private",FirstName:"Test User"},messages:[]Message{},updates:[]Update{},notify:make(chan struct{}),messageUpdates:true,callbackUpdates:true,callbacks:[]CallbackState{}}
+ return &server{token:token,key:controlKey,bot:User{ID:id,IsBot:true,FirstName:"Sandbox Bot",Username:"sandbox_fixture_bot"},accounts:defaultAccounts(),nextUser:defaultUserID,messages:[]Message{},updates:[]Update{},notify:make(chan struct{}),messageUpdates:true,callbackUpdates:true,callbacks:[]CallbackState{}}
 }
 func send(w http.ResponseWriter,code int,result any,description string) {
  w.Header().Set("Content-Type","application/json")
@@ -100,17 +104,22 @@ func (s *server) ServeHTTP(w http.ResponseWriter,r *http.Request) {
  }
  if strings.HasPrefix(r.URL.Path,"/sandbox/v1/"){
   if !equal(r.Header.Get("Authorization"),"Bearer "+s.key)||s.key==""{fail(w,401,"Unauthorized");return}
+  if r.URL.Path=="/sandbox/v1/users"||strings.HasPrefix(r.URL.Path,"/sandbox/v1/users/"){s.controlUsers(w,r);return}
   if r.URL.Path=="/sandbox/v1/callbacks"{s.controlCallbacks(w,r);return}
   if r.URL.Path!="/sandbox/v1/messages"{fail(w,404,"Unknown control method");return}
   switch r.Method {
-  case "GET":s.mu.Lock();m:=append([]Message{},s.messages...);s.mu.Unlock();send(w,200,m,"")
+  case "GET":s.controlHistory(w,r)
   case "POST":
-   var p struct{Text string `json:"text"`}
+   var p struct{Text string `json:"text"`;UserID *int64 `json:"user_id"`}
    if !decode(w,r,&p)||!validText(p.Text){fail(w,400,"Bad Request: invalid text");return}
    s.mu.Lock()
+   id:=defaultUserID;if p.UserID!=nil{id=*p.UserID}
+   account,exists:=s.accounts[id];if !exists{s.mu.Unlock();fail(w,400,"Bad Request: user not found");return}
+   if account.Blocked{s.mu.Unlock();fail(w,403,"Forbidden: virtual user has blocked bot");return}
    if len(s.messages)>=10000||len(s.updates)>=10000{s.mu.Unlock();fail(w,429,"Sandbox capacity reached");return}
    before:=s.checkpoint()
-   m:=s.addMessage(s.user,p.Text);if s.messageUpdates{s.enqueue(Update{Message:&m})};if !s.commitState(w,before){s.mu.Unlock();return};s.mu.Unlock()
+   account.Started=true;s.accounts[id]=account
+   m:=s.addMessage(account.User,account.chat(),p.Text);if s.messageUpdates{s.enqueue(Update{Message:&m})};if !s.commitState(w,before){s.mu.Unlock();return};s.mu.Unlock()
    send(w,200,m,"")
   default:fail(w,405,"Method not allowed")
   }
@@ -140,14 +149,14 @@ func (s *server) ServeHTTP(w http.ResponseWriter,r *http.Request) {
   p,err:=params(w,r);if err!=nil{fail(w,400,"Bad Request: invalid parameters");return}
   for k:=range p{if k!="chat_id"&&k!="text"&&k!="reply_markup"{fail(w,400,"Bad Request: unsupported sendMessage parameter");return}}
   id,ok:=intParam(p,"chat_id",0);text,ok2:=p["text"].(string)
-  if !ok||id!=s.chat.ID||!ok2||!validText(text){fail(w,400,"Bad Request: invalid chat or text");return}
+  if !ok||!ok2||!validText(text){fail(w,400,"Bad Request: invalid chat or text");return}
   var markup *InlineKeyboard
   if value,exists:=p["reply_markup"];exists{var valid bool;markup,valid=parseInlineKeyboard(value);if !valid{fail(w,400,"Bad Request: invalid or unsupported reply_markup");return}}
-  s.mu.Lock();if len(s.messages)>=10000{s.mu.Unlock();fail(w,429,"Sandbox capacity reached");return};before:=s.checkpoint();m:=s.addMessage(s.bot,text);m.ReplyMarkup=markup;s.messages[len(s.messages)-1]=m;if !s.commitState(w,before){s.mu.Unlock();return};s.mu.Unlock();send(w,200,m,"")
+  s.mu.Lock();account,exists:=s.accounts[id];if !exists{s.mu.Unlock();fail(w,400,"Bad Request: chat not found");return};if !account.Started||account.Blocked{s.mu.Unlock();fail(w,403,"Forbidden: bot cannot send to this user");return};if len(s.messages)>=10000{s.mu.Unlock();fail(w,429,"Sandbox capacity reached");return};before:=s.checkpoint();m:=s.addMessage(s.bot,account.chat(),text);m.ReplyMarkup=markup;s.messages[len(s.messages)-1]=m;if !s.commitState(w,before){s.mu.Unlock();return};s.mu.Unlock();send(w,200,m,"")
  default:fail(w,404,"Not Found: method not implemented")
  }
 }
-func (s *server)addMessage(from User,text string)Message{s.nextMessage++;m:=Message{ID:s.nextMessage,From:from,Chat:s.chat,Date:time.Now().Unix(),Text:text};if !from.IsBot{if match:=commandRE.FindStringSubmatch(text);len(match)>1{m.Entities=[]Entity{{Type:"bot_command",Offset:0,Length:len(match[1])}}}};s.messages=append(s.messages,m);return m}
+func (s *server)addMessage(from User,chat Chat,text string)Message{s.nextMessage++;m:=Message{ID:s.nextMessage,From:from,Chat:chat,Date:time.Now().Unix(),Text:text};if !from.IsBot{if match:=commandRE.FindStringSubmatch(text);len(match)>1{m.Entities=[]Entity{{Type:"bot_command",Offset:0,Length:len(match[1])}}}};s.messages=append(s.messages,m);return m}
 var commandRE=regexp.MustCompile(`^(/[A-Za-z0-9_]{1,32}(@[A-Za-z0-9_]{1,32})?)(\s|$)`)
 func validText(s string)bool{return strings.TrimSpace(s)!=""&&utf8.RuneCountInString(s)<=4096}
 func decode(w http.ResponseWriter,r *http.Request,out any)bool{
