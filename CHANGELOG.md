@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — 2026-12-12
+- Added matching Node/Python Business control SDK helpers and TypeScript declarations (CI pending).
 - Added Business text editing, read/delete rights, persisted read flags and incoming edit/delete updates (CI pending).
 - Added selected business chats, inbound business_message updates, isolated history, text replies and deterministic 24-hour permission window (CI pending).
 - Added experimental Business eligibility, owner switch, connection lifecycle, scoped rights metadata, getBusinessConnection and persisted business_connection update filtering (CI pending).

@@ -50,3 +50,6 @@ Added selected private chats, incoming business_message events, isolated history
 
 ## Business mutations slice
 Text edit/read/delete and incoming fixture change events implemented; CI pending. Next: native Business SDK wrappers and framework evidence, global owner settings, additional rights.
+
+## Business SDK
+Native scoped Business control helpers and integration tests implemented, pending CI; framework Business scenarios next.

@@ -47,6 +47,9 @@ function startup(child,timeout){
   child.stdout.setEncoding('utf8');child.stdout.on('data',onData);child.once('close',onClose);child.on('error',()=>finish(Error('Unable to start sandbox executable')));
  });
 }
+function positiveId(value){if(!Number.isSafeInteger(value)||value<1)throw Error('Invalid positive ID');return value}
+function enabledFlag(value){if(typeof value!=='boolean')throw Error('Invalid enabled flag');return value}
+function connectionId(value){if(typeof value!=='string'||!value||value.length>256)throw Error('Invalid business connection ID');return value}
 class Sandbox {
  #child;#closed=false;#config;
  constructor(config,child){this.#config=validate(config);this.#child=child}
@@ -80,6 +83,22 @@ class Sandbox {
  async replyKeyboard(chatId){this.#ensure();if(!Number.isSafeInteger(chatId)||chatId<1)throw Error('Invalid chat ID');return request(this.apiRoot,this.#control('/keyboards?chat_id='+chatId),undefined,this.config.control_key)}
  async pressReplyButton(chatId,row,column){this.#ensure();return request(this.apiRoot,this.#control('/keyboards'),{chat_id:chatId,row,column},this.config.control_key)}
  async messages(chatId){this.#ensure();if(chatId!==undefined&&(!Number.isSafeInteger(chatId)||chatId<1))throw Error('Invalid chat ID');return request(this.apiRoot,this.#control('/messages')+(chatId===undefined?'':'?chat_id='+chatId),undefined,this.config.control_key)}
+ async #business(path,body){this.#ensure();return request(this.apiRoot,this.#control('/business/'+path),body,this.config.control_key)}
+ async setBusinessEligibility(enabled){return this.#business('eligibility',{enabled:enabledFlag(enabled)})}
+ async businessEligibility(){return this.#business('eligibility')}
+ async setBusinessAccount(userId,enabled){return this.#business('accounts',{user_id:positiveId(userId),enabled:enabledFlag(enabled)})}
+ async businessAccounts(){return this.#business('accounts')}
+ async setBusinessConnection(userId,enabled,rights){return this.#business('connections',{user_id:positiveId(userId),is_enabled:enabledFlag(enabled),...(rights===undefined?{}:{rights})})}
+ async businessConnections(){return this.#business('connections')}
+ async selectBusinessChat(id,chatId,enabled=true){return this.#business('chats',{business_connection_id:connectionId(id),chat_id:positiveId(chatId),enabled:enabledFlag(enabled)})}
+ async businessChats(){return this.#business('chats')}
+ async injectBusinessMessage(id,chatId,text){return this.#business('messages',{business_connection_id:connectionId(id),chat_id:positiveId(chatId),text})}
+ async businessMessages(id){return this.#business('messages?business_connection_id='+encodeURIComponent(connectionId(id)))}
+ async editBusinessCustomerMessage(id,chatId,messageId,text){return this.#business('edit',{business_connection_id:connectionId(id),chat_id:positiveId(chatId),message_id:positiveId(messageId),text})}
+ async deleteBusinessCustomerMessages(id,chatId,messageIds){return this.#business('delete',{business_connection_id:connectionId(id),chat_id:positiveId(chatId),message_ids:messageIds})}
+ async businessReads(id){return this.#business('reads?business_connection_id='+encodeURIComponent(connectionId(id)))}
+ async businessClock(){return this.#business('clock')}
+ async advanceBusinessClock(seconds){return this.#business('clock',{advance_seconds:positiveId(seconds)})}
  async listBots(){this.#ensure();return request(this.apiRoot,'/sandbox/v1/bots',undefined,this.config.control_key)}
  async createBot(profile){this.#ensure();const result=await request(this.apiRoot,'/sandbox/v1/bots',profile,this.config.control_key);return Sandbox.attach({...this.config,bot_token:result.bot_token})}
  async forBot(botId){this.#ensure();if(!Number.isSafeInteger(botId)||botId<123456||botId>123487)throw Error('Invalid bot ID');const result=await request(this.apiRoot,'/sandbox/v1/bots/'+botId,undefined,this.config.control_key);return Sandbox.attach({...this.config,bot_token:result.bot_token})}

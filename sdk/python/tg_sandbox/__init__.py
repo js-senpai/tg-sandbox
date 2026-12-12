@@ -9,6 +9,7 @@ import time
 import queue
 from pathlib import Path
 from types import MappingProxyType
+from urllib.parse import urlencode
 
 class _TransientTransport(RuntimeError):
     pass
@@ -79,6 +80,21 @@ class _Adapters:
         from aiogram.client.session.aiohttp import AiohttpSession
         from aiogram.client.telegram import TelegramAPIServer
         return AiohttpSession(api=TelegramAPIServer.from_base(self._sandbox.api_root))
+
+def _positive_id(value):
+    if type(value) is not int or not 1 <= value <= 9007199254740991:
+        raise ValueError("Invalid positive ID")
+    return value
+
+def _enabled_flag(value):
+    if type(value) is not bool:
+        raise ValueError("Invalid enabled flag")
+    return value
+
+def _connection_id(value):
+    if not isinstance(value, str) or not value or len(value) > 256:
+        raise ValueError("Invalid business connection ID")
+    return value
 
 class Sandbox:
     def __init__(self, config, process=None):
@@ -264,6 +280,57 @@ class Sandbox:
             raise ValueError("Invalid chat ID")
         path = self._control("/messages") if chat_id is None else self._control(f"/messages?chat_id={chat_id}")
         return self._request(path, key=self.config["control_key"])
+
+    def _business(self, path, body=None):
+        return self._request(self._control("/business/" + path), body, self.config["control_key"])
+
+    def set_business_eligibility(self, enabled):
+        return self._business("eligibility", {"enabled": _enabled_flag(enabled)})
+
+    def business_eligibility(self):
+        return self._business("eligibility")
+
+    def set_business_account(self, user_id, enabled):
+        return self._business("accounts", {"user_id": _positive_id(user_id), "enabled": _enabled_flag(enabled)})
+
+    def business_accounts(self):
+        return self._business("accounts")
+
+    def set_business_connection(self, user_id, enabled, rights=None):
+        body = {"user_id": _positive_id(user_id), "is_enabled": _enabled_flag(enabled)}
+        if rights is not None:
+            body["rights"] = rights
+        return self._business("connections", body)
+
+    def business_connections(self):
+        return self._business("connections")
+
+    def select_business_chat(self, connection_id, chat_id, enabled=True):
+        return self._business("chats", {"business_connection_id": _connection_id(connection_id), "chat_id": _positive_id(chat_id), "enabled": _enabled_flag(enabled)})
+
+    def business_chats(self):
+        return self._business("chats")
+
+    def inject_business_message(self, connection_id, chat_id, text):
+        return self._business("messages", {"business_connection_id": _connection_id(connection_id), "chat_id": _positive_id(chat_id), "text": text})
+
+    def business_messages(self, connection_id):
+        return self._business("messages?" + urlencode({"business_connection_id": _connection_id(connection_id)}))
+
+    def edit_business_customer_message(self, connection_id, chat_id, message_id, text):
+        return self._business("edit", {"business_connection_id": _connection_id(connection_id), "chat_id": _positive_id(chat_id), "message_id": _positive_id(message_id), "text": text})
+
+    def delete_business_customer_messages(self, connection_id, chat_id, message_ids):
+        return self._business("delete", {"business_connection_id": _connection_id(connection_id), "chat_id": _positive_id(chat_id), "message_ids": message_ids})
+
+    def business_reads(self, connection_id):
+        return self._business("reads?" + urlencode({"business_connection_id": _connection_id(connection_id)}))
+
+    def business_clock(self):
+        return self._business("clock")
+
+    def advance_business_clock(self, seconds):
+        return self._business("clock", {"advance_seconds": _positive_id(seconds)})
 
     def list_bots(self):
         return self._request("/sandbox/v1/bots", key=self.config["control_key"])

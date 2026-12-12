@@ -11,6 +11,8 @@ export interface Message {
  date: number;
  text: string;
  edit_date?: number;
+ business_connection_id?: string;
+ sender_business_bot?: Message['from'];
  reply_to_message?: Message;
  reply_markup?: {inline_keyboard: Array<Array<{text: string; callback_data: string}>>};
 }
@@ -19,6 +21,10 @@ export interface UserProfile { first_name: string; username?: string; language_c
 export interface Account { user: Message['from']; started: boolean; blocked: boolean; shared_identity?: boolean; }
 export interface CallbackQuery { id: string; from: Message['from']; message: Message; chat_instance: string; data: string; }
 export interface CallbackState { id: string; answered: boolean; text?: string; show_alert: boolean; }
+export interface BusinessBotRights { can_reply?: boolean; can_read_messages?: boolean; can_delete_sent_messages?: boolean; can_delete_all_messages?: boolean; }
+export interface BusinessConnection { id: string; user: Message['from']; user_chat_id: number; date: number; rights: BusinessBotRights; is_enabled: boolean; }
+export interface BusinessChat { business_connection_id: string; chat_id: number; enabled: boolean; last_incoming?: number; }
+export interface BusinessMessage extends Message { business_connection_id: string; }
 export class Sandbox {
  private constructor();
  static start(options?: {binary?: string; timeout?: number; databasePath?: string}): Promise<Sandbox>;
@@ -40,6 +46,21 @@ export class Sandbox {
  replyKeyboard(chatId: number): Promise<ReplyKeyboardState | null>;
  pressReplyButton(chatId: number, row: number, column: number): Promise<Message>;
  messages(chatId?: number): Promise<Message[]>;
+ setBusinessEligibility(enabled: boolean): Promise<{enabled: boolean}>;
+ businessEligibility(): Promise<{enabled: boolean}>;
+ setBusinessAccount(userId: number, enabled: boolean): Promise<{user_id: number; enabled: boolean}>;
+ businessAccounts(): Promise<number[]>;
+ setBusinessConnection(userId: number, enabled: boolean, rights?: BusinessBotRights): Promise<BusinessConnection>;
+ businessConnections(): Promise<BusinessConnection[]>;
+ selectBusinessChat(id: string, chatId: number, enabled?: boolean): Promise<BusinessChat>;
+ businessChats(): Promise<BusinessChat[]>;
+ injectBusinessMessage(id: string, chatId: number, text: string): Promise<BusinessMessage>;
+ businessMessages(id: string): Promise<BusinessMessage[]>;
+ editBusinessCustomerMessage(id: string, chatId: number, messageId: number, text: string): Promise<BusinessMessage>;
+ deleteBusinessCustomerMessages(id: string, chatId: number, messageIds: number[]): Promise<boolean>;
+ businessReads(id: string): Promise<number[]>;
+ businessClock(): Promise<{unix_time: number}>;
+ advanceBusinessClock(seconds: number): Promise<{unix_time: number}>;
  listBots(): Promise<Message['from'][]>;
  createBot(profile: {first_name: string; username: string}): Promise<Sandbox>;
  forBot(botId: number): Promise<Sandbox>;

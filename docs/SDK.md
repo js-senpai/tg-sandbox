@@ -161,10 +161,40 @@ Persistent environments automatically migrate v1 account snapshots into relation
 
 ## Business connection lifecycle (experimental)
 
-Generic Bot API calls support getBusinessConnection and getMe.can_connect_to_business. Authenticated control endpoints (POST JSON) under /sandbox/v1/business/ or /sandbox/v1/bots/{bot_id}/business/: eligibility {enabled}, accounts {user_id,enabled}, connections {user_id,is_enabled,rights:{can_reply,can_read_messages}}. GET eligibility, accounts (enabled user IDs), connections (list). Enable bot eligibility and owner fixture first, then connect. Disable owner or eligibility to revoke active connections; reconnect explicitly. Poll for business_connection or query by ID. Per-bot synthetic owner switch and connection ID; no real account, business messages, chat selection, 24-hour reply enforcement or full rights support yet. SDK convenience methods planned.
+Generic Bot API calls support getBusinessConnection and getMe.can_connect_to_business. Authenticated control endpoints (POST JSON) under /sandbox/v1/business/ or /sandbox/v1/bots/{bot_id}/business/: eligibility {enabled}, accounts {user_id,enabled}, connections {user_id,is_enabled,rights:{can_reply,can_read_messages}}. GET eligibility, accounts (enabled user IDs), connections (list). Enable bot eligibility and owner fixture first, then connect. Disable owner or eligibility to revoke active connections; reconnect explicitly. Poll for business_connection or query by ID. Per-bot synthetic owner switch and connection ID; no real account or full rights support. See the subsequent messaging and native SDK sections.
 
 ## Business messages (experimental)
-POST /sandbox/v1/business/chats with {business_connection_id,chat_id,enabled}; POST /sandbox/v1/business/messages with {business_connection_id,chat_id,text} to simulate a customer. GET /sandbox/v1/business/messages?business_connection_id=... for history. Bot API sendMessage accepts business_connection_id, chat_id and text only in this slice. Requires enabled connection, selected chat, can_reply and incoming activity within 24 simulated hours; sender is the owner and sender_business_bot identifies the bot. POST /sandbox/v1/business/clock with {advance_seconds} (1 to 31622400) to advance deterministic business time, GET clock to inspect. Clock freezes at first incoming message or advance; ordinary messages remain wall-clock based. Paths also support /sandbox/v1/bots/{bot_id}/business/. Ordinary bot history is separate. No outbound echo, read/edit/delete or upstream parity yet.
+POST /sandbox/v1/business/chats with {business_connection_id,chat_id,enabled}; POST /sandbox/v1/business/messages with {business_connection_id,chat_id,text} to simulate a customer. GET /sandbox/v1/business/messages?business_connection_id=... for history. Bot API sendMessage accepts business_connection_id, chat_id and text only in this slice. Requires enabled connection, selected chat, can_reply and incoming activity within 24 simulated hours; sender is the owner and sender_business_bot identifies the bot. POST /sandbox/v1/business/clock with {advance_seconds} (1 to 31622400) to advance deterministic business time, GET clock to inspect. Clock freezes at first incoming message or advance; ordinary messages remain wall-clock based. Paths also support /sandbox/v1/bots/{bot_id}/business/. Ordinary bot history is separate. No outbound echo or full upstream parity; see subsequent mutation section.
 
 ## Business message mutations
 Bot API: editMessageText with business_connection_id (bot-authored text only, recent chat and can_reply), readBusinessMessage (incoming, recent chat and can_read_messages), deleteBusinessMessages (1–100 distinct known IDs in same chat, under 48 hours and can_delete_sent_messages/can_delete_all_messages). Control API POST business/edit and business/delete simulate incoming customer changes and emit edited_business_message/deleted_business_messages when subscribed; GET business/reads?business_connection_id=... lists marked IDs. Bot mutations do not echo updates in this slice. Read flags are persisted; edits do not extend activity. Unsupported operations remain explicit.
+
+## Native Business SDK
+
+Node:
+```js
+const owner = await sandbox.createUser({first_name: 'Owner'});
+const customer = await sandbox.createUser({first_name: 'Customer'});
+await sandbox.setBusinessEligibility(true);
+await sandbox.setBusinessAccount(owner.user.id, true);
+const connection = await sandbox.setBusinessConnection(owner.user.id, true, {can_reply: true});
+await sandbox.selectBusinessChat(connection.id, customer.user.id);
+await sandbox.injectBusinessMessage(connection.id, customer.user.id, 'Question');
+await sandbox.botApi('sendMessage', {business_connection_id: connection.id, chat_id: customer.user.id, text: 'Answer'});
+console.log(await sandbox.businessMessages(connection.id));
+await sandbox.advanceBusinessClock(86400);
+```
+Python:
+```python
+owner = sandbox.create_user("Owner")["user"]["id"]
+customer = sandbox.create_user("Customer")["user"]["id"]
+sandbox.set_business_eligibility(True)
+sandbox.set_business_account(owner, True)
+connection = sandbox.set_business_connection(owner, True, {"can_reply": True})
+sandbox.select_business_chat(connection["id"], customer)
+sandbox.inject_business_message(connection["id"], customer, "Question")
+sandbox.bot_api("sendMessage", business_connection_id=connection["id"], chat_id=customer, text="Answer")
+print(sandbox.business_messages(connection["id"]))
+sandbox.advance_business_clock(86400)
+```
+Read-only control helpers expose eligibility, accounts, connections, chats, history, read IDs and clock. Customer edit/delete helpers inject fixture actions, not bot actions. Bot operations use the existing generic bot API call. All control calls use the selected bot scope and authenticated loopback transport; no simulation logic is duplicated in SDKs. Business remains a limited experimental slice.

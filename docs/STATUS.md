@@ -74,3 +74,6 @@ Final observed verification for functional commit 1dbfc10c2162b9272620bb4252ee38
 
 ## M2 — Business mutations (CI pending)
 Added text edit of bot-authored replies, readBusinessMessage, deleteBusinessMessages with separate sent/all deletion rights, selected chat and activity checks, atomic same-chat batch deletion and 48-hour deletion boundary. Authenticated incoming customer fixture edits/deletes produce separate filtered updates; no bot-originated echo. Read IDs persisted and removed on deletion. Unknown/missing/duplicate IDs rejected in this strict slice. Test-first commit 2fae4f8c0a40b44e19185aacf1e6026b16d930ea; verification pending. No owner-authored non-bot edits, global settings, SDK helpers or UI changes; independent QA unavailable.
+
+## M2 — native Business SDK (CI pending)
+Matching Node/Python control wrappers for eligibility, owner, connections, chats, customer messages/edit/delete, history/read IDs and deterministic clock; TypeScript declarations, scoped child-bot integration tests and documentation. Test-first commit 472a22a850fb29496dee1d93769a62e62f997ebc. No duplicated simulator logic, no remote calls, no design changes. Framework Business fixtures are the next separate commit; independent QA unavailable.
