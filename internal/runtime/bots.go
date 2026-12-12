@@ -40,7 +40,7 @@ func(s *server)controlBots(w http.ResponseWriter,r *http.Request){
  if r.URL.Path=="/sandbox/v1/bots"{
   switch r.Method{
   case "GET":
-   reg.mu.RLock();list:=make([]User,0,len(reg.bots));for _,b:=range reg.bots{list=append(list,b.bot)};reg.mu.RUnlock()
+   reg.mu.RLock();list:=make([]User,0,len(reg.bots));for _,b:=range reg.bots{list=append(list,b.currentBot())};reg.mu.RUnlock()
    sort.Slice(list,func(i,j int)bool{return list[i].ID<list[j].ID});send(w,200,list,"")
   case "POST":
    var p struct{FirstName string `json:"first_name"`;Username string `json:"username"`}
@@ -57,7 +57,7 @@ func(s *server)controlBots(w http.ResponseWriter,r *http.Request){
    b:=newPartition(token,s.key);b.bot.FirstName=p.FirstName;b.bot.Username=p.Username
    if s.store!=nil{if err=s.saveNewBot(b);err!=nil{fail(w,503,"Sandbox bot could not be saved; reopen database");return}}
    reg.bots[id]=b
-   send(w,200,botCredentials{Bot:b.bot,Token:b.token},"")
+   send(w,200,botCredentials{Bot:b.currentBot(),Token:b.token},"")
   default:fail(w,405,"Method not allowed")
   }
   return
@@ -69,7 +69,7 @@ func(s *server)controlBots(w http.ResponseWriter,r *http.Request){
  if b==nil{fail(w,404,"Sandbox bot not found");return}
  if !scoped{
   if r.Method!="GET"{fail(w,405,"Method not allowed");return}
-  send(w,200,botCredentials{Bot:b.bot,Token:b.token},"");return
+  send(w,200,botCredentials{Bot:b.currentBot(),Token:b.token},"");return
  }
  if suffix!="messages"&&suffix!="callbacks"&&suffix!="keyboards"&&suffix!="users"&&!strings.HasPrefix(suffix,"users/"){fail(w,404,"Unknown scoped control method");return}
  clone:=r.Clone(r.Context());clone.URL.Path="/sandbox/v1/"+suffix;clone.URL.RawPath=""

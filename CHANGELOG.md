@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — 2026-12-12
+- Added localized bot names and descriptions, consistent default name in getMe and new messages, and persistent per-bot overrides (CI pending).
 - Implemented persistent per-bot command settings for default/private scopes and language-specific lists; regression verification pending.
 - Added multi-bot registry, independent bot tokens, scoped Control API and per-bot queues, histories, keyboard/callback state.
 - Added persistent bot identities and independent revisions, restart token rotation, scoped Node/Python clients and simultaneous native Node framework polling tests.

@@ -60,6 +60,7 @@ type server struct {
  accounts map[int64]Account
  keyboards map[int64]ReplyKeyboardState
  commandLists map[string][]BotCommand
+ profileOverrides map[string]string
  nextUser int64
  messages []Message
  updates []Update
@@ -82,7 +83,7 @@ func New(token, controlKey string) http.Handler {
 }
 func newPartition(token, controlKey string)*server {
  id,_:=strconv.ParseInt(strings.SplitN(token,":",2)[0],10,64)
- return &server{token:token,key:controlKey,bot:User{ID:id,IsBot:true,FirstName:"Sandbox Bot",Username:"sandbox_fixture_bot"},accounts:defaultAccounts(),keyboards:map[int64]ReplyKeyboardState{},commandLists:map[string][]BotCommand{},nextUser:defaultUserID,messages:[]Message{},updates:[]Update{},notify:make(chan struct{}),messageUpdates:true,callbackUpdates:true,callbacks:[]CallbackState{}}
+ return &server{token:token,key:controlKey,bot:User{ID:id,IsBot:true,FirstName:"Sandbox Bot",Username:"sandbox_fixture_bot"},accounts:defaultAccounts(),keyboards:map[int64]ReplyKeyboardState{},commandLists:map[string][]BotCommand{},profileOverrides:map[string]string{},nextUser:defaultUserID,messages:[]Message{},updates:[]Update{},notify:make(chan struct{}),messageUpdates:true,callbackUpdates:true,callbacks:[]CallbackState{}}
 }
 func send(w http.ResponseWriter,code int,result any,description string) {
  w.Header().Set("Content-Type","application/json")
@@ -146,7 +147,8 @@ func (s *server) ServeHTTP(w http.ResponseWriter,r *http.Request) {
  }
  if r.Method!="POST"&&r.Method!="GET"{fail(w,405,"Method not allowed");return}
  switch parts[1] {
- case "getMe":send(w,200,s.bot,"")
+ case "getMe":send(w,200,s.currentBot(),"")
+ case "setMyName","getMyName","setMyDescription","getMyDescription","setMyShortDescription","getMyShortDescription":s.botProfileSettings(w,r,parts[1])
  case "setMyCommands","getMyCommands","deleteMyCommands":s.botCommandSettings(w,r,parts[1])
  case "getUpdates":
   s.getUpdates(w,r)
@@ -172,7 +174,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter,r *http.Request) {
   if value,exists:=p["reply_markup"];exists{var valid bool;markup,keyboard,remove,valid=parseSendMarkup(value);if !valid{fail(w,400,"Bad Request: invalid or unsupported reply_markup");return}}
   replyID,allowMissing,valid:=parseReply(p);if !valid{fail(w,400,"Bad Request: invalid or unsupported reply parameters");return}
   s.mu.Lock();account,exists:=s.accounts[id];if !exists{s.mu.Unlock();fail(w,400,"Bad Request: chat not found");return};if !account.Started||account.Blocked{s.mu.Unlock();fail(w,403,"Forbidden: bot cannot send to this user");return};if len(s.messages)>=10000{s.mu.Unlock();fail(w,429,"Sandbox capacity reached");return};var reply *Message;if replyID!=0{index:=s.messageIndex(id,replyID);if index<0&&!allowMissing{s.mu.Unlock();fail(w,400,"Bad Request: message to reply not found");return};if index>=0{copy:=s.messages[index];copy.ReplyToMessage=nil;reply=&copy}}
-  before:=s.checkpoint();m:=s.addMessage(s.bot,account.chat(),text);m.ReplyMarkup=markup;m.ReplyToMessage=reply;s.messages[len(s.messages)-1]=m;if keyboard!=nil{s.keyboards[id]=*keyboard};if remove{delete(s.keyboards,id)};if !s.commitState(w,before){s.mu.Unlock();return};s.mu.Unlock();send(w,200,m,"")
+  before:=s.checkpoint();m:=s.addMessage(s.effectiveBot(""),account.chat(),text);m.ReplyMarkup=markup;m.ReplyToMessage=reply;s.messages[len(s.messages)-1]=m;if keyboard!=nil{s.keyboards[id]=*keyboard};if remove{delete(s.keyboards,id)};if !s.commitState(w,before){s.mu.Unlock();return};s.mu.Unlock();send(w,200,m,"")
  default:fail(w,404,"Not Found: method not implemented")
  }
 }
