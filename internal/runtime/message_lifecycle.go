@@ -64,6 +64,7 @@ func(s *server)mutateMessage(w http.ResponseWriter,r *http.Request,method string
  index:=s.messageIndex(chat,id)
  if index<0{fail(w,400,"Bad Request: message not found");return}
  m:=s.messages[index]
+ if m.Document!=nil&&method!="deleteMessage"{fail(w,400,"Bad Request: document editing not implemented");return}
  if method=="deleteMessage"{
   if time.Now().Unix()-m.Date>=48*60*60{fail(w,400,"Bad Request: message cannot be deleted");return}
   before:=s.checkpoint()

@@ -99,3 +99,8 @@ Authenticated exact per-bot allowlist at /sandbox/v1/webhook/allow, literal HTTP
 Five matched Node/Python helpers: explicit authorization, authorization inspection, set, info and delete; TypeScript declarations and child-bot tests. No auto-grant or mutation replay. Test-first 1095a7b39b02cb268a3e15271b53d8028ca84002. Framework receiver scenarios next. No design changes; independent QA unavailable.
 
 - Added actual loopback HTTP receiver fixtures for all four pinned frameworks, checking secret header, native /start handler, reply and queue acknowledgement, with previous polling and Business scenarios preserved. Receivers are test harnesses, not framework-specific production webhook server setup. CI pending.
+
+- Webhook SDK and real framework HTTP fixtures final b4d5f00b72278fa3182d74462e8aa81c2a829dd7 passed both full CI cycles (framework 48986427769/48986423526, SDK, packaging, runtime and foundation all success).
+
+## Documents and file storage (CI pending)
+Added direct multipart sendDocument and scoped file_id reuse, getFile and token-scoped raw download, authenticated incoming multipart document fixture. Immutable bytes stored in transactional snapshots; 1 MiB/file, 8 MiB/bot, 256 files; content-derived unique IDs across bots and scoped reusable IDs. Strict filename and field validation, no URL fetching, disk path access or archive extraction. Attachment-only downloads; ordinary chat permissions and update filters retained. Text omitted on media messages; caption optional. No photo, albums, business media, expiry or SDK multipart wrappers. Test-first d824dd522e7663e1f1cb267931771fe7f60743f5; CI pending, independent QA unavailable.

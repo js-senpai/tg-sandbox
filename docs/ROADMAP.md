@@ -62,3 +62,6 @@ Local allowlisted delivery, configuration, secret token, retries, queue acknowle
 
 ## Webhook SDK
 Matching scoped helpers implemented; CI pending. Real framework HTTP receiver scenarios next, then media/files.
+
+## Document slice
+Local document upload/reuse, incoming fixtures, download and snapshot storage implemented; CI pending. Next photo support and native multipart SDK/framework coverage.

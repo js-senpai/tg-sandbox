@@ -46,3 +46,6 @@ Account-wide Business Mode for shared virtual users is projected into each linke
 
 ## Webhook transport
 Per-bot memory-only exact destination authorization and webhook configuration. Only literal http://127.0.0.1:PORT/path with restricted path; no DNS, proxies, redirects or TLS in this slice. One worker per active webhook, ordered queue head delivered without holding partition mutex, bounded timeout and retry; 2xx durable acknowledgement. Storage failure pauses delivery. Reconfiguration while in flight returns 409; shutdown cancels and joins active workers before database close. Queue persists but config and secrets do not, preventing automatic egress after restart. At-least-once delivery, no exactly-once claim.
+
+## Document storage
+Bounded immutable document bytes and metadata per partition stored in existing transactional snapshots (base64 in JSON); content hash unique ID, bot-and-name scoped file ID. Atomic history, queue and file mutation, no external file or URL resolution. Safe attachment downloads only. No garbage collection, file expiry or separate blob table in this slice.

@@ -37,7 +37,9 @@ type Message struct {
  From User `json:"from"`
  Chat Chat `json:"chat"`
  Date int64 `json:"date"`
- Text string `json:"text"`
+ Text string `json:"text,omitempty"`
+ Document *Document `json:"document,omitempty"`
+ Caption string `json:"caption,omitempty"`
  Entities []Entity `json:"entities,omitempty"`
  ReplyMarkup *InlineKeyboard `json:"reply_markup,omitempty"`
  ReplyToMessage *Message `json:"reply_to_message,omitempty"`
@@ -92,6 +94,7 @@ type server struct {
  webhookAllowed string
  webhook *webhookDelivery
  webhookClosed bool
+ documents map[string]StoredDocument
  store *stateStore
  registry *botRegistry
  environment *botRegistry
@@ -106,7 +109,7 @@ func New(token, controlKey string) http.Handler {
 }
 func newPartition(token, controlKey string)*server {
  id,_:=strconv.ParseInt(strings.SplitN(token,":",2)[0],10,64)
- return &server{token:token,key:controlKey,bot:User{ID:id,IsBot:true,FirstName:"Sandbox Bot",Username:"sandbox_fixture_bot"},accounts:defaultAccounts(),keyboards:map[int64]ReplyKeyboardState{},commandLists:map[string][]BotCommand{},profileOverrides:map[string]string{},businessOwners:map[int64]bool{},businessConnections:map[int64]BusinessConnection{},businessChats:map[string]BusinessChatState{},businessReads:map[int64]bool{},businessMessages:[]Message{},nextUser:defaultUserID,messages:[]Message{},updates:[]Update{},notify:make(chan struct{}),messageUpdates:true,callbackUpdates:true,callbacks:[]CallbackState{}}
+ return &server{token:token,key:controlKey,bot:User{ID:id,IsBot:true,FirstName:"Sandbox Bot",Username:"sandbox_fixture_bot"},accounts:defaultAccounts(),documents:map[string]StoredDocument{},keyboards:map[int64]ReplyKeyboardState{},commandLists:map[string][]BotCommand{},profileOverrides:map[string]string{},businessOwners:map[int64]bool{},businessConnections:map[int64]BusinessConnection{},businessChats:map[string]BusinessChatState{},businessReads:map[int64]bool{},businessMessages:[]Message{},nextUser:defaultUserID,messages:[]Message{},updates:[]Update{},notify:make(chan struct{}),messageUpdates:true,callbackUpdates:true,callbacks:[]CallbackState{}}
 }
 func send(w http.ResponseWriter,code int,result any,description string) {
  w.Header().Set("Content-Type","application/json")
@@ -140,6 +143,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter,r *http.Request) {
   if !equal(r.Header.Get("Authorization"),"Bearer "+s.key)||s.key==""{fail(w,401,"Unauthorized");return}
   if s.registry!=nil&&(r.URL.Path=="/sandbox/v1/bots"||strings.HasPrefix(r.URL.Path,"/sandbox/v1/bots/")){s.controlBots(w,r);return}
   if r.URL.Path=="/sandbox/v1/users"||strings.HasPrefix(r.URL.Path,"/sandbox/v1/users/"){s.controlUsers(w,r);return}
+  if r.URL.Path=="/sandbox/v1/documents"{s.sendDocument(w,r,true);return}
   if r.URL.Path=="/sandbox/v1/webhook/allow"{s.controlWebhookAllow(w,r);return}
   if strings.HasPrefix(r.URL.Path,"/sandbox/v1/business/"){s.controlBusiness(w,r);return}
   if r.URL.Path=="/sandbox/v1/keyboards"{s.controlKeyboards(w,r);return}
@@ -163,6 +167,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter,r *http.Request) {
   }
   return
  }
+ if strings.HasPrefix(r.URL.Path,"/file/bot"){s.downloadDocument(w,r);return}
  if !strings.HasPrefix(r.URL.Path,"/bot"){fail(w,404,"Not Found");return}
  parts:=strings.Split(strings.TrimPrefix(r.URL.Path,"/bot"),"/")
  if len(parts)!=2{fail(w,404,"Not Found");return}
@@ -173,6 +178,8 @@ func (s *server) ServeHTTP(w http.ResponseWriter,r *http.Request) {
  if r.Method!="POST"&&r.Method!="GET"{fail(w,405,"Method not allowed");return}
  switch parts[1] {
  case "getMe":s.getMe(w)
+ case "sendDocument":s.sendDocument(w,r,false)
+ case "getFile":s.getFile(w,r)
  case "getBusinessConnection":s.getBusinessConnection(w,r)
  case "readBusinessMessage","deleteBusinessMessages":s.businessBotMutation(w,r,parts[1])
  case "setMyName","getMyName","setMyDescription","getMyDescription","setMyShortDescription","getMyShortDescription":s.botProfileSettings(w,r,parts[1])
