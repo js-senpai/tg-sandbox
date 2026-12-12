@@ -19,13 +19,14 @@ type Account struct {
  User User `json:"user"`
  Started bool `json:"started"`
  Blocked bool `json:"blocked"`
+ SharedIdentity bool `json:"shared_identity,omitempty"`
 }
 func (a Account)chat()Chat{return Chat{ID:a.User.ID,Type:"private",FirstName:a.User.FirstName,Username:a.User.Username}}
 func defaultAccounts()map[int64]Account{return map[int64]Account{defaultUserID:{User:User{ID:defaultUserID,FirstName:"Test User"},Started:true}}}
 func cloneAccounts(in map[int64]Account)map[int64]Account{out:=make(map[int64]Account,len(in));for id,a:=range in{out[id]=a};return out}
 func validAccounts(in map[int64]Account,next int64)bool{
  if len(in)<1||len(in)>maxAccounts||next<defaultUserID||next>=defaultUserID+maxAccounts{return false}
- if _,ok:=in[defaultUserID];!ok{return false}
+ if a,ok:=in[defaultUserID];!ok||a.SharedIdentity{return false}
  for id,a:=range in{if id<defaultUserID||id>next||a.User.ID!=id||a.User.IsBot||!validName(a.User.FirstName){return false}}
  return true
 }
@@ -47,29 +48,19 @@ func(s *server)controlUsers(w http.ResponseWriter,r *http.Request){
   case "POST":
    var p struct{FirstName string `json:"first_name"`;Username string `json:"username"`;LanguageCode string `json:"language_code"`;IsPremium bool `json:"is_premium"`}
    if !strictJSON(w,r,&p)||!validName(p.FirstName)||(p.Username!=""&&!usernameRE.MatchString(p.Username))||(p.LanguageCode!=""&&!languageRE.MatchString(p.LanguageCode)){fail(w,400,"Bad Request: invalid virtual user profile");return}
-   s.mu.Lock()
-   if len(s.accounts)>=maxAccounts||s.nextUser>=defaultUserID+maxAccounts-1{s.mu.Unlock();fail(w,429,"Sandbox account capacity reached");return}
-   for _,a:=range s.accounts{if p.Username!=""&&strings.EqualFold(a.User.Username,p.Username){s.mu.Unlock();fail(w,400,"Bad Request: username already exists");return}}
-   before:=s.checkpoint();s.nextUser++
-   account:=Account{User:User{ID:s.nextUser,FirstName:p.FirstName,Username:p.Username,LanguageCode:p.LanguageCode,IsPremium:p.IsPremium}}
-   s.accounts[s.nextUser]=account
-   if !s.commitState(w,before){s.mu.Unlock();return};s.mu.Unlock();send(w,200,account,"")
+   s.createSharedAccount(w,User{FirstName:p.FirstName,Username:p.Username,LanguageCode:p.LanguageCode,IsPremium:p.IsPremium})
   default:fail(w,405,"Method not allowed")
   }
   return
  }
  parts:=strings.Split(strings.TrimPrefix(r.URL.Path,"/sandbox/v1/users/"),"/")
- if len(parts)!=2||parts[1]!="settings"{fail(w,404,"Unknown control method");return}
+ if len(parts)!=2||(parts[1]!="settings"&&parts[1]!="attach"){fail(w,404,"Unknown control method");return}
  if r.Method!="POST"{fail(w,405,"Method not allowed");return}
  id,err:=strconv.ParseInt(parts[0],10,64);if err!=nil{fail(w,400,"Bad Request: invalid user ID");return}
+ if parts[1]=="attach"{s.attachSharedAccount(w,r,id);return}
  var p struct{Blocked *bool `json:"blocked"`;IsPremium *bool `json:"is_premium"`}
  if !strictJSON(w,r,&p)||(p.Blocked==nil&&p.IsPremium==nil){fail(w,400,"Bad Request: invalid account settings");return}
- s.mu.Lock()
- account,exists:=s.accounts[id];if !exists{s.mu.Unlock();fail(w,400,"Bad Request: user not found");return}
- before:=s.checkpoint()
- if p.Blocked!=nil{account.Blocked=*p.Blocked};if p.IsPremium!=nil{account.User.IsPremium=*p.IsPremium}
- s.accounts[id]=account
- if !s.commitState(w,before){s.mu.Unlock();return};s.mu.Unlock();send(w,200,account,"")
+ s.updateSharedAccount(w,id,p.Blocked,p.IsPremium)
 }
 func(s *server)controlHistory(w http.ResponseWriter,r *http.Request){
  q:=r.URL.Query();var id int64

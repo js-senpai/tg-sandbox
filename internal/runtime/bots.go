@@ -15,6 +15,7 @@ const maxBots=32
 
 type botRegistry struct {
  mu sync.RWMutex
+ root *server
  bots map[int64]*server
 }
 type botCredentials struct {
@@ -54,7 +55,7 @@ func(s *server)controlBots(w http.ResponseWriter,r *http.Request){
    }
    id++
    token,err:=freshBotToken(id);if err!=nil{fail(w,500,"Unable to generate local token");return}
-   b:=newPartition(token,s.key);b.bot.FirstName=p.FirstName;b.bot.Username=p.Username
+   b:=newPartition(token,s.key);b.environment=reg;b.bot.FirstName=p.FirstName;b.bot.Username=p.Username
    if s.store!=nil{if err=s.saveNewBot(b);err!=nil{fail(w,503,"Sandbox bot could not be saved; reopen database");return}}
    reg.bots[id]=b
    send(w,200,botCredentials{Bot:b.currentBot(),Token:b.token},"")

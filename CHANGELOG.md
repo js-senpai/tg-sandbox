@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — 2026-12-12
+- Added explicit shared virtual users, global ID allocation, isolated memberships, atomic Premium propagation and Node/Python attach methods (CI pending).
 - Reworked Python loopback HTTP transport to avoid forced server-side connection close, retaining no mutation retries and adding wire regression, phase diagnostics and installed-wheel stress (CI pending; intermittent Windows reset root cause unconfirmed).
 - Added localized bot names and descriptions, consistent default name in getMe and new messages, and persistent per-bot overrides (CI pending).
 - Implemented persistent per-bot command settings for default/private scopes and language-specific lists; regression verification pending.

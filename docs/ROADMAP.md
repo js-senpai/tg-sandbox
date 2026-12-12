@@ -35,3 +35,6 @@ Implemented scoped bot command settings ahead of the shared-identity migration b
 
 ## Bot profile slice
 Localized names and long/short descriptions implemented independently of shared user identity, pending CI. Next: shared identity migration and bot-specific memberships; then Business and remaining settings. No final design changes.
+
+## Shared identity slice
+Explicit linked virtual identities, global allocation and atomic membership updates implemented; CI pending. Full relational normalization remains separate. No visual changes.

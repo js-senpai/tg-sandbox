@@ -232,6 +232,11 @@ class Sandbox:
     def create_user(self, first_name, **profile):
         return self._request(self._control("/users"), {"first_name": first_name, **profile}, self.config["control_key"])
 
+    def attach_user(self, user_id, source_bot_id):
+        if type(user_id) is not int or user_id < 1 or type(source_bot_id) is not int or source_bot_id < 1:
+            raise ValueError("Invalid user or source bot ID")
+        return self._request(self._control(f"/users/{user_id}/attach"), {"source_bot_id": source_bot_id}, self.config["control_key"])
+
     def users(self):
         return self._request(self._control("/users"), key=self.config["control_key"])
 

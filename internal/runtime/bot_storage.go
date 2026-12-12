@@ -22,7 +22,7 @@ func(s *server)loadBots()error{
   if !validCommandLists(state.CommandLists){return errors.New("invalid stored bot command settings")}
   if !validProfileOverrides(state.ProfileOverrides){return errors.New("invalid stored bot profile settings")}
   token,e:=freshBotToken(id);if e!=nil{return e}
-  b:=newPartition(token,s.key);b.bot.FirstName=name;b.bot.Username=username;b.restore(state)
+  b:=newPartition(token,s.key);b.environment=s.registry;b.bot.FirstName=name;b.bot.Username=username;b.restore(state)
   b.store=&stateStore{db:db,revision:rev,botID:id};s.registry.bots[id]=b
  }
  return rows.Err()

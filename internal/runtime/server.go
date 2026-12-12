@@ -73,12 +73,14 @@ type server struct {
  polling bool
  store *stateStore
  registry *botRegistry
+ environment *botRegistry
 }
 
 // New creates an isolated in-memory sandbox. Callers must bind it to loopback.
 func New(token, controlKey string) http.Handler {
  root:=newPartition(token,controlKey)
- root.registry=&botRegistry{bots:map[int64]*server{root.bot.ID:root}}
+ root.registry=&botRegistry{root:root,bots:map[int64]*server{root.bot.ID:root}}
+ root.environment=root.registry
  return root
 }
 func newPartition(token, controlKey string)*server {

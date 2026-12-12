@@ -71,6 +71,7 @@ func Open(path,token,key string)(*server,error){
  s.restore(state)
  s.store=&stateStore{db:db,revision:revision}
  if err=s.loadBots();err!=nil{return nil,err}
+ if !s.registry.validSharedAccounts(){return nil,errors.New("inconsistent shared virtual identities")}
  success=true
  return s,nil
 }

@@ -16,7 +16,7 @@ export interface Message {
 }
 export interface ReplyKeyboardState { keyboard: string[][]; one_time_keyboard: boolean; resize_keyboard: boolean; hidden: boolean; }
 export interface UserProfile { first_name: string; username?: string; language_code?: string; is_premium?: boolean; }
-export interface Account { user: Message['from']; started: boolean; blocked: boolean; }
+export interface Account { user: Message['from']; started: boolean; blocked: boolean; shared_identity?: boolean; }
 export interface CallbackQuery { id: string; from: Message['from']; message: Message; chat_instance: string; data: string; }
 export interface CallbackState { id: string; answered: boolean; text?: string; show_alert: boolean; }
 export class Sandbox {
@@ -32,6 +32,7 @@ export class Sandbox {
  botApi<T=unknown>(method: string, params?: Record<string, unknown>): Promise<T>;
  sendMessage(text: string, userId?: number): Promise<Message>;
  createUser(profile: UserProfile): Promise<Account>;
+ attachUser(userId: number, sourceBotId: number): Promise<Account>;
  users(): Promise<Account[]>;
  updateUserSettings(userId: number, settings: {blocked?: boolean; is_premium?: boolean}): Promise<Account>;
  clickButton(messageId: number, row: number, column: number): Promise<CallbackQuery>;
