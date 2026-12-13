@@ -212,3 +212,6 @@ Seven-view responsive workspace shell implemented; full functional/responsive br
 
 ## Public landing
 English landing, docs, compatibility and roadmap content refreshed. Static architecture illustration (not a screenshot), seven workspaces, pinned framework evidence and source quickstart. CI and visual review pending. Next SEO/LLM and Pages preparation.
+
+## Public discovery
+Canonical production metadata, structured data and LLM text guides implemented; CI pending. Next static Pages preflight and visual/security/release review. No deployment authorized.

@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — 2026-12-13
+- Added production SEO structured data, social metadata, linked plain-text LLM guide and static Pages security headers (CI pending).
 - Redesigned English public landing and updated documentation to actual source-only development coverage (CI pending).
 - Redesigned Studio around seven navigable responsive workspaces with persistent connection controls (CI pending).
 - Refined the original Signal Chamber identity and added shared brand tokens and asset-parity checks (CI pending).
