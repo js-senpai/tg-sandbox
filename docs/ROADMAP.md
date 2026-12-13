@@ -215,3 +215,6 @@ English landing, docs, compatibility and roadmap content refreshed. Static archi
 
 ## Public discovery
 Canonical production metadata, structured data and LLM text guides implemented; CI pending. Next static Pages preflight and visual/security/release review. No deployment authorized.
+
+## Pages release preflight
+Offline static-output checks and deterministic four-mode builds added. Baseline Studio/public responsiveness passed; real deployment and independent review remain gated. Next security and dependency/license review, approved release candidate.
