@@ -3,11 +3,11 @@ import {lstat,readdir,readFile,mkdtemp,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,dirname} from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {build,siteConfig} from './build.mjs';
+import {build,siteConfig,publicAssets,homeModule} from './build.mjs';
 import {pages} from './content.mjs';
 
 const here=dirname(fileURLToPath(import.meta.url));
-const baseFiles=['404.html','robots.txt','llms.txt','llms-full.txt','_headers','assets/logo.svg','assets/style.css','assets/brand.css',...pages.map(p=>p.path.slice(1)+'index.html')];
+const baseFiles=['404.html','robots.txt','llms.txt','llms-full.txt','_headers',...publicAssets.map(name=>'assets/'+name),...pages.map(p=>p.path.slice(1)+'index.html')];
 const assetLimit=256*1024,totalLimit=512*1024;
 const check=(ok,message)=>{if(!ok)throw Error(message)};
 const routeFiles=new Map(pages.map(p=>[p.path,p.path.slice(1)+'index.html']));
@@ -48,8 +48,10 @@ export async function verifyOutput(root,config){
   check(robotsTag(html)===expectedRobots,'Robots metadata mismatch: '+route);
   const canonical=[...html.matchAll(/<link rel="canonical" href="([^"]+)">/g)].map(m=>m[1]);
   check(config.origin?canonical.length===1&&canonical[0]===config.origin+route:canonical.length===0,'Canonical mismatch: '+route);
-  const scripts=[...html.matchAll(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi)];
-  const inert=html.replace(/<script type="application\/ld\+json">[^<]*<\/script>/g,'');
+  const scripts=[...html.matchAll(/<script type="application\/ld\+json">[^<]*<\/script>/g)];
+  const moduleCount=html.split(homeModule).length-1;
+  check(moduleCount===(route==='/'?1:0),'Unexpected local module: '+route);
+  const inert=html.replace(homeModule,'').replace(/<script type="application\/ld\+json">[^<]*<\/script>/g,'');
   check(!/<(?:script|iframe|object|embed|form)\b|\son[a-z]+\s*=/i.test(inert),'Executable or embedded content: '+route);
   check(scripts.length===(config.indexable?1:0),'Unexpected structured data: '+route);
   if(config.indexable){
@@ -83,12 +85,13 @@ export async function verifyOutput(root,config){
   check(JSON.stringify(locs)===JSON.stringify(pages.map(p=>config.origin+p.path)),'Sitemap routes mismatch');
  }
  const headers=str('_headers'),global=headers.split('\n/')[0];
- for(const rule of ["Content-Security-Policy: default-src 'none'","script-src 'none'","connect-src 'none'","frame-ancestors 'none'","X-Content-Type-Options: nosniff","X-Frame-Options: DENY","Permissions-Policy: camera=(), microphone=(), geolocation=()"])check(global.includes(rule),'Missing security header: '+rule);
+ for(const rule of ["Content-Security-Policy: default-src 'none'","script-src 'self'","connect-src 'none'","frame-ancestors 'none'","X-Content-Type-Options: nosniff","X-Frame-Options: DENY","Permissions-Policy: camera=(), microphone=(), geolocation=()"])check(global.includes(rule),'Missing security header: '+rule);
  check(global.includes('X-Robots-Tag: noindex')===!config.indexable,'Global noindex mismatch');
  for(const path of ['llms.txt','llms-full.txt'])check(headers.includes('/'+path+'\n  Content-Type: text/plain; charset=utf-8'),'Missing text MIME rule: '+path);
  check(headers.includes('/404.html\n  X-Robots-Tag: noindex'),'Missing 404 noindex rule');
- check(!/@import\b|url\s*\(\s*["']?\s*(?:https?:|\/\/|data:)/i.test(str('assets/style.css')+'\n'+str('assets/brand.css')),'External CSS dependency');
+ check(!/@import\b|url\s*\(\s*["']?\s*(?:https?:|\/\/|data:)/i.test(publicAssets.filter(name=>name.endsWith('.css')).map(name=>str('assets/'+name)).join('\n')),'External CSS dependency');
  check(!/<(?:script|foreignObject)\b|\son[a-z]+\s*=|(?:href|src)\s*=/i.test(str('assets/logo.svg')),'Unsafe SVG');
+ for(const asset of publicAssets)check(content.get('assets/'+asset).equals(await readFile(join(here,'assets',asset))),'Asset differs from reviewed source: '+asset);
  const digest=createHash('sha256');
  for(const path of [...content.keys()].sort()){
   digest.update(path+'\0'+content.get(path).length+'\0');digest.update(content.get(path));

@@ -1,0 +1,13 @@
+{
+  "name": "tg-sandbox",
+  "compatibility_date": "2026-12-13",
+  "assets": {
+    "directory": "./site/dist",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  },
+  "build": {
+    "command": "node site/build.mjs"
+  },
+  "previews": {}
+}
