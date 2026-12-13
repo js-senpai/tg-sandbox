@@ -277,6 +277,19 @@ try{
  await page.locator('#stars-subscription-save').click();
  await page.waitForFunction(()=>document.querySelector('#stars-status').textContent.includes('Subscription saved'));
  assert.equal((await child.starSubscription(100001,receipt.telegram_payment_charge_id)).auto_renew,false);
+ console.log('Studio checkpoint: disconnect and reconnect');
+ await page.locator('#disconnect').click();
+ await page.waitForFunction(()=>document.querySelector('#connection').textContent==='Disconnected');
+ assert.equal(await page.locator('#stars-loaded').isDisabled(),true);
+ assert.equal(await page.locator('#business-loaded').isDisabled(),true);
+ assert.equal(await page.locator('#profile-save').isDisabled(),true);
+ assert.equal(await page.locator('#mini-init-data').inputValue(),'');
+ assert.equal(await page.locator('#messages .message').count(),0);
+ await page.locator('#key').fill(sandbox.config.control_key);
+ await page.locator('#connect button').click();
+ await page.waitForFunction(()=>!document.querySelector('#scenario-run').disabled);
+ assert.equal(await page.locator('#stars-loaded').isDisabled(),true);
+ assert.equal(await page.locator('#business-loaded').isDisabled(),true);
  assert.deepEqual(errors,[]);
  console.log('Studio automation: scoped scenario, JSON validation, faults and restore passed');
 }finally{if(browser)await browser.close();await sandbox.stop()}

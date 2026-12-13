@@ -85,3 +85,14 @@ test('Stars identifiers require canonical same-bot synthetic IDs',()=>{
  assert.equal(check('sandbox-charge-123456-1','123456','sandbox-charge-'),true);
  assert.equal(check('sandbox-charge-123457-1','123456','sandbox-charge-'),false);
 });
+
+test('Studio canonical numeric IDs reject trailing whitespace and unsafe numbers',()=>{
+ const {context}=studio();
+ for(const value of ['123456\\n','123456 ','00123456','9007199254740992']){context.idFixture=value;assert.equal(vm.runInContext('safeID(idFixture)',context),false)}
+ for(const value of ['-123456\\n','-00123456','-9007199254740992']){context.idFixture=value;assert.equal(vm.runInContext('safeGroupID(idFixture)',context),false)}
+});
+test('Studio disconnect clears loaded panels and retains authored scenario steps',()=>{
+ const {context}=studio();
+ vm.runInContext("steps=[{op:'send_message',user_id:100001,text:'draft'}];workspaceBot='123456';workspaceUser='100001';traceEntries=[{method:'getMe'}];starsState={bot:'123456'};loadedProfile='old';businessState={bot:'123456'};miniState={bot:'123456'};connected(false)",context);
+ assert.equal(vm.runInContext("workspaceBot===''&&workspaceUser===''&&traceEntries.length===0&&starsState===null&&loadedProfile===''&&businessState===null&&miniState===null&&steps.length===1",context),true);
+});

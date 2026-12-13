@@ -200,3 +200,6 @@ Launch configuration, signed fixture data, CloudStorage and sendData controls im
 
 ## Studio virtual Stars workspace
 Virtual customer balance, checkout, receipts, subscription and payment clock controls implemented; CI pending. Merchant settlement stays with the bot under test. Next regression stabilization and visual system.
+
+## Studio stabilization
+Session cleanup, reconnect and canonical route ID guards added. Verify complete Studio/Stars browser checks before final visual system.

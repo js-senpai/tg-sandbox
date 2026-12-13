@@ -292,3 +292,6 @@ Persistent nonresolving https://tg-sandbox.invalid/invoice/{bot}-{sequence} temp
 
 ## Stars Studio regression triage
 - Foundation workflow 49099943413 failed because two generated regular expression string literals in app.js were malformed. Replaced both with one canonical same-bot identifier validator, including safe integer and exact decimal checks. Entire Studio JavaScript parsed and initialized in a stub DOM before commit; representative identifier checks passed. Added VM regression test. Full browser and CI results still pending.
+
+## Studio session stabilization
+- Added explicit disconnect; reset loaded chat/account, profile, Business, Mini App, Stars, trace, fault and snapshot views on disconnect/reconnect while retaining authored scenario steps. Generation invalidation prevents in-flight history responses from repopulating cleared UI. Connect/disconnect button gating and canonical signed/unsigned IDs tightened; Mini App URL rejects trailing newline. VM and Chromium regression tests added. Foundation on ba6a7f3 passed; complete CI for this slice pending. No visual redesign or deployment; independent QA unavailable.
