@@ -22,7 +22,7 @@ try{
  assert.equal((await api('/health')).status,'ready');
  const studio=await fetch(root+'/studio/');assert.equal(studio.status,200);assert.match(await studio.text(),/TG Sandbox Studio/);
  const css=await fetch(root+'/studio/style.css');assert.equal(css.status,200);assert.match(await css.text(),/#229ed9/);
- const js=await fetch(root+'/studio/app.js');assert.equal(js.status,200);assert.match(await js.text(),/sandbox\/v1\/messages/);
+ const js=await fetch(root+'/studio/app.js');assert.equal(js.status,200);const source=await js.text();assert.ok(source.includes("'/sandbox/v1/'"));assert.match(source,/controlRoutes=new Set\(\['messages'/);assert.match(source,/api-traces/);
  await api('/sandbox/v1/messages',{text:'/start'},key);
  assert.equal((await api('/bot'+token+'/getUpdates',{}))[0].message.text,'/start');
  await api('/bot'+token+'/sendMessage',{chat_id:100001,text:'Hello from the smoke test'});

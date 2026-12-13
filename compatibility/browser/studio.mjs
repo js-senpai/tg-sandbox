@@ -4,10 +4,12 @@ import {Sandbox} from '../../sdk/node/index.mjs';
 const sandbox=await Sandbox.start({binary:process.env.TG_SANDBOX_BINARY});
 let browser;
 try{
+ console.log('Studio checkpoint: create child');
  const child=await sandbox.createBot({first_name:'Studio child',username:'studio_child_bot'});
  browser=await chromium.launch({headless:true});
  const page=await browser.newPage();
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ console.log('Studio checkpoint: connect Studio');
  await page.goto(sandbox.studioUrl);
  assert.equal(await page.locator('#scenario-run').isDisabled(),true);
  await page.locator('#key').fill(sandbox.config.control_key);
@@ -53,11 +55,13 @@ try{
  assert.equal(await page.locator('#key').inputValue(),'');
  assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);
  // Account manager uses a separate explicit chat scope.
+ console.log('Studio checkpoint: accounts');
  await page.locator('#workspace-bot').selectOption(String(child.botId));
  await page.locator('#user-name').fill('Browser Fixture');
  await page.locator('#user-username').fill('browser_fixture');
  await page.locator('#user-create').click();
  await page.waitForFunction(()=>document.querySelector('#account-status').textContent.includes('User created'));
+ console.log('Studio checkpoint: read child accounts');
  const account=(await child.users()).find(a=>a.user.username==='browser_fixture');
  assert.ok(account);
  await page.locator('#workspace-user').selectOption(String(account.user.id));
@@ -84,12 +88,14 @@ try{
  await page.waitForFunction(()=>document.querySelector('#account-status').textContent.includes('Bot created'));
  assert.ok((await sandbox.listBots()).some(b=>b.username==='new_studio_fixture_bot'));
  assert.ok(!(await page.locator('body').innerText()).includes(sandbox.token));
+ console.log('Studio checkpoint: groups and channels');
  // Groups, channels and private keyboards use the selected workspace bot.
  await page.locator('#workspace-user').selectOption(String(account.user.id));
  await page.locator('#group-title').fill('Studio Group');
  await page.locator('#group-type').selectOption('supergroup');
  await page.locator('#group-create').click();
  await page.waitForFunction(()=>document.querySelector('#group-status').textContent.includes('Group created'));
+ console.log('Studio checkpoint: read groups');
  const group=(await sandbox.groups()).find(g=>g.chat.title==='Studio Group');
  assert.ok(group);
  await page.locator('#workspace-group').selectOption(String(group.chat.id));
@@ -106,23 +112,29 @@ try{
  await page.locator('#group-type').selectOption('channel');
  await page.locator('#group-create').click();
  await page.waitForFunction(()=>document.querySelector('#group-status').textContent.includes('Group created'));
+ console.log('Studio checkpoint: read channels');
  const channel=(await sandbox.groups()).find(g=>g.chat.title==='Studio Channel');
  await page.locator('#workspace-group').selectOption(String(channel.chat.id));
  await page.locator('#message').fill('channel fixture');
  await page.locator('#send').click();
  await page.waitForFunction(()=>document.querySelector('#messages').textContent.includes('channel fixture'));
  assert.equal((await sandbox.messages(channel.chat.id))[0].text,'channel fixture');
+ console.log('Studio checkpoint: private keyboards');
  await page.locator('#workspace-group').selectOption('');
  await page.locator('#workspace-user').selectOption('100001');
+ console.log('Studio checkpoint: send inline keyboard');
  await sandbox.botApi('sendMessage',{chat_id:100001,text:'Menu',reply_markup:{inline_keyboard:[[{text:'Confirm',callback_data:'confirm'}]]}});
  await page.locator('#messages button').filter({hasText:'Confirm'}).click();
  await page.waitForFunction(()=>document.querySelector('#interaction-status').textContent.includes('Callback'));
+ console.log('Studio checkpoint: read callbacks');
  assert.equal((await sandbox.callbacks()).length,1);
+ console.log('Studio checkpoint: send reply keyboard');
  await sandbox.botApi('sendMessage',{chat_id:100001,text:'Reply menu',reply_markup:{keyboard:[[{text:'Yes'}]],one_time_keyboard:true}});
  await page.locator('#reply-keyboard button').filter({hasText:'Yes'}).click();
  await page.waitForFunction(()=>document.querySelector('#messages').textContent.includes('Yes'));
  assert.equal((await sandbox.messages(100001)).at(-1).text,'Yes');
  await page.waitForFunction(()=>document.querySelector('#reply-keyboard').querySelectorAll('button').length===0);
+ console.log('Studio checkpoint: API journal');
  // Metadata-only API inspector uses independent bot selection.
  await page.locator('#trace-bot').selectOption(String(sandbox.botId));
  await page.locator('#trace-method').fill('sendMessage');

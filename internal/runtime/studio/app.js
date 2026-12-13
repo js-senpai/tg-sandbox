@@ -45,7 +45,8 @@ function render(messages){
 async function refresh(){
  if(!key||busy||toolsBusy||chatSending)return;busy=true;
  const gen=historyGeneration;
- try{const m=await api('GET',undefined,'messages',workspaceBot,false,activeChat());const keyboard=workspaceGroup?null:await api('GET',undefined,'keyboards',workspaceBot,false,workspaceUser);if(gen===historyGeneration&&!toolsBusy&&!chatSending){render(m);renderReply(keyboard);connected(true);status('Connected · '+m.length+' messages');}}
+ const scope=workspaceBot,chat=activeChat(),user=workspaceUser,group=workspaceGroup;
+ try{const m=await api('GET',undefined,'messages',scope,false,chat);if(gen!==historyGeneration||toolsBusy||chatSending)return;const keyboard=group?null:await api('GET',undefined,'keyboards',scope,false,user);if(gen===historyGeneration&&!toolsBusy&&!chatSending){render(m);renderReply(keyboard);connected(true);status('Connected · '+m.length+' messages');}}
  catch(e){if(gen===historyGeneration&&!toolsBusy&&!chatSending){status(e.message);connected(false);key='';record('Connection lost');}}
  finally{busy=false;}
 }
