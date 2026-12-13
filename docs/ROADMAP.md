@@ -209,3 +209,6 @@ Refined Signal Chamber mark and shared palette/type/spacing tokens delivered in 
 
 ## Studio workspace redesign
 Seven-view responsive workspace shell implemented; full functional/responsive browser regression pending. Next visual polish and actual screenshots, then public landing.
+
+## Public landing
+English landing, docs, compatibility and roadmap content refreshed. Static architecture illustration (not a screenshot), seven workspaces, pinned framework evidence and source quickstart. CI and visual review pending. Next SEO/LLM and Pages preparation.

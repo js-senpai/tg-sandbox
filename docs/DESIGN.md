@@ -48,3 +48,6 @@ layout, accessibility and visual browser review are not complete.
 
 ## Workspace shell implemented
 Persistent local connection bar and seven explicit workspace destinations; selected view uses URL hash and back/forward navigation. Three-column conversation view on desktop, two-column at intermediate sizes, stacked cards on narrow screens. Only the selected view is visible; state and Control API remain unchanged. Shared brand tokens, keyboard focus and responsive layout used throughout. Browser layout/functional verification pending; no visual signoff yet.
+
+## Public landing implemented
+Replaced stale concept chat with an explicitly labeled static architecture illustration, seven-workspace capability grid, source quickstart, pinned compatibility evidence and release gates. Updated all four public pages to current source-only scope. No invented screenshots or metrics; browser visual inspection remains pending. No production deployment.
