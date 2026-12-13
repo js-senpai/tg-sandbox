@@ -66,6 +66,23 @@ try{
  await until(async()=>(await sandbox.messages()).some(m=>m.text==='Accepted'));
  assert.equal(await sandbox.replyKeyboard(100001),null);
  await until(async()=>(await sandbox.botApi('getWebhookInfo')).pending_update_count===0);
+ const plan={version:1,steps:[
+  {op:'send_message',user_id:100001,text:'/menu'},
+  {op:'expect_message',user_id:100001,text:'Choose',timeout_ms:2000},
+  {op:'click_inline',row:0,column:0},
+  {op:'expect_message',user_id:100001,text:'Callback handled',timeout_ms:2000},
+  {op:'send_message',user_id:100001,text:'/lifecycle'},
+  {op:'expect_message',user_id:100001,text:'Pick',timeout_ms:2000},
+  {op:'press_reply',user_id:100001,row:0,column:0},
+  {op:'expect_message',user_id:100001,text:'Accepted',timeout_ms:2000}
+ ]};
+ const report=await sandbox.runScenario(plan);
+ assert.equal(report.passed,true,JSON.stringify(report));
+ assert.equal(report.steps.length,8);
+ assert.equal(await sandbox.replyKeyboard(100001),null);
+ assert.ok((await sandbox.callbacks()).at(-1).answered);
+ await until(async()=>(await sandbox.botApi('getWebhookInfo')).pending_update_count===0);
+ console.log(kind+': native scenario runner passed');
  stopping=true;
  await bot.stop();
  await task;

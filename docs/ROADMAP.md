@@ -146,3 +146,6 @@ Executable recurring-payment scenarios for all four pinned frameworks added; CI 
 
 ## Scenario runner v1
 Bounded bot-scoped sequential scenario execution and new-reply assertions implemented; CI pending. Next SDK convenience wrappers, real framework scenario execution, snapshot isolation and replay.
+
+## Native scenario SDK
+Matched SDK APIs and real framework polling scenario fixtures implemented; CI pending. Next snapshot/restore, with isolation and replay verification.

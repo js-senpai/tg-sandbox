@@ -306,6 +306,11 @@ class Sandbox:
             raise ValueError("Invalid Bot API method")
         return self._request("/bot" + self.token + "/" + method, params)
 
+    def run_scenario(self, plan):
+        if not isinstance(plan, dict):
+            raise ValueError("Invalid scenario plan")
+        return self._request(self._control("/scenarios/run"), plan, self.config["control_key"])
+
     def send_message(self, text, user_id=None):
         body = {"text": text}
         if user_id is not None:

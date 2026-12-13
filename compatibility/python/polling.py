@@ -55,6 +55,23 @@ async def scenario(sandbox, task=None):
     await wait_until(accepted, task)
     assert await asyncio.to_thread(sandbox.reply_keyboard, 100001) is None
     await wait_until(acknowledged, task)
+    plan = {"version": 1, "steps": [
+        {"op": "send_message", "user_id": 100001, "text": "/menu"},
+        {"op": "expect_message", "user_id": 100001, "text": "Choose", "timeout_ms": 2000},
+        {"op": "click_inline", "row": 0, "column": 0},
+        {"op": "expect_message", "user_id": 100001, "text": "Callback handled", "timeout_ms": 2000},
+        {"op": "send_message", "user_id": 100001, "text": "/lifecycle"},
+        {"op": "expect_message", "user_id": 100001, "text": "Pick", "timeout_ms": 2000},
+        {"op": "press_reply", "user_id": 100001, "row": 0, "column": 0},
+        {"op": "expect_message", "user_id": 100001, "text": "Accepted", "timeout_ms": 2000},
+    ]}
+    report = await asyncio.to_thread(sandbox.run_scenario, plan)
+    assert report["passed"], report
+    assert len(report["steps"]) == 8
+    assert await asyncio.to_thread(sandbox.reply_keyboard, 100001) is None
+    assert (await asyncio.to_thread(sandbox.callbacks))[-1]["answered"]
+    await wait_until(acknowledged, task)
+    print("native scenario runner passed")
 
 async def aiogram(sandbox):
     from aiogram import Bot, Dispatcher

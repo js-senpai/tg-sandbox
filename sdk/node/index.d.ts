@@ -57,6 +57,14 @@ export interface StarsSubscription { user_id:number; telegram_payment_charge_id:
 export interface StarsPreCheckout { id:string; from:User; currency:'XTR'; total_amount:number; invoice_payload:string; }
 export interface StarsTransactionPartner { type:'user'; transaction_type:'invoice_payment'; user:User; invoice_payload:string; }
 export interface StarsTransaction { id:string; amount:number; date:number; source?:StarsTransactionPartner; receiver?:StarsTransactionPartner; }
+export type ScenarioStep =
+ | {op:'send_message';user_id:number;text:string}
+ | {op:'expect_message';user_id:number;text:string;timeout_ms?:number}
+ | {op:'click_inline';row:number;column:number}
+ | {op:'press_reply';user_id:number;row:number;column:number};
+export interface ScenarioPlan { version:1; steps:ScenarioStep[]; }
+export interface ScenarioStepReport { index:number; op:ScenarioStep['op']; passed:boolean; message_id?:number; code?:'cancelled'|'user_not_found'|'message_not_found'|'action_failed'; http_status?:number; }
+export interface ScenarioReport { version:1; passed:boolean; steps:ScenarioStepReport[]; }
 export class Sandbox {
  private constructor();
  static start(options?: {binary?: string; timeout?: number; databasePath?: string}): Promise<Sandbox>;
@@ -68,6 +76,7 @@ export class Sandbox {
  readonly studioUrl: string;
  readonly adapters: {telegraf(): {telegram: {apiRoot: string}}; grammy(): {client: {apiRoot: string}}};
  botApi<T=unknown>(method: string, params?: Record<string, unknown>): Promise<T>;
+ runScenario(plan:ScenarioPlan):Promise<ScenarioReport>;
  sendMessage(text: string, userId?: number): Promise<Message>;
  createUser(profile: UserProfile): Promise<Account>;
  attachUser(userId: number, sourceBotId: number): Promise<Account>;
