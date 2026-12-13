@@ -11,7 +11,7 @@ test('product walkthrough tells a complete scroll-led story without requiring co
  assert.match(html,/getUpdates/);
  assert.match(html,/sendMessage/);
  assert.match(html,/Illustrative sequence/);
- assert.match(html,/id="exp-run"/);
+ assert.doesNotMatch(html,/id="exp-run"/);
 });
 test('walkthrough stage mapping is reversible and clamps at both ends',async()=>{
  const {tourStageAt}=await import('../assets/walkthrough-model.mjs');

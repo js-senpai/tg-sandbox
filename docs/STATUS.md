@@ -52,3 +52,6 @@ Final Relay refinement `12c442d` [CI 49121055340](https://github.com/js-senpai/t
 
 ## Scroll-led product walkthrough
 Replaced the rejected product block with a four-step local Bot API story: configure endpoint, send virtual event, inspect handler reply, assert/replay. A sticky conceptual workspace presents app configuration, virtual chat, ordered API trace and expected result. Manual fixture lab remains optional, no cube topology. No runtime execution. Red CI [49121572503](https://github.com/js-senpai/tg-sandbox/actions/runs/49121572503): 15 passed, 2 expected failures. Implementation/browser/preview verification pending.
+
+## Product walkthrough refinement
+Removed owner-rejected manual scenario panel and duplicate controls. Negative fixtures are briefly described within replay chapter; existing deterministic fixture model retained and tested, not exposed as a second demo. Red CI 49122618411: 17 passed, 1 expected failure. Final green, browser and preview verification pending. No independent review or production changes.

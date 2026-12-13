@@ -21,3 +21,5 @@
 - Relay redesign: original Relay Gate identity, continuous scroll-controlled particle sculpture with native WebGL and fallback, and unified dark editorial product experience.
 
 - Replace abstract Product Experience topology with scroll-led local Bot API walkthrough, virtual conversation, method trace and expected assertion. Preserve optional manual fixture exploration.
+
+- Remove duplicate manual product laboratory; integrate planned error/recovery fixtures into the replay chapter.

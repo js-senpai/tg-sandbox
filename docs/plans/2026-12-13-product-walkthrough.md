@@ -8,3 +8,5 @@ Acceptance: four named phases, a static completed example without JS, actual scr
 Red: CI 49121572503, 15 pass, 2 fail (missing new block and stage model). Implemented new scroll scene and optional manual lab; added forward/reverse browser checks. Green pending.
 
 Owner feedback: remove the optional manual laboratory headed “What if the reply is blocked?”. Preserve the four scroll chapters; briefly introduce planned negative fixtures within the existing replay scene, not a second dashboard. Remove manual homepage controls and controller code, retain deterministic fixture unit tests. Verify no duplication, no JS static completed state, scroll/reduced motion and docs. Update the isolated preview only.
+
+Removal red CI 49122618411: 17 passed, 1 failed as expected. Removed duplicate manual dashboard and browser entry controller; retained fixture model and its unit tests; added concise negative-fixture explanation to replay chapter. Existing public tour and native SDK/Studio controls remain. Browser verification pending.

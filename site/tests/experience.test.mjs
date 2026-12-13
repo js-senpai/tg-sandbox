@@ -4,9 +4,9 @@ import {readFile} from 'node:fs/promises';
 import {pages} from '../content.mjs';
 import {render,siteConfig} from '../build.mjs';
 
-test('experience renders a crawlable, explicitly synthetic interactive workspace',()=>{
+test('experience renders a crawlable, explicitly synthetic scroll workspace',()=>{
   const html=render(pages[0],siteConfig({}));
-  for(const id of ['product-experience','exp-scenario','exp-run','exp-reset','exp-trace','exp-result','exp-rights']) assert.ok(html.includes('id="'+id+'"'),id);
+  for(const id of ['product-experience','product-walkthrough']) assert.ok(html.includes('id="'+id+'"'),id);
   assert.match(html,/Browser-only simulation/);
   assert.match(html,/No real bot or API connection/);
   assert.match(html,/<script type="module" src="\/assets\/experience\.mjs"><\/script>/);

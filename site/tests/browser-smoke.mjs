@@ -23,7 +23,7 @@ try{
  const origin='http://127.0.0.1:'+server.address().port;
  chrome=spawn(process.env.CHROME_BIN||'google-chrome',['--headless=new','--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore'});
  let error;chrome.on('error',e=>error=e);
- let port;for(let i=0;i<100&&!port;i++){if(error)throw error;try{port=Number((await readFile(join(profile,'DevToolsActivePort'),'utf8')).split('\n')[0]);}catch{await delay(100);}}
+ let port;for(let i=0;i<250&&!port;i++){if(error)throw error;try{port=Number((await readFile(join(profile,'DevToolsActivePort'),'utf8')).split('\n')[0]);}catch{await delay(100);}}
  assert.ok(port,'Chrome DevTools port');
  const targets=await(await fetch('http://127.0.0.1:'+port+'/json/list')).json();
  ws=new WebSocket(targets.find(t=>t.type==='page').webSocketDebuggerUrl);
@@ -54,15 +54,7 @@ try{
   if(state==='connect')assert.equal(await evaluate('document.querySelector(".tour-reply").hasAttribute("data-tour-visible")'),false);
   await screenshot('07-tour-'+state);
  }
- await evaluate('document.querySelector("#exp-lab").scrollIntoView({block:"center"})');await delay(150);
- await evaluate('document.querySelector("#exp-run").click()');await delay(1800);
- assert.equal(await evaluate('document.querySelector("#exp-lab").dataset.outcome'),'matched');
- assert.equal(await evaluate('document.querySelectorAll("#exp-trace .exp-event").length'),4);await screenshot('03-product-experience');
- await evaluate('(()=>{const s=document.querySelector("#exp-scenario");s.value="permission";s.dispatchEvent(new Event("change"));document.querySelector("#exp-run").click()})()');await delay(1800);
- assert.equal(await evaluate('document.querySelector("#exp-lab").dataset.outcome'),'blocked');
- await evaluate('document.querySelector("#exp-rights").click();document.querySelector("#exp-run").click()');await delay(1800);
- assert.equal(await evaluate('document.querySelector("#exp-lab").dataset.outcome'),'matched');
- await evaluate('document.querySelector("#exp-reset").click()');assert.equal(await evaluate('document.querySelector("#exp-lab").dataset.stage'),'0');
+ assert.equal(await evaluate('document.querySelector("#exp-lab")===null'),true);
  await evaluate('document.querySelector("#sdk-node").click()');assert.equal(await evaluate('getComputedStyle(document.querySelector("#sdk-js-panel")).display'),'grid');
  await evaluate('document.querySelectorAll(".bench-index a")[2].click()');
  assert.equal(await evaluate('document.querySelector("#studio-business").open'),true);
@@ -70,10 +62,10 @@ try{
  await evaluate('document.querySelector("#product-walkthrough").scrollIntoView()');await delay(400);await screenshot('08-tour-mobile');await size(320,720,true);await delay(150);await noOverflow();
  await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});await open('/');
  assert.equal(await evaluate('getComputedStyle(document.querySelector(".story-instrument")).position'),'relative');assert.equal(await evaluate('document.querySelector("[data-particle-stage]").dataset.particleRenderer'),'static');assert.equal(await evaluate('document.querySelector("[data-tour-scene]").dataset.tourState'),'verify');
- await evaluate('document.querySelector("#exp-run").click()');assert.equal(await evaluate('document.querySelector("#exp-lab").dataset.outcome'),'matched');
+ assert.equal(await evaluate('document.querySelector(".tour-assertion").hasAttribute("data-tour-visible")'),true);
  for(const route of ['/docs/','/compatibility/','/roadmap/']){await open(route);await noOverflow();}
  assert.deepEqual(errors,[],'Uncaught browser exceptions');
- console.log('Browser QA passed: desktop, mobile 390/320, three scroll stages, callback/permission/reset, SDK/Studio controls, reduced motion and docs.');
+ console.log('Browser QA passed: desktop, mobile 390/320, three particle stages, four reversible product stages, no duplicate lab, SDK/Studio controls, reduced motion and docs.');
 }finally{
  ws?.close();chrome?.kill();await delay(250);server.close();await rm(profile,{recursive:true,force:true}).catch(()=>{});
 }
