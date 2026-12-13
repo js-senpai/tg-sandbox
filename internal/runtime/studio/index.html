@@ -1,7 +1,19 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>TG Sandbox Studio</title><link rel="icon" href="/studio/logo.svg"><link rel="stylesheet" href="/studio/brand.css"><link rel="stylesheet" href="/studio/style.css"><script defer src="/studio/app.js"></script></head>
-<body><a class="skip" href="#chat">Skip to chat</a><header class="top"><div class="brand"><img src="/studio/logo.svg" alt="" width="38" height="38"><div><strong>TG Sandbox Studio</strong><small>LOCAL DEVELOPER ENVIRONMENT</small></div></div><span class="pill">PRE-ALPHA / M0</span></header>
-<main class="workspace"><aside class="accounts" aria-label="Accounts"><p class="kicker">WORKSPACE / 01</p><h2>Accounts</h2><fieldset id="workspace-controls" disabled><legend class="sr">Workspace selection and account management</legend>
+<body><a class="skip" href="#studio-main">Skip to workspace</a>
+<header class="studio-header">
+ <div class="top">
+  <div class="brand"><img src="/studio/logo.svg" alt="" width="42" height="42"><div><strong>TG Sandbox <span class="brand-sub">Studio</span></strong><small>LOCAL DEVELOPER ENVIRONMENT</small></div></div>
+  <div class="connection-panel" aria-label="Local runtime connection">
+   <div class="connection-state"><span class="state-dot" aria-hidden="true"></span><div><strong id="connection">Disconnected</strong><small id="status" role="status">Waiting for connection.</small></div></div>
+   <form id="connect" class="connection-form"><label class="sr" for="key">Local control key</label><input id="key" type="password" autocomplete="off" required placeholder="Local control key"><button type="submit">Connect</button></form>
+   <button type="button" id="disconnect" class="secondary" disabled>Disconnect</button>
+  </div>
+ </div>
+ <nav class="workspace-nav" aria-label="Studio workspaces"><a id="nav-workspace-view" href="#workspace-view" aria-current="page"><span class="nav-number" aria-hidden="true">01</span>Conversations</a><a id="nav-automation" href="#automation"><span class="nav-number" aria-hidden="true">02</span>Automation</a><a id="nav-api-inspector" href="#api-inspector"><span class="nav-number" aria-hidden="true">03</span>API Inspector</a><a id="nav-bot-configuration" href="#bot-configuration"><span class="nav-number" aria-hidden="true">04</span>Bot setup</a><a id="nav-business-workspace" href="#business-workspace"><span class="nav-number" aria-hidden="true">05</span>Business</a><a id="nav-mini-app-workspace" href="#mini-app-workspace"><span class="nav-number" aria-hidden="true">06</span>Mini Apps</a><a id="nav-stars-workspace" href="#stars-workspace"><span class="nav-number" aria-hidden="true">07</span>Stars</a></nav>
+</header>
+<main id="studio-main" tabindex="-1">
+ <section class="workspace" id="workspace-view" data-workspace-view aria-label="Conversations" tabindex="-1"><aside class="accounts" aria-label="Accounts"><p class="kicker">01 / CONVERSATIONS</p><h2>Accounts &amp; chats</h2><p class="hint">Choose a synthetic bot, user and conversation.</p><fieldset id="workspace-controls" disabled><legend class="sr">Workspace selection and account management</legend>
 <label for="workspace-bot">Chat bot</label><select id="workspace-bot"><option value="">Connect first</option></select>
 <label for="workspace-user">Private chat user</label><select id="workspace-user"><option value="">Connect first</option></select>
 <label for="workspace-group">Conversation</label><select id="workspace-group"><option value="">Private chat</option></select>
@@ -22,9 +34,14 @@
 <form id="group-privacy-form"><label class="check"><input id="group-privacy" type="checkbox"> Bot group privacy</label><button id="group-privacy-save">Save privacy</button></form>
 <p id="group-status" role="status" class="hint"></p></details>
 </fieldset><p id="account-status" role="status" class="hint">Connect Studio first.</p><p class="hint">Synthetic chats. Automation target is selected separately.</p></aside>
-<section class="messenger" id="chat" aria-label="Chat"><header class="chathead"><span class="avatar bot">SB</span><div><h1 id="chat-title">Sandbox Bot</h1><small id="chat-scope">No chat selected</small><small id="connection">Disconnected</small></div></header><div id="messages" class="messages" role="log" aria-live="polite" aria-label="Conversation"><div class="empty"><strong>Start a test conversation</strong><p>Connect using your local control key, then send /start. An attached bot can fetch updates and reply.</p></div></div><form id="composer" class="composer"><label class="sr" for="message">Message</label><input id="message" name="message" maxlength="4096" placeholder="Write a message or /start…" required disabled><button id="send" disabled>Send</button></form><div id="reply-keyboard" class="reply-keyboard" aria-label="Reply keyboard" hidden></div><p id="interaction-status" class="interaction-status" role="status"></p></section>
-<aside class="inspector" aria-label="Developer tools"><p class="kicker">DEVELOPER TOOLS / 02</p><h2>Connection</h2><form id="connect"><label for="key">Local control key</label><input id="key" type="password" autocomplete="off" required placeholder="From the terminal"><button type="submit">Connect Studio</button></form><button type="button" id="disconnect" class="secondary" disabled>Disconnect Studio</button><p id="status" role="status" class="status">Waiting for connection.</p><h3>Activity</h3><pre id="activity">No activity yet.</pre><h3>Virtual Stars</h3><p><a class="tool-link" href="#stars-workspace">Open payment controls</a></p><h3>Mini App test console</h3><p><a class="tool-link" href="#mini-app-workspace">Open Mini App controls</a></p><h3>Business workspace</h3><p><a class="tool-link" href="#business-workspace">Open business controls</a></p><h3>Bot configuration</h3><p><a class="tool-link" href="#bot-configuration">Open profiles and commands</a></p><h3>API Inspector</h3><p><a class="tool-link" href="#api-inspector">Open request journal</a></p><h3>Automation</h3><p><a class="tool-link" href="#automation">Open scenario, snapshot and fault controls</a></p><p class="hint">This chat is a debugging surface, not a full Telegram client. SQLite persistence is optional. Use synthetic data only.</p></aside></main>
-<section class="automation" id="automation" aria-labelledby="automation-title">
+<section class="messenger" id="chat" aria-label="Chat"><header class="chathead"><span class="avatar bot" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="13" rx="4"/><path d="M12 3v4M2 12v3m20-3v3M9 12h.01M15 12h.01M9 16h6"/></svg></span><div><h1 id="chat-title">Sandbox Bot</h1><small id="chat-scope">No chat selected</small></div></header><div id="messages" class="messages" role="log" aria-live="polite" aria-label="Conversation"><div class="empty"><strong>Start a test conversation</strong><p>Connect using your local control key, then send /start. An attached bot can fetch updates and reply.</p></div></div><form id="composer" class="composer"><label class="sr" for="message">Message</label><input id="message" name="message" maxlength="4096" placeholder="Write a message or /start…" required disabled><button id="send" disabled>Send</button></form><div id="reply-keyboard" class="reply-keyboard" aria-label="Reply keyboard" hidden></div><p id="interaction-status" class="interaction-status" role="status"></p></section>
+<aside class="inspector" aria-label="Runtime activity">
+ <p class="kicker">LOCAL RUNTIME</p><h2>Activity</h2><p class="hint">Recent Studio actions. For per-bot Bot API timings and status codes, open API Inspector.</p>
+ <pre id="activity">No activity yet.</pre>
+ <a class="tool-link" href="#api-inspector">Open API Inspector <span aria-hidden="true">↗</span></a>
+ <div class="runtime-note"><strong>Synthetic data only</strong><p>Local control credentials are kept in memory. This is an independent testing environment, not an official Telegram client.</p></div>
+</aside></section>
+<section class="automation" id="automation" data-workspace-view tabindex="-1" hidden aria-labelledby="automation-title">
  <header class="automation-head"><div><p class="kicker">DEVELOPER TOOLS / 03</p><h2 id="automation-title">Test automation</h2><p class="hint">Local fixtures only. The bot selection applies to scenarios and faults; snapshots cover the whole environment.</p></div></header>
  <fieldset id="automation-controls" disabled><legend class="sr">Automation controls</legend>
  <div class="scope-row"><label for="automation-bot">Target bot</label><select id="automation-bot"><option value="">Default bot</option></select><button type="button" id="bots-refresh" class="secondary">Refresh bots</button></div>
@@ -69,7 +86,7 @@
  </div>
  </fieldset>
 </section>
-<section class="automation" id="api-inspector" aria-labelledby="trace-title">
+<section class="automation" id="api-inspector" data-workspace-view tabindex="-1" hidden aria-labelledby="trace-title">
  <p class="kicker">DEVELOPER TOOLS / 04</p><h2 id="trace-title">Bot API inspector</h2>
  <p class="hint">Latest 256 completed authenticated Bot API calls per bot. Metadata only; request/response bodies, URLs, credentials and user IDs are not recorded. Control calls and outbound webhooks are not logged. Requests in progress appear when finished.</p>
  <fieldset id="trace-controls" disabled><legend class="sr">Request journal controls</legend>
@@ -82,7 +99,7 @@
  <div class="trace-scroll"><table id="trace-table"><thead><tr><th scope="col">ID / start</th><th scope="col">Method</th><th scope="col">Status</th><th scope="col">Duration</th><th scope="col">Request / response</th><th scope="col">Fault / outcome</th></tr></thead><tbody id="trace-rows"></tbody></table></div>
  </fieldset>
 </section>
-<section class="automation" id="bot-configuration" aria-labelledby="profile-title">
+<section class="automation" id="bot-configuration" data-workspace-view tabindex="-1" hidden aria-labelledby="profile-title">
  <p class="kicker">DEVELOPER TOOLS / 05</p><h2 id="profile-title">Bot configuration</h2>
  <p class="hint">Configure virtual bot profiles and command menus. Changes affect the same local state as Bot API calls. No token is displayed.</p>
  <fieldset id="profile-controls" disabled><legend class="sr">Bot configuration controls</legend>
@@ -104,7 +121,7 @@
  </div>
  </fieldset>
 </section>
-<section class="automation" id="business-workspace" aria-labelledby="business-title">
+<section class="automation" id="business-workspace" data-workspace-view tabindex="-1" hidden aria-labelledby="business-title">
  <p class="kicker">DEVELOPER TOOLS / 06</p><h2 id="business-title">Business workspace</h2>
  <p class="hint">Synthetic Business connections only. Select the bot and load accounts. Owner settings apply across linked identities; chat history and permissions belong to the selected bot.</p>
  <fieldset id="business-controls" disabled><legend class="sr">Business controls</legend>
@@ -133,7 +150,7 @@
   </section>
  </div></fieldset></fieldset>
 </section>
-<section class="automation" id="mini-app-workspace" aria-labelledby="mini-title">
+<section class="automation" id="mini-app-workspace" data-workspace-view tabindex="-1" hidden aria-labelledby="mini-title">
  <p class="kicker">DEVELOPER TOOLS / 07</p><h2 id="mini-title">Mini App test console</h2>
  <p class="hint">Configure a trusted local fixture and exercise its launch, storage and data delivery. Studio never opens or embeds the app. Use the SDK Chromium runner for actual app execution.</p>
  <fieldset id="mini-controls" disabled><legend class="sr">Mini App controls</legend>
@@ -166,7 +183,7 @@
  <h3>Web App data fixture</h3><p class="hint">Simulate the service message produced by sendData. The app does not need to be running.</p>
  <form id="mini-data-form"><label for="mini-button-text">Button text</label><input id="mini-button-text" value="Open app" maxlength="64" required><label for="mini-data">Data (maximum 4096 UTF-8 bytes)</label><textarea id="mini-data" rows="4" maxlength="4096" required></textarea><button id="mini-send">Inject data</button></form>
  <pre id="mini-data-result">No data injected.</pre>
- </section></div></fieldset></fieldset></section><section class="automation" id="stars-workspace" aria-labelledby="stars-title">
+ </section></div></fieldset></fieldset></section><section class="automation" id="stars-workspace" data-workspace-view tabindex="-1" hidden aria-labelledby="stars-title">
  <p class="kicker">DEVELOPER TOOLS / 08</p><h2 id="stars-title">Virtual Stars workspace</h2>
  <p class="hint">Synthetic XTR only. No real funds or purchases. The bot under test creates invoices and approves or rejects checkout; Studio does not impersonate the merchant.</p>
  <fieldset id="stars-controls" disabled><legend class="sr">Virtual Stars controls</legend>
@@ -187,5 +204,5 @@
  <section class="tool-panel"><h3>Payment history</h3><p class="hint">Invoice and successful-payment messages. This is not a merchant ledger; refund state is not inferred from old receipts.</p><pre id="stars-history">No payment messages loaded.</pre></section>
  <section class="tool-panel"><h3>Subscription</h3><label for="stars-charge">Initial subscription charge ID</label><input id="stars-charge" maxlength="128"><button id="stars-subscription-load" type="button">Inspect subscription</button><label><input id="stars-renew" type="checkbox" disabled> Auto-renew</label><button id="stars-subscription-save" type="button" disabled>Save auto-renew</button><pre id="stars-subscription-result">No subscription loaded.</pre></section>
  <section class="tool-panel"><h3>Virtual payment clock</h3><p id="stars-clock" class="hint"></p><label for="stars-advance">Advance seconds</label><input id="stars-advance" type="number" min="1" max="31622400" step="1" value="10"><button id="stars-clock-save" type="button">Advance clock</button><pre id="stars-clock-result">No clock advance.</pre></section>
- </div></div></fieldset></fieldset></section></body></html>
+ </div></div></fieldset></fieldset></section></main><footer class="studio-footer"><span>Signal Chamber / TG Sandbox</span><span>Independent project · Synthetic fixtures · Pre-alpha</span></footer></body></html>
 

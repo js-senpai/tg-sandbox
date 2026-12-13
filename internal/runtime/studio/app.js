@@ -8,7 +8,7 @@ const activeChat=()=>workspaceGroup||workspaceUser;
 const activity=[];
 function record(text){activity.unshift(new Date().toLocaleTimeString()+'  '+text);$('activity').textContent=activity.slice(0,12).join('\n');}
 function status(text){$('status').textContent=text;}
-function connected(value){isConnected=value;$('connection').textContent=value?'Local runtime connected':'Disconnected';$('message').disabled=!value||toolsBusy||chatSending||!workspaceUser;$('send').disabled=!value||toolsBusy||chatSending||!workspaceUser;$('workspace-controls').disabled=!value||toolsBusy||chatSending;$('trace-controls').disabled=!value||toolsBusy||chatSending;$('profile-controls').disabled=!value||toolsBusy||chatSending;$('business-controls').disabled=!value||toolsBusy||chatSending;$('mini-controls').disabled=!value||toolsBusy||chatSending;$('stars-controls').disabled=!value||toolsBusy||chatSending;if(!value)resetSessionViews();$('automation-controls').disabled=!value||toolsBusy||chatSending;$('scenario-run').disabled=!value||toolsBusy||chatSending;updateConnectionButtons();}
+function connected(value){isConnected=value;if(typeof document.body!=='undefined')document.body.dataset.connected=String(value);$('connection').textContent=value?'Local runtime connected':'Disconnected';$('message').disabled=!value||toolsBusy||chatSending||!workspaceUser;$('send').disabled=!value||toolsBusy||chatSending||!workspaceUser;$('workspace-controls').disabled=!value||toolsBusy||chatSending;$('trace-controls').disabled=!value||toolsBusy||chatSending;$('profile-controls').disabled=!value||toolsBusy||chatSending;$('business-controls').disabled=!value||toolsBusy||chatSending;$('mini-controls').disabled=!value||toolsBusy||chatSending;$('stars-controls').disabled=!value||toolsBusy||chatSending;if(!value)resetSessionViews();$('automation-controls').disabled=!value||toolsBusy||chatSending;$('scenario-run').disabled=!value||toolsBusy||chatSending;updateConnectionButtons();}
 function updateConnectionButtons(){
  $('connect').querySelector?.('button')?.toggleAttribute('disabled',busy||toolsBusy||chatSending||isConnected);
  $('disconnect').disabled=!isConnected||toolsBusy||chatSending;
@@ -803,4 +803,40 @@ $('stars-clock-save').addEventListener('click',()=>withTools('stars-status',asyn
  const result=await api('POST',{advance_seconds:numberField('stars-advance',1,31622400)},'payments/clock',bot);
  clearStarsSubscription();await loadStarsUser();setText('stars-clock-result',JSON.stringify(result,null,2));setText('stars-status','Clock advanced');
 }));
+// View navigation changes presentation only; fixture state and requests stay intact.
+const workspaceViews=["workspace-view","automation","api-inspector","bot-configuration","business-workspace","mini-app-workspace","stars-workspace"];
+function workspaceFromHash(hash){
+ const value=typeof hash==='string'?hash.slice(1):'';
+ return workspaceViews.includes(value)?value:'workspace-view';
+}
+function showWorkspace(id,focus=false){
+ const selected=workspaceViews.includes(id)?id:'workspace-view';
+ for(const view of workspaceViews){
+  const panel=$(view),link=$('nav-'+view);
+  panel.hidden=view!==selected;
+  if(view===selected)link.setAttribute('aria-current','page');
+  else link.removeAttribute('aria-current');
+ }
+ if(focus){
+  $(selected).focus({preventScroll:true});
+  window.scrollTo(0,0);
+ }
+ if(selected==='workspace-view')$('messages').scrollTop=$('messages').scrollHeight;
+}
+function initializeWorkspaceNavigation(){
+ if(typeof window==='undefined')return;
+ const sync=()=>showWorkspace(workspaceFromHash(window.location.hash),false);
+ for(const id of workspaceViews){
+  $('nav-'+id).addEventListener('click',e=>{
+   if(e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+   e.preventDefault();
+   if(window.location.hash!=='#'+id)window.history.pushState(null,'','#'+id);
+   showWorkspace(id,true);
+  });
+ }
+ window.addEventListener('popstate',sync);
+ window.addEventListener('hashchange',sync);
+ sync();
+}
+initializeWorkspaceNavigation();
 setInterval(refresh,800);

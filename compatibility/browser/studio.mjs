@@ -23,8 +23,8 @@ try{
  await page.locator('#key').fill(sandbox.config.control_key);
  await page.locator('#connect button').click();
  await page.waitForFunction(()=>!document.querySelector('#scenario-run').disabled);
- await page.locator('#automation-bot').selectOption(String(child.botId));
  await openView('automation');
+ await page.locator('#automation-bot').selectOption(String(child.botId));
  await page.locator('#snapshot-name').fill('baseline');
  await page.locator('#snapshot-create').click();
  await page.waitForFunction(()=>document.querySelector('#snapshot-list').textContent.includes('baseline'));

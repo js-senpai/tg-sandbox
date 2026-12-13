@@ -206,3 +206,6 @@ Session cleanup, reconnect and canonical route ID guards added. Verify complete 
 
 ## Brand foundation
 Refined Signal Chamber mark and shared palette/type/spacing tokens delivered in both surfaces. CI pending. Next Studio layout and accessibility, then landing and verified screenshots.
+
+## Studio workspace redesign
+Seven-view responsive workspace shell implemented; full functional/responsive browser regression pending. Next visual polish and actual screenshots, then public landing.

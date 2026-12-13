@@ -45,3 +45,6 @@ Public site never includes live control API. Social image and deployment audit r
 
 This foundation refines the pre-existing mark and establishes shared tokens; final
 layout, accessibility and visual browser review are not complete.
+
+## Workspace shell implemented
+Persistent local connection bar and seven explicit workspace destinations; selected view uses URL hash and back/forward navigation. Three-column conversation view on desktop, two-column at intermediate sizes, stacked cards on narrow screens. Only the selected view is visible; state and Control API remain unchanged. Shared brand tokens, keyboard focus and responsive layout used throughout. Browser layout/functional verification pending; no visual signoff yet.
