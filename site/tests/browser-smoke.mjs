@@ -63,7 +63,11 @@ try{
  await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});await open('/');
  assert.equal(await evaluate('getComputedStyle(document.querySelector(".story-instrument")).position'),'relative');assert.equal(await evaluate('document.querySelector("[data-particle-stage]").dataset.particleRenderer'),'static');assert.equal(await evaluate('document.querySelector("[data-tour-scene]").dataset.tourState'),'verify');
  assert.equal(await evaluate('document.querySelector(".tour-assertion").hasAttribute("data-tour-visible")'),true);
- for(const route of ['/docs/','/compatibility/','/roadmap/']){await open(route);await noOverflow();}
+ for(const route of ['/docs/','/docs/installation/node/','/docs/installation/python/','/docs/integration/node/','/docs/integration/python/','/docs/first-test/','/docs/features/','/docs/studio/','/docs/business/','/docs/automation/','/docs/api/','/docs/security/','/docs/troubleshooting/','/compatibility/','/roadmap/']){await open(route);await noOverflow();}
+ await size(1440,900);await open('/docs/');await noOverflow();await screenshot('09-docs-overview');
+ await open('/docs/integration/node/');await evaluate('document.querySelectorAll(".docs-language a")[1].click()');await delay(500);
+ assert.equal(await evaluate('location.pathname'),'/docs/integration/python/');await noOverflow();await screenshot('10-docs-python');
+ await size(390,844,true);await open('/docs/');await noOverflow();await evaluate('document.querySelector(".docs-mobile-nav summary").click()');assert.equal(await evaluate('document.querySelector(".docs-mobile-nav").open'),true);await screenshot('11-docs-mobile');
  assert.deepEqual(errors,[],'Uncaught browser exceptions');
  console.log('Browser QA passed: desktop, mobile 390/320, three particle stages, four reversible product stages, no duplicate lab, SDK/Studio controls, reduced motion and docs.');
 }finally{

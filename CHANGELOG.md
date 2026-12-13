@@ -23,3 +23,5 @@
 - Replace abstract Product Experience topology with scroll-led local Bot API walkthrough, virtual conversation, method trace and expected assertion. Preserve optional manual fixture exploration.
 
 - Remove duplicate manual product laboratory; integrate planned error/recovery fixtures into the replay chapter.
+
+- Add a full Relay documentation portal with Node.js/Python language routes, installation roadmap, framework examples, capability matrix, reference, security and troubleshooting.
