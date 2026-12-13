@@ -1,0 +1,25 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {pages} from '../content.mjs';
+import {render,siteConfig} from '../build.mjs';
+test('documentation portal has real routes, language counterparts and truthful release status',()=>{
+ const paths=['/docs/','/docs/installation/node/','/docs/installation/python/','/docs/integration/node/','/docs/integration/python/','/docs/first-test/','/docs/features/','/docs/studio/','/docs/business/','/docs/automation/','/docs/api/','/docs/security/','/docs/troubleshooting/'];
+ for(const path of paths){
+  const page=pages.find(p=>p.path===path);assert.ok(page,path);
+  const html=render(page,siteConfig({}));
+  assert.match(html,/aria-label="Documentation navigation"/);
+  assert.match(html,/aria-label="On this page"/);
+  assert.match(html,/pre-alpha/i);
+  assert.match(html,/<link rel="stylesheet" href="\/assets\/docs.css">/);
+  assert.doesNotMatch(html,/<script|(?:npm install|pip install)\s+tg-sandbox/i);
+  for(const match of page.body.matchAll(/href="(\/docs\/[^"#]*)"/g))assert.ok(pages.some(p=>p.path===match[1]),match[1]);
+  for(const match of page.body.matchAll(/href="#([^"]+)"/g))assert.ok(page.body.includes('id="'+match[1]+'"'),match[1]);
+ }
+ for(const topic of ['installation','integration'])for(const lang of ['node','python']){
+  const page=pages.find(p=>p.path==='/docs/'+topic+'/'+lang+'/');
+  assert.ok(page.body.includes('href="/docs/'+topic+'/'+(lang==='node'?'python':'node')+'/"'));
+  assert.match(page.body,/aria-label="SDK language"/);
+ }
+ assert.match(pages.find(p=>p.path==='/docs/integration/node/').body,/apiRoot/);
+ assert.match(pages.find(p=>p.path==='/docs/integration/python/').body,/TelegramAPIServer/);
+});
