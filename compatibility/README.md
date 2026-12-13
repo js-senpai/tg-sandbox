@@ -28,3 +28,5 @@ Pinned Telegraf, grammY, aiogram and python-telegram-bot exercise actual channel
 
 ## Stars payment scenario (CI pending)
 Four pinned framework clients create an invoice, handle pre_checkout_query, acknowledge successful_payment, request a full refund, receive refunded_payment and acknowledge the queue. Harness checks both balances and charge identity. Telegraf generic native callApi and grammY raw API exercise newer methods without claiming convenience-wrapper support. No actual payments.
+
+Pinned aiogram does not expose get_my_star_balance (observed CI 49083570463). Python scenarios split settlement and refund; independent harness checks interim merchant and buyer balances via local HTTP, while the pinned clients still execute invoice, answer and refund and dispatch the receipt events. No claim of native balance convenience method support.

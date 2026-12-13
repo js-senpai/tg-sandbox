@@ -153,8 +153,8 @@ for(const kind of cases){
   console.log(kind+': native channel post/edit dispatch, posting rights, metadata, deletion and departure verified');
   await api('/bot'+token+'/getUpdates',{allowed_updates:['message','pre_checkout_query']});
   await api('/sandbox/v1/payments/balance',{user_id:100001,balance:100},true);
-  async function paymentPhase(phase){
-   fixture=spawn(cmd,args,{env:{...process.env,TG_TEST_API_ROOT:root,TG_TEST_BOT_TOKEN:token,TG_TEST_PAYMENT:phase},stdio:['ignore','pipe','pipe']});
+  async function paymentPhase(phase,charge=''){
+   fixture=spawn(cmd,args,{env:{...process.env,TG_TEST_API_ROOT:root,TG_TEST_BOT_TOKEN:token,TG_TEST_PAYMENT:phase,TG_TEST_PAYMENT_CHARGE:charge},stdio:['ignore','pipe','pipe']});
    let log='';fixture.stdout.on('data',s=>{log+=s});fixture.stderr.on('data',s=>{log+=s});
    const timer=setTimeout(()=>fixture.kill('SIGKILL'),30000);
    let code;try{[code]=await once(fixture,'exit')}finally{clearTimeout(timer)}
@@ -166,6 +166,12 @@ for(const kind of cases){
   assert.equal(invoice.invoice.total_amount,25);
   await api('/sandbox/v1/payments/checkout',{user_id:100001,message_id:invoice.message_id},true);
   await paymentPhase('settle');
+  if(kind==='aiogram'||kind==='ptb'){
+   assert.equal((await api('/sandbox/v1/payments/balance?user_id=100001',null,true)).balance,75);
+   assert.equal((await api('/bot'+token+'/getMyStarBalance',{})).amount,25);
+   const paid=(await api('/sandbox/v1/messages?chat_id=100001',null,true)).at(-1).successful_payment;
+   await paymentPhase('refund',paid.telegram_payment_charge_id);
+  }
   const receipts=(await api('/sandbox/v1/messages?chat_id=100001',null,true)).slice(-2);
   assert.equal(receipts[0].successful_payment.invoice_payload,'framework-order');
   assert.equal(receipts[1].refunded_payment.telegram_payment_charge_id,receipts[0].successful_payment.telegram_payment_charge_id);
