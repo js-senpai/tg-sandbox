@@ -1,7 +1,53 @@
-# Brand & design — Signal Chamber
+# Brand & design — Signal Chamber / Blue
 
-Proposed brand: TG Sandbox. Original geometric mark: an open containment chamber with two offset signal nodes and a rising pulse; no paper plane or official Telegram logo. The shape represents a safe, observable test environment. It is a custom vector, not a trademark clearance claim.
+## Identity
+TG Sandbox is an independent local developer environment, not an official Telegram product.
+The owner requested blue Studio and landing surfaces. Signal Chamber is our original
+geometric identity: an open hexagonal enclosure represents a controlled sandbox, and an
+internal pulse represents bot traffic. Retain this motif across the project; no paper plane,
+official Telegram logo, company mark or affiliation implication. The mark is authored SVG
+geometry, not a copied brand asset. No trademark clearance is claimed.
 
-Palette: ink #101B20, paper #F4F3EB, teal #006D65, signal lime #C9FF73, slate #52646B. Typography: system sans-serif, bold editorial display, monospace for technical details. Avoid generic purple gradients and stock illustrations. Use an oversized headline, technical labels, offset panel composition, numbered sections and a dark illustrative console. Copy: "Test the bot. Not your Telegram account." Use clear pre-alpha status and GitHub/docs links, not pretend install buttons. Provide a light high-contrast layout, mobile stacking, skip link, visible focus, reduced motion, semantic headings and no required JS. Preview panel is illustrative, never claim it is a working product.
+The primary mark is a 64-unit square with rounded ink container, open cyan chamber and
+paper-colored signal. Use the exact supplied SVG for favicons and app marks at 16–64 px.
+Use at least 8 px clear space at 40 px. Do not rotate, stretch, recolor arbitrarily,
+add gradients, or place it inside a Telegram-like circular icon. The wordmark uses plain
+text **TG Sandbox** (Studio suffix only in the local product). Keep the independent-project
+disclaimer on public pages.
 
-Public pages: landing, documentation, compatibility, roadmap. Shared navigation and clear cross-links. Each page has unique title/description, canonical (when configured) and Open Graph text metadata. Machine-readable pages plus llms.txt. The original logo SVG is at site/assets/logo.svg. Production social preview raster (1200x630), og:image, and structured data validation remain follow-up work. Browser-based visual QA is pending.
+## Shared tokens
+The identical `brand.css` copies in `site/assets/` and `internal/runtime/studio/`
+are a deliberate dependency-free distribution boundary, guarded by byte-parity tests.
+Use semantic aliases in surface-specific styles; do not duplicate new brand values.
+- Ink #112841, paper #F2F8FF, surface #FFFFFF.
+- Primary action #116FBA, signal #229ED9, mark #62C7FF, sky #D7EDFF, highlight #9EDBFF.
+- Muted #49647E, line #CADBEA.
+- Success #176B46, warning #805200, danger #B42336. Pair status colors with words/icons.
+- System sans, monospace only for IDs, logs, payload fixtures and code. No external fonts.
+- Spacing 4/8/12/16/24/32 px; radius 8/12/18 px; restrained shadows.
+Primary text, muted text and white-on-primary meet the 4.5:1 normal-text target on their
+intended backgrounds (automated contrast checks). Signal and highlight are accents, not
+body text on white.
+
+## Studio next
+Preserve all actual runtime controls and tests. Replace the long stacked debug page
+with a consistent workspace shell: chat, automation, inspector, bot configuration,
+Business, Mini App and Stars. Make bot/user scope and connection state immediately visible.
+Use accessible navigation, real form labels, empty states, error text, keyboard support,
+responsive layout and reduced motion. Keep all secrets memory-only; no iframe or remote
+assets. No fake metrics, disabled feature claims or imitation of official client branding.
+
+## Public site next
+Editorial headline, real Studio screenshots only after verification, source-backed
+capabilities and semantic English documentation. No fake install command or public
+release claim. Preserve canonical metadata, preview noindex, robots, sitemap and llms.txt.
+Public site never includes live control API. Social image and deployment audit remain open.
+
+This foundation refines the pre-existing mark and establishes shared tokens; final
+layout, accessibility and visual browser review are not complete.
+
+## Workspace shell implemented
+Persistent local connection bar and seven explicit workspace destinations; selected view uses URL hash and back/forward navigation. Three-column conversation view on desktop, two-column at intermediate sizes, stacked cards on narrow screens. Only the selected view is visible; state and Control API remain unchanged. Shared brand tokens, keyboard focus and responsive layout used throughout. Browser layout/functional verification pending; no visual signoff yet.
+
+## Public landing implemented
+Replaced stale concept chat with an explicitly labeled static architecture illustration, seven-workspace capability grid, source quickstart, pinned compatibility evidence and release gates. Updated all four public pages to current source-only scope. No invented screenshots or metrics; browser visual inspection remains pending. No production deployment.

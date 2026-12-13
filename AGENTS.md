@@ -8,6 +8,9 @@ All project artifacts, code comments, documentation, commits and agent handoffs 
 3. Delegate independent tasks with bounded paths and acceptance criteria; use isolated worktrees where supported. Never run competing writes to the same files. If native subagents are unavailable, execute sequentially and explicitly report the lack of independent review.
 4. For a nontrivial task, create/update a living execution plan using PLANS.md. Keep decisions, blockers and verification current. Never replace user changes or silently revise product scope.
 
+## Current delivery priority
+Functionality first (owner direction 2026-12-12): build and verify core protocol, native SDKs, framework integration, Business and automation before final landing/Studio visual design. Existing UI remains a debugging surface.
+
 ## Non-negotiable engineering rules
 - One Go runtime; Python and Node SDKs manage the same binary and use a versioned HTTP Control API. Do not duplicate Telegram behavior in adapters.
 - Bot API wire compatibility is distinct from MTProto. No claim of compatibility without versioned, executable integration evidence.
@@ -22,5 +25,12 @@ All project artifacts, code comments, documentation, commits and agent handoffs 
 - `node --test site/tests/*.test.mjs` — site tests
 - `node site/build.mjs` — static website build
 - `node scripts/check-agents.mjs` — role configuration parity
-Go/SDK commands are planned, not yet available. Add them to this section as implemented.
-
+- `go test -race -v ./...` — runtime tests
+- `go vet ./...` — static analysis
+- `go build ./cmd/sandbox` — build local runtime
+- `go run ./cmd/sandbox` — run local Studio (source-only)
+- `node --test sdk/node/test/*.test.cjs` — native Node SDK (set TG_SANDBOX_BINARY to the built executable)
+- `python -m unittest discover -s sdk/python/tests -v` — native Python SDK (set TG_SANDBOX_BINARY and PYTHONPATH=sdk/python)
+- `python scripts/package-sdk.py` — stage unpublished native artifacts (requires pinned build tools; see docs/SDK.md)
+- `python scripts/test-installed-sdk.py` — offline install smoke for staged artifacts
+- `go build ./cmd/sandbox-mcp` — experimental local MCP stdio adapter; see docs/MCP.md. Do not expose credentials or claim host compatibility before verification.

@@ -1,0 +1,97 @@
+"""Offline installation smoke for staged, unpublished SDK artifacts."""
+import os
+import hashlib
+import json
+import tarfile
+import zipfile
+import pathlib
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+ARTIFACTS = ROOT / "dist" / "sdk"
+NPM = shutil.which("npm")
+NODE = shutil.which("node")
+
+def run(args, cwd, env=None):
+    subprocess.run([str(a) for a in args], cwd=cwd, env=env, check=True, timeout=120)
+
+def verify_notice_archives(tarballs, wheel, expected):
+    assert expected and "inventory.json" in expected
+    found = 0
+    for path in tarballs:
+        with tarfile.open(path, "r:gz") as archive:
+            prefix = "package/third-party-notices/"
+            members = [m for m in archive.getmembers() if m.isfile() and m.name.startswith(prefix)]
+            if not members:
+                continue
+            found += 1
+            assert len(members) == len(expected)
+            actual = {m.name[len(prefix):]: hashlib.sha256(archive.extractfile(m).read()).hexdigest() for m in members}
+            assert actual == expected, "Native npm notices missing or changed"
+    assert found == 1, "Expected one native npm notice bundle"
+    with zipfile.ZipFile(wheel) as archive:
+        prefix = "tg_sandbox/third_party_notices/"
+        names = [n for n in archive.namelist() if n.startswith(prefix) and not n.endswith("/")]
+        assert len(names) == len(expected)
+        actual = {n[len(prefix):]: hashlib.sha256(archive.read(n)).hexdigest() for n in names}
+        assert actual == expected, "Wheel notices missing or changed"
+    print("Both native archives contain the byte-exact reviewed notice bundle", flush=True)
+
+def main():
+    manifest = json.loads((ARTIFACTS / "manifest.json").read_text(encoding="utf-8"))
+    expected = manifest["third_party_notice_sha256"]
+    wheels = list(ARTIFACTS.glob("*.whl"))
+    assert len(wheels) == 1
+    verify_notice_archives(sorted(ARTIFACTS.glob("*.tgz")), wheels[0], expected)
+    env = dict(os.environ)
+    env.pop("PYTHONPATH", None)
+    env.pop("TG_SANDBOX_BINARY", None)
+    with tempfile.TemporaryDirectory(prefix="tg-sdk-install-") as temp:
+        work = pathlib.Path(temp)
+        node_dir = work / "node"
+        node_dir.mkdir()
+        (node_dir / "package.json").write_text('{"private":true}', encoding="utf-8")
+        tarballs = sorted(ARTIFACTS.glob("*.tgz"))
+        assert len(tarballs) == 2, "Expected SDK and native runtime tarballs"
+        run([NPM, "install", "--offline", "--ignore-scripts", "--no-audit", "--no-fund", *tarballs], node_dir, env)
+        run([NODE, "-e", """
+const assert=require('node:assert/strict');
+const {Sandbox}=require('tg-sandbox');
+(async()=>{const s=await Sandbox.start();try{
+  assert.equal((await s.botApi('getMe')).is_bot,true);
+  await s.sendMessage('/start');
+  assert.equal((await s.messages())[0].text,'/start');
+  const esm=await import('tg-sandbox');
+  assert.equal(esm.Sandbox,Sandbox);
+  assert.equal(typeof (await import('tg-sandbox/webapp')).installWebApp,'function');
+  assert.equal(typeof (await import('tg-sandbox/browser')).launchMiniAppBrowser,'function');
+}finally{await s.stop()}})().catch(e=>{console.error(e.message);process.exitCode=1});
+"""], node_dir, env)
+        installed = node_dir / "node_modules" / "@tg-sandbox" / f"runtime-{manifest['node_platform']}-{manifest['node_arch']}" / "third-party-notices"
+        assert {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in installed.iterdir()} == expected
+        print("Installed npm SDK: bundled runtime, CJS/ESM, command roundtrip and notices passed", flush=True)
+        venv = work / "venv"
+        run([sys.executable, "-m", "venv", venv], work, env)
+        python = venv / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+        wheels = list(ARTIFACTS.glob("*.whl"))
+        assert len(wheels) == 1
+        run([python, "-m", "pip", "install", "--no-index", "--no-deps", wheels[0]], work, env)
+        run([python, "-c", """
+from tg_sandbox import Sandbox
+for session in range(3):
+    with Sandbox.start() as s:
+        for _ in range(30):
+            assert s.bot_api("getMe")["is_bot"]
+        s.send_message("/start")
+        assert [m["text"] for m in s.messages()] == ["/start"]
+        print(f"Installed wheel session {session + 1}: 30 reads and one mutation passed", flush=True)
+"""], work, env)
+        installed = pathlib.Path(subprocess.check_output([str(python), "-c", "import tg_sandbox; from pathlib import Path; print(Path(tg_sandbox.__file__).parent / 'third_party_notices')"], text=True).strip())
+        assert {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in installed.iterdir()} == expected
+        print("Installed Python wheel: bundled runtime, command roundtrip and notices passed", flush=True)
+
+if __name__ == "__main__":
+    main()

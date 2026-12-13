@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tg-sandbox"
+version = "0.0.0a0"
+description = "Source-only SDK for local Telegram Bot API testing"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+aiogram = ["aiogram>=3,<4"]
+
+[tool.setuptools.packages.find]
+include = ["tg_sandbox*"]
+

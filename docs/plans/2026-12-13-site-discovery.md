@@ -1,0 +1,5 @@
+# Public SEO and LLM discovery
+Baseline 54e57b76de58fde32a909ade17dd094a983019fc. Extend existing static site rather than regenerate UI. Canonical HTTPS production only, fail-closed Cloudflare previews/missing branch, truthful WebSite/WebPage/SoftwareSourceCode and breadcrumbs, summary social metadata, linked llms index and fuller plain-text knowledge generated from shared capability/version data, static security headers, 404 noindex and plain-text content types. No fabricated reviews, pricing, release versions, domain, analytics, crawler guarantees or deployment. Tests first; full CI and independent visual/security review remain release gates.
+Implementation uses shared capabilities and pinned versions; production only JSON-LD, preview noindex, static CSP, plain-text guide, no deployment. Tests first; CI pending.
+
+RED observed in 49103770461 (two new discovery tests failed before implementation; 16 existing tests passed). Public browser 49103568091 separately passed Studio and Mini App, failed /docs/ 320 px overflow. Added narrow wrapping and diagnostic output without weakening assertion. Regression pending.

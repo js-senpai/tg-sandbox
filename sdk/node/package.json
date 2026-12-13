@@ -1,0 +1,48 @@
+{
+  "name": "tg-sandbox",
+  "version": "0.0.0-alpha.0",
+  "private": true,
+  "description": "Source-only local Telegram sandbox SDK",
+  "main": "./index.cjs",
+  "module": "./index.mjs",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.mjs",
+      "require": "./index.cjs"
+    },
+    "./webapp": {
+      "types": "./webapp.d.ts",
+      "import": "./webapp.mjs"
+    },
+    "./browser": {
+      "types": "./browser.d.ts",
+      "import": "./browser.mjs"
+    }
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "files": [
+    "index.cjs",
+    "index.mjs",
+    "index.d.ts",
+    "README.md",
+    "webapp.mjs",
+    "webapp.d.ts",
+    "browser.mjs",
+    "browser.d.ts"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.cjs"
+  },
+  "optionalDependencies": {
+    "@tg-sandbox/runtime-linux-x64": "0.0.0-alpha.0",
+    "@tg-sandbox/runtime-linux-arm64": "0.0.0-alpha.0",
+    "@tg-sandbox/runtime-darwin-x64": "0.0.0-alpha.0",
+    "@tg-sandbox/runtime-darwin-arm64": "0.0.0-alpha.0",
+    "@tg-sandbox/runtime-win32-x64": "0.0.0-alpha.0",
+    "@tg-sandbox/runtime-win32-arm64": "0.0.0-alpha.0"
+  }
+}
