@@ -91,3 +91,21 @@ test('CloudStorage uses explicit async host transport and callbacks',async()=>{
  await new Promise(resolve=>t.Telegram.WebApp.CloudStorage.getKeys(err=>{assert.ok(err);resolve()}));
  no.dispose();
 });
+
+test('openInvoice uses local host and reports one completion',async()=>{
+ const {installWebApp}=await import('../webapp.mjs');
+ const win=target(),events=[];
+ const link='https://tg-sandbox.invalid/invoice/123456-1';
+ let finish;
+ const host=installWebApp(manifest(),{target:win,onInvoice:()=>new Promise(resolve=>{finish=resolve})});
+ const app=win.Telegram.WebApp;
+ app.onEvent('invoiceClosed',e=>events.push(e));
+ assert.throws(()=>app.openInvoice('https://t.me/invoice'));
+ const result=new Promise(resolve=>app.openInvoice(link,resolve));
+ assert.throws(()=>app.openInvoice(link));
+ await Promise.resolve();
+ finish('paid');
+ assert.equal(await result,'paid');
+ assert.deepEqual(events,[{url:link,status:'paid'}]);
+ host.dispose();
+});
