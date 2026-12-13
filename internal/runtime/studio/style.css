@@ -14,7 +14,7 @@
 
 #mini-app-workspace .tool-panel h3:not(:first-child){margin-top:20px}#mini-init-data{font-family:ui-monospace,monospace;overflow-wrap:anywhere}#mini-manifest{max-height:280px}
 
-/* Signal Chamber workspace shell: shared tokens, no external resources. */
+/* Local Studio workspace shell: shared tokens, no external resources. */
 :root{--header-height:132px;--panel-border:var(--brand-line)}
 body{font-size:14px;line-height:1.5;min-height:100dvh}
 [hidden]{display:none!important}
@@ -105,3 +105,6 @@ button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-vis
  .chathead{padding:12px}.actions button{max-width:100%;overflow-wrap:anywhere}
 }
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+/* Relay Gate is light-on-dark; preserve the existing accessible Studio layout. */
+.brand img{background:#080c14;border-radius:10px;padding:4px;box-sizing:border-box}

@@ -34,6 +34,9 @@ test('Pages output rejects unexpected files and broken links',async()=>{
   await assert.rejects(verifyOutput(root,config),/Missing fragment/);
   await writeFile(path,html.replace('</main>','<script src="/assets/extra.js"></script></main>'));
   await assert.rejects(verifyOutput(root,config),/Executable or embedded content/);
+  await writeFile(path,html);
+  await writeFile(join(root,'assets/experience.mjs'),'// unexpected modification');
+  await assert.rejects(verifyOutput(root,config),/Asset differs from reviewed source/);
  }finally{await rm(root,{recursive:true,force:true})}
 });
 test('Pages output rejects symlinks, stale sitemap and indexing mismatches',async()=>{

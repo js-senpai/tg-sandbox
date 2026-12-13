@@ -9,7 +9,7 @@
         {
           "id": "what-is-it",
           "title": "What is TG Sandbox?",
-          "body": "<p>TG Sandbox is a source-only local emulator of the HTTP Bot API, with virtual users, a browser Studio and deterministic testing. Your existing bot remains a separate application. The sandbox controls the test environment and returns API-shaped responses.</p><div class=\"docs-flow\"><div><small>01 / APPLICATION</small><strong>Your bot</strong><span>Node.js or Python</span></div><span aria-hidden=\"true\">↔</span><div><small>02 / LOCAL API</small><strong>TG Sandbox</strong><span>Shared Go runtime</span></div><span aria-hidden=\"true\">↔</span><div><small>03 / FIXTURES</small><strong>Studio</strong><span>Virtual users and chats</span></div></div>"
+          "body": "<p>TG Sandbox is a source-only local emulator of the HTTP Bot API, with virtual users, a browser Studio and deterministic testing. Your existing bot remains a separate application. The sandbox controls the test environment and returns API-shaped responses.</p><div class=\"docs-flow\"><div><small>01 / APPLICATION</small><strong>Your bot</strong><span>Node.js or Python</span></div><span aria-hidden=\"true\">↔</span><div><small>02 / LOCAL API</small><strong>TG Sandbox</strong><span>Shared Go runtime</span></div><span aria-hidden=\"true\">↔</span><div><small>03 / FIXTURES</small><strong>Studio</strong><span>Virtual users and chats</span></div></div><p>The runtime serves the embedded Studio using plain HTML, CSS and JavaScript. SQLite is optional. The website is not a Bot API endpoint.</p>"
         },
         {
           "id": "choose-stack",

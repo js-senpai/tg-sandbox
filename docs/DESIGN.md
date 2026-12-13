@@ -51,3 +51,6 @@ Persistent local connection bar and seven explicit workspace destinations; selec
 
 ## Public landing implemented
 Replaced stale concept chat with an explicitly labeled static architecture illustration, seven-workspace capability grid, source quickstart, pinned compatibility evidence and release gates. Updated all four public pages to current source-only scope. No invented screenshots or metrics; browser visual inspection remains pending. No production deployment.
+
+## Owner Relay integration (2026-12-13)
+The owner's latest public design at 88a1328 supersedes Signal Chamber for the website. Retain Relay Gate mark, deep ink #080C14, icy blue #A0C6FF, white #F3F5F9 and secondary #9DAABD; original geometric mark, deterministic WebGL morph with Canvas2D and static fallback, one four-step walkthrough, responsive static documentation portal. See the imported design plans. Source runtime and SDK evidence remain canonical; the public animation is an illustration, not actual bot execution. Studio preserves the existing functional layout and accessible light tokens; shares Relay Gate on a dark tile. No official Telegram logos, no new fonts or remote dependencies. Integration CI and owner visual review pending.
