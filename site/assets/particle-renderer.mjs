@@ -25,24 +25,24 @@ varying float v_depth;
 varying float v_light;
 void main(){
  float d=length(gl_PointCoord-vec2(.5));
- float alpha=(1.0-smoothstep(.18,.5,d))*(.33+.55*v_depth);
+ float alpha=(1.0-smoothstep(.18,.5,d))*(.42+.55*v_depth);
  vec3 color=mix(vec3(.14,.32,.72),vec3(.78,.91,1.0),pow(v_depth,.8));
  color=mix(color,vec3(.42,.86,1.0),step(.94,v_light)*.8);
- gl_FragColor=vec4(color,alpha);
+ gl_FragColor=vec4(color*alpha,alpha);
 }`;
 function shader(gl,type,source){const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;}
 function gpu(canvas,targets){
- const gl=canvas.getContext('webgl',{alpha:true,antialias:false,premultipliedAlpha:false,preserveDrawingBuffer:false});
+ const gl=canvas.getContext('webgl',{alpha:true,antialias:false,premultipliedAlpha:true,preserveDrawingBuffer:false});
  if(!gl)return null;
  const program=gl.createProgram();gl.attachShader(program,shader(gl,gl.VERTEX_SHADER,vertex));gl.attachShader(program,shader(gl,gl.FRAGMENT_SHADER,fragment));gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));gl.useProgram(program);
  const buffers=targets.map(data=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);return b;});
  const loc=n=>gl.getUniformLocation(program,n);const attr=['a_from','a_to'].map(n=>gl.getAttribLocation(program,n));
  const uniforms=['u_mix','u_aspect','u_yaw','u_pitch','u_size'].map(loc);
- gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);gl.clearColor(0,0,0,0);
+ gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.clearColor(0,0,0,0);
  let oldFrom=-1,oldTo=-1;
  return (m,yaw,pitch,dpr)=>{if(gl.isContextLost())return;gl.viewport(0,0,canvas.width,canvas.height);gl.clear(gl.COLOR_BUFFER_BIT);
  if(oldFrom!==m.from||oldTo!==m.to){[m.from,m.to].forEach((k,i)=>{gl.bindBuffer(gl.ARRAY_BUFFER,buffers[k]);gl.enableVertexAttribArray(attr[i]);gl.vertexAttribPointer(attr[i],3,gl.FLOAT,false,0,0);});oldFrom=m.from;oldTo=m.to;}
- [m.mix,canvas.width/canvas.height,yaw,pitch,2.05*dpr].forEach((v,i)=>gl.uniform1f(uniforms[i],v));gl.drawArrays(gl.POINTS,0,targets[0].length/3);
+ [m.mix,canvas.width/canvas.height,yaw,pitch,2.55*dpr].forEach((v,i)=>gl.uniform1f(uniforms[i],v));gl.drawArrays(gl.POINTS,0,targets[0].length/3);
  };
 }
 function software(canvas,targets){
@@ -56,11 +56,11 @@ export function createParticleScene(stage,{reduced=matchMedia('(prefers-reduced-
  let canvas=stage.querySelector('[data-particle-canvas]');const fallback=stage.querySelector('[data-particle-fallback]');
  if(!canvas||!fallback)return null;
  let draw=null,targets=null,progress=0,x=0,y=0,frame=0,visible=true,mode='static';
- const showStatic=()=>{stage.dataset.particleRenderer='static';canvas.hidden=true;fallback.hidden=false;};
- function init(){if(reduced.matches){showStatic();return;}if(draw){canvas.hidden=false;fallback.hidden=true;stage.dataset.particleRenderer=mode;return;}targets=createTargets(matchMedia('(max-width:660px)').matches?4800:11000);
+ const showStatic=()=>{stage.dataset.particleRenderer='static';canvas.hidden=true;fallback.removeAttribute('hidden');};
+ function init(){if(reduced.matches){showStatic();return;}if(draw){canvas.hidden=false;fallback.setAttribute('hidden','');stage.dataset.particleRenderer=mode;return;}targets=createTargets(matchMedia('(max-width:660px)').matches?4800:11000);
  try{draw=gpu(canvas,targets);if(draw)mode='webgl';}catch{const next=canvas.cloneNode();canvas.replaceWith(next);canvas=next;}
  if(!draw){try{draw=software(canvas,targets);if(draw)mode='canvas2d';}catch{}}
- if(draw){canvas.hidden=false;fallback.hidden=true;stage.dataset.particleRenderer=mode;}else showStatic();
+ if(draw){canvas.hidden=false;fallback.setAttribute('hidden','');stage.dataset.particleRenderer=mode;}else showStatic();
  }
  function paint(){frame=0;if(!draw||!visible||reduced.matches)return;const r=canvas.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,1.6);const w=Math.max(1,Math.round(r.width*dpr)),h=Math.max(1,Math.round(r.height*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}draw(morphAt(progress),.12+progress*.92+x*.18,-.10+progress*.16+y*.16,dpr);stage.dataset.morph=progress.toFixed(3);}
  function schedule(){if(!frame)frame=requestAnimationFrame(paint);}

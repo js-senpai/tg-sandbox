@@ -38,7 +38,7 @@ try{
  const screenshot=async name=>{const r=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});await writeFile('site/browser-artifacts/'+name+'.png',Buffer.from(r.data,'base64'));};
  const size=async(width,height,mobile=false)=>send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile});
  const noOverflow=async()=>assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true,'Horizontal overflow');
- await size(1440,900);await open('/');await delay(1200);await noOverflow();assert.ok(['webgl','canvas2d'].includes(await evaluate('document.querySelector("[data-particle-stage]").dataset.particleRenderer')),'Particle renderer initialized');await screenshot('01-desktop-hero');
+ await size(1440,900);await open('/');await delay(1200);await noOverflow();assert.ok(['webgl','canvas2d'].includes(await evaluate('document.querySelector("[data-particle-stage]").dataset.particleRenderer')),'Particle renderer initialized');assert.equal(await evaluate('getComputedStyle(document.querySelector("[data-particle-fallback]")).display'), 'none', 'SVG fallback must be hidden when particles render');console.log('Particle renderer: '+await evaluate('document.querySelector("[data-particle-stage]").dataset.particleRenderer'));await screenshot('01-desktop-hero');
  const chapters=['arrange','act','assert'];
  for(let i=0;i<chapters.length;i++){
    const state=await evaluate('(()=>{const el=document.querySelector("[data-story]");const r=el.getBoundingClientRect();const p='+[.12,.5,.9][i]+';scrollTo(0,scrollY+r.top-innerHeight*.42+p*(r.height-innerHeight*.4));return true})()');

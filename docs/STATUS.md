@@ -45,3 +45,5 @@ Final visual refinement `d51014d` [CI run 49120132953](https://github.com/js-sen
 
 ## Relay motion design
 Owner requested Remix-quality visual storytelling with unique logo. Replaced the hero and Fieldwork visual system with Relay Gate and continuous original 3D particle morph. Prior fixture model and planned feature status unchanged. Red CI: 49120552787, 13 pass, 2 expected new failures. Green, browser and preview verification pending. No independent reviewer or legal clearance.
+
+Initial Relay green [49120874984](https://github.com/js-senpai/tg-sandbox/actions/runs/49120874984): 15/15 Node tests, four-page build and browser smoke passed. Actual screenshot review found SVG fallback visible behind particles (SVG hidden property did not reflect). Fixed via attribute and added browser regression; refined headline and particle brightness, easing and initial pose. Final verification pending.
