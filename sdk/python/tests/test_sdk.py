@@ -473,8 +473,10 @@ class SandboxTests(unittest.TestCase):
             with root.create_bot("Snapshot", "snapshot_sdk_bot") as child:
                 with self.assertRaisesRegex(RuntimeError, "HTTP 404"):
                     child.list_snapshots()
-                with self.assertRaisesRegex(RuntimeError, "HTTP 409"):
-                    root.create_snapshot("multi")
+                root.create_snapshot("multi")
+                child.send_message("child later")
+                root.restore_snapshot("multi")
+                self.assertEqual(child.messages(), [])
 
     def test_missing_binary(self):
         with self.assertRaises(OSError):

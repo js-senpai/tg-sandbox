@@ -443,6 +443,6 @@ test('snapshot SDK restores scenario baseline, queues and balances',async()=>{
   assert.deepEqual(await root.listSnapshots(),[]);
   await assert.rejects(root.restoreSnapshot('baseline'),/HTTP 404/);
   const child=await root.createBot({first_name:'Snapshot',username:'snapshot_sdk_bot'});
-  try{await assert.rejects(child.listSnapshots(),/HTTP 404/);await assert.rejects(root.createSnapshot('multi'),/HTTP 409/)}finally{await child.stop()}
+  try{await assert.rejects(child.listSnapshots(),/HTTP 404/);await root.createSnapshot('multi');await child.sendMessage('child later');await root.restoreSnapshot('multi');assert.deepEqual(await child.messages(),[])}finally{await child.stop()}
  }finally{await root.stop()}
 });

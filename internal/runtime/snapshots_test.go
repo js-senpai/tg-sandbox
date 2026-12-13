@@ -74,3 +74,41 @@ func TestSnapshotRejectsStaleWriter(t *testing.T){
  sharedGroupPost(t,h,snapshotPath,`{"action":"restore","name":"base"}`,503)
  if len(h.messages)!=0||len(other.messages)!=1{t.Fatal("stale restore mutated state")}
 }
+
+func TestMultiBotSnapshotAtomicRestore(t *testing.T){
+ db:=filepath.Join(t.TempDir(),"multi-snapshot.sqlite")
+ h,err:=Open(db,"123456:local_test",controlKey);if err!=nil{t.Fatal(err)};defer func(){h.Close()}()
+ child,token:=addBot(t,h,"Second","multi_snapshot_bot")
+ b:=h.registry.bots[child]
+ owner:=createAccount(t,h,"Owner")
+ id:=createGroupFixture(t,h,owner,"group")
+ path:=fmt.Sprintf("%s/%d",groupsPath,id)
+ scoped:=fmt.Sprintf("/sandbox/v1/bots/%d",child)
+ ctrl:=func(path,body string,want int){t.Helper();sharedGroupPost(t,h,path,body,want)}
+ ctrl(fmt.Sprintf("%s/users/%d/attach",scoped,owner),`{"source_bot_id":123456}`,200)
+ ctrl(path+"/attach",fmt.Sprintf(`{"bot_id":%d}`,child),200)
+ ctrl(path+"/messages",fmt.Sprintf(`{"user_id":%d,"text":"baseline"}`,owner),200)
+ ctrl(paymentBalancePath,`{"user_id":100001,"balance":50}`,200)
+ ctrl(scoped+ "/payments/balance",`{"user_id":100001,"balance":70}`,200)
+ ctrl(snapshotPath,`{"action":"create","name":"multi"}`,200)
+ ctrl(path+"/messages",fmt.Sprintf(`{"user_id":%d,"text":"later"}`,owner),200)
+ ctrl(fmt.Sprintf("/sandbox/v1/users/%d/settings",owner),`{"is_premium":true}`,200)
+ later:=createAccount(t,h,"Later")
+ ctrl(fmt.Sprintf("%s/users/%d/attach",scoped,later),`{"source_bot_id":123456}`,200)
+ ctrl(scoped+"/payments/balance",`{"user_id":100001,"balance":10}`,200)
+ b.scenarioMu.Lock();code,_:=call(t,h,"POST",snapshotPath,`{"action":"restore","name":"multi"}`,controlKey);b.scenarioMu.Unlock()
+ if code!=409{t.Fatal(code)}
+ b.mu.Lock();b.polling=true;b.mu.Unlock()
+ ctrl(snapshotPath,`{"action":"restore","name":"multi"}`,409)
+ b.mu.Lock();b.polling=false;b.mu.Unlock()
+ if _,err=h.store.db.Exec("CREATE TRIGGER reject_multi_restore BEFORE UPDATE ON sandbox_bots BEGIN SELECT RAISE(ABORT,'fixture'); END");err!=nil{t.Fatal(err)}
+ ctrl(snapshotPath,`{"action":"restore","name":"multi"}`,503)
+ if len(h.messages)!=2||len(b.messages)!=2||b.payments.Balances[100001]!=10||!b.accounts[owner].User.IsPremium{t.Fatal("partial rollback")}
+ if _,err=h.store.db.Exec("DROP TRIGGER reject_multi_restore");err!=nil{t.Fatal(err)}
+ ctrl(snapshotPath,`{"action":"restore","name":"multi"}`,200)
+ check:=func(){t.Helper();if len(h.messages)!=1||len(b.messages)!=1||b.payments.Balances[100001]!=70||h.payments.Balances[100001]!=50||len(h.accounts)!=2||len(b.accounts)!=2||h.accounts[owner].User.IsPremium||b.accounts[owner].User.IsPremium||!h.registry.validSharedAccounts()||!h.registry.validSharedGroups(){t.Fatal("multi restore mismatch")}}
+ check()
+ if b.token!=token{t.Fatal("credentials changed")}
+ if err=h.Close();err!=nil{t.Fatal(err)}
+ h,err=Open(db,"123456:local_test",controlKey);if err!=nil{t.Fatal(err)};b=h.registry.bots[child];check()
+}
