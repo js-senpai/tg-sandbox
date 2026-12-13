@@ -81,6 +81,7 @@ func TestMultiBotSnapshotAtomicRestore(t *testing.T){
  child,token:=addBot(t,h,"Second","multi_snapshot_bot")
  b:=h.registry.bots[child]
  owner:=createAccount(t,h,"Owner")
+ sharedGroupPost(t,h,fmt.Sprintf("/sandbox/v1/users/%d/settings",owner),`{"is_premium":false}`,200)
  id:=createGroupFixture(t,h,owner,"group")
  path:=fmt.Sprintf("%s/%d",groupsPath,id)
  scoped:=fmt.Sprintf("/sandbox/v1/bots/%d",child)
