@@ -4,12 +4,12 @@ import json
 from pathlib import Path, PurePosixPath
 import sys
 
-# Fingerprints of the complete reviewed candidate inventories from run 49116433624.
+# Fingerprints of the complete reviewed candidate inventories from run 49126756221.
 # This is a release-review gate, not a claim that all embedded code is cleared.
 REVIEWED = {
-    "linux/amd64": "39e897dfe86e181aa96796410b9a419487ba85bbbad74f35e84042031f9910a0",
-    "darwin/arm64": "98a9f6793bfb3b7a83ade759cc2d2f726d23d8139303cff8c413f69b4e16cab0",
-    "windows/amd64": "d9c1e7ba21ad74094039479d43671f0e59de4604e482ccf7d7c2aa2e611110a9",
+    "linux/amd64": "85c25e168753c9dbc9a11f6bf25aa1f5e43b889eb97e2ae0b99e08f427198d2c",
+    "darwin/arm64": "15c1a929828b710535bd832f87463c2a3269dfc5b1bcf88f8e0013a7713e66bc",
+    "windows/amd64": "75e9703305bcd06f9f4fed68742811c16614852ce89eaad8e3ba8729e7277a8b",
 }
 
 def sha(raw):
@@ -31,7 +31,8 @@ def fingerprint(obj):
         if key in modules:
             raise ValueError("duplicate linked module")
         modules[key] = {"sum": module["sum"], "files": file_map(module["candidates"])}
-    canon = {"compiler": obj["compiler"], "go_toolchain": file_map(obj["go_toolchain"]), "modules": modules}
+    canon = {"compiler": obj["compiler"], "go_toolchain": file_map(obj["go_toolchain"]), "modules": modules,
+             "stdlib": file_map(obj["stdlib_notice_candidates"])}
     return sha(json.dumps(canon, sort_keys=True, separators=(",", ":")).encode("utf-8"))
 
 def stage(root, out, obj, expected):
@@ -41,7 +42,7 @@ def stage(root, out, obj, expected):
     contents = {}
     manifest = {"status": "unpublished development notice bundle; not legal clearance",
                 "compiler": obj["compiler"], "inventory_sha256": expected,
-                "go_toolchain": [], "modules": []}
+                "go_toolchain": [], "stdlib_candidates": [], "modules": []}
     def add(directory, rows):
         records = []
         for row in rows:
@@ -64,6 +65,7 @@ def stage(root, out, obj, expected):
             records.append({"source": name, "file": dest, "sha256": sha(raw)})
         return records
     manifest["go_toolchain"] = add("go-toolchain", obj["go_toolchain"])
+    manifest["stdlib_candidates"] = add("stdlib-review", obj["stdlib_notice_candidates"])
     for index, module in enumerate(sorted(obj["modules"], key=lambda m: m["path"])):
         directory = f"module-{index:03d}"
         if module["directory"] != directory:
@@ -72,9 +74,10 @@ def stage(root, out, obj, expected):
                                      "sum": module["sum"], "files": add(directory, module["candidates"])})
     contents["inventory.json"] = (json.dumps(manifest, indent=2) + "\n").encode("utf-8")
     contents["README.txt"] = (
-        "Third-party notices preserved from the reviewed native module inventory.\n"
+        "Third-party notices preserved from the reviewed native module and selected standard library inventories.\n"
         "These development artifacts are unpublished; the project license, generated code provenance,\n"
-        "additional standard library notices and public redistribution approval remain release gates.\n"
+        "complete notice coverage and public redistribution approval remain release gates.\n"
+        "Conditional notices are preserved as candidates; inclusion does not establish linked code.\n"
         "See inventory.json for exact source names and hashes.\n"
     ).encode("utf-8")
     out.mkdir(parents=True)

@@ -25,6 +25,7 @@ jobs:
       - run: python scripts/test-license-inventory.py
       - run: python scripts/test-selected-provenance.py
       - run: python scripts/test-native-notices.py
+      - run: python scripts/test-stdlib-bundle.py
       - run: python scripts/test-wheel-notices.py
       - run: python scripts/package-sdk.py
         env:

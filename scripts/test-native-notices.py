@@ -21,7 +21,7 @@ class NativeNoticeTests(unittest.TestCase):
         def row(directory, name):
             raw = (root / directory / name).read_bytes()
             return {"file": name, "sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw)}
-        obj = {"compiler": "go1.test", "testdata_selected": [],
+        obj = {"compiler": "go1.test", "testdata_selected": [], "stdlib_notice_candidates": [],
                "go_toolchain": [row("go-toolchain", "LICENSE")],
                "modules": [{"path": "example.org/mod", "version": "v1.0.0", "sum": "h1:test",
                             "directory": "module-000", "candidates": [row("module-000", "LICENSE"),

@@ -105,3 +105,5 @@
 
 
 
+
+- Expanded fingerprint-gated unpublished native notice bundle with selected standard-library ancestor candidate texts; local red/green and three archived inventory checks completed, new packaging matrix pending. Generated modernc GNU marker context review remains a public-release blocker.
