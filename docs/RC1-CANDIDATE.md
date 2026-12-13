@@ -47,3 +47,24 @@ All use Go 1.27.5. Archive SHA-256 values checked against each artifact's manife
 - Known gates: independent review unavailable; public redistribution and project-license obligations remain open. No release authorization. Source version metadata remains pre-alpha.
 
 Next: targeted private candidate acceptance/independent review if available; resolve only concrete findings. If a code or package metadata change is made, select a new immutable candidate and verify its own CI/artifacts. Public release is a separate decision.
+
+
+## Private installed-artifact acceptance
+
+Private installed-artifact acceptance, 2026-12-13: exact frozen candidate e2744cf, Linux x64 CI artifact 16690489198. Local Linux x86_64, Node 22.16.0, Python 3.13.5; clean mode-0700 temporary directory. All three archive hashes and both installed executable hashes match the frozen record (binary fc5c36ee2df176ed0e52a4237c03f5c0c4468e5b96ace096c4e5bc93ceb6ae02). npm install --offline --ignore-scripts --no-audit --no-fund with the two local tarballs and isolated cache; python -m venv and pip install --no-index --no-deps local wheel; exit 0. Run the actual bundled binaries (no source rebuild or override). Eleven acceptance checks passed (exit 0): Node-owned runtime startup, embedded Relay Studio HTTP/assets, control auth/cross-origin rejection, Python attach to Node-owned runtime with Unicode update/reply and continued owner operation after attached close, multi-bot message isolation, snapshot restore, single 429 fault and recovery, invalid UTF-8 rejection with no mutation, persisted SQLite restart with new token and 0600 database, Python-owned independent runtime isolation, byte-exact installed notices in both SDKs. Used synthetic fixture values only; removed temporary installs and database after stopping all owned processes. This is additional local self-acceptance, not independent QA or a new Mac/Windows manual test; their offline install evidence remains CI. No new findings, runtime change, public redistribution, package version change, tag, production deployment or merge. Latest documentation-only HEAD a1e99a2 also passed all nine workflow categories (foundation 49149223074, runtime 49149223044, SDK 49149223099, frameworks 49149223047, MCP 49149223018, browser 49149222964, advisory 49149223075, packaging 49149223134, upgrade 49149222973). Candidate remains e2744cf.
+
+| Check | Result |
+| --- | --- |
+| Node-owned bundled runtime startup | PASS |
+| Embedded Relay Studio HTTP and dark theme asset | PASS |
+| Control authentication and cross-origin rejection | PASS |
+| Python attaches to Node-owned runtime; Unicode update and reply; attached close does not stop owner | PASS |
+| Multi-bot message isolation | PASS |
+| Snapshot restore | PASS |
+| Single 429 fault and recovery | PASS |
+| Invalid UTF-8 rejected without history mutation | PASS |
+| SQLite restart, mode 0600, fresh synthetic token | PASS |
+| Python-owned runtime and independent process isolation | PASS |
+| Byte-exact installed notices in both SDKs | PASS |
+
+Next: private owner/independent QA acceptance if available, then the separate public-distribution decisions. Do not keep repeating green self-checks or publish before the existing gates are satisfied.

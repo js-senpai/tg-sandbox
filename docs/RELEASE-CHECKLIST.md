@@ -46,3 +46,5 @@ Owner scope decision (2026-12-13): keep one proportionate license/brand checklis
 - [x] URL/form UTF-8 boundary and no-mutation HTTP integration tests passed on e2744cf (runtime 49148878085).
 
 - [x] Candidate release notes and exact artifact hashes recorded in [RC1-CANDIDATE.md](RC1-CANDIDATE.md); internal RC1 designation, alpha package metadata unchanged.
+
+- [x] Local private acceptance of exact frozen Linux candidate: offline Node/Python install, matching installed executable and notice hashes, 11 scoped checks passed; [evidence](RC1-CANDIDATE.md). Independent QA remains open; no broader platform acceptance claim.
