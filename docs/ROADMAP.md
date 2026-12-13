@@ -155,3 +155,6 @@ Single-bot capture/restore and atomic SQLite rollback implemented; CI pending. N
 
 ## Native snapshot SDK and replay
 Native SDK methods and replay/capacity/stale-writer tests implemented; CI pending. Next fixed-topology multi-bot snapshots; no cross-process snapshot export yet.
+
+## Fixed-topology multi-bot snapshots
+Whole environment capture and atomic restore implemented, CI pending. Topology recreation and cross-process snapshot portability are not supported. Next scenario import/export and fault injection.

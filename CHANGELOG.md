@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — 2026-12-13
+- Extended snapshots to fixed-topology multi-bot environments with atomic shared-state restoration (CI pending).
 - Added native snapshot SDK APIs and replay, capacity and stale-writer tests (CI pending).
 - Added bounded local named snapshots with single-bot restore and atomic SQLite account rollback (CI pending).
 - Added native scenario SDK APIs, typed reports and four real polling scenario fixtures (CI pending).
