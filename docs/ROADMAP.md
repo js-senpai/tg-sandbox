@@ -134,3 +134,6 @@ Synthetic persistent invoice links, atomic checkout/status, native SDK and expli
 
 ## Browser invoice checkout
 Opt-in trusted browser checkout handler and real Chromium payment regression implemented; CI pending. Next verify browser and full regression gates, then virtual recurring subscription fixtures.
+
+## Recurring Stars
+Link subscription, virtual-clock renewal, cancellation, local user re-enable, renewal refunds and persistence implemented; CI pending. Next native SDK helpers and explicit renewal edge-case coverage.

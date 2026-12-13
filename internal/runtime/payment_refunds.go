@@ -20,11 +20,13 @@ func(s *server)paymentCharge(mid int64)string{return fmt.Sprintf("sandbox-charge
 func(s *server)validPaymentReceipts()bool{
  records:=map[string]InvoiceRecord{}
  for mid,r:=range s.payments.Invoices{records[s.paymentCharge(mid)]=r}
+ for charge,v:=range s.payments.Renewals{r:=s.payments.Invoices[v.InvoiceID];r.Status="paid";if v.Refunded{r.Status="refunded"};records[charge]=r}
  paid,refunded:=map[string]bool{},map[string]bool{}
  for _,m:=range s.messages{
   if m.SuccessfulPayment!=nil{
    p:=m.SuccessfulPayment;r,ok:=records[p.TelegramPaymentChargeID]
    if !ok||paid[p.TelegramPaymentChargeID]||m.Chat.ID!=r.UserID||m.From.ID!=r.UserID||p.Currency!="XTR"||p.TotalAmount!=r.Invoice.TotalAmount||p.InvoicePayload!=r.Payload||r.Status!="paid"&&r.Status!="refunded"{return false}
+   if r.Period==0{if p.IsRecurring||p.IsFirstRecurring||p.SubscriptionExpirationDate!=0{return false}}else if v,renewal:=s.payments.Renewals[p.TelegramPaymentChargeID];renewal{if !p.IsRecurring||p.IsFirstRecurring||m.Date!=v.Date||p.SubscriptionExpirationDate!=v.Date+r.Period{return false}}else if !p.IsRecurring||!p.IsFirstRecurring||p.SubscriptionExpirationDate!=m.Date+r.Period{return false}
    paid[p.TelegramPaymentChargeID]=true
   }
   if m.RefundedPayment!=nil{
@@ -43,12 +45,14 @@ func(s *server)refundStarPayment(w http.ResponseWriter,p map[string]any){
  s.mu.Lock();defer s.mu.Unlock()
  var mid int64;var record InvoiceRecord
  for id,r:=range s.payments.Invoices{if r.UserID==uid&&s.paymentCharge(id)==charge&&r.Status=="paid"{mid=id;record=r;break}}
+ renewal,isRenewal:=s.payments.Renewals[charge]
+ if mid==0&&isRenewal&&!renewal.Refunded{record=s.payments.Invoices[renewal.InvoiceID];if record.UserID==uid{mid=renewal.InvoiceID}}
  if mid==0{fail(w,400,"Bad Request: payment not refundable");return}
  amount:=record.Invoice.TotalAmount
  if s.payments.MerchantBalance<amount||s.payments.Balances[uid]>maxStars-amount||len(s.messages)>=10000||s.messageUpdates&&len(s.updates)>=10000{fail(w,429,"Sandbox refund capacity reached");return}
  before:=s.checkpoint()
  s.payments.MerchantBalance-=amount;s.payments.Balances[uid]+=amount
- record.Status="refunded";s.payments.Invoices[mid]=record
+ if isRenewal{renewal.Refunded=true;s.payments.Renewals[charge]=renewal}else{record.Status="refunded";if record.Period>0{record.Ended=true;record.AutoRenew=false};s.payments.Invoices[mid]=record}
  account:=s.accounts[uid]
  m:=s.addMessage(account.User,account.chat(),"")
  if s.payments.Clock>0{m.Date=s.payments.Clock}
@@ -86,13 +90,16 @@ func(s *server)controlPaymentClock(w http.ResponseWriter,r *http.Request){
  s.mu.Lock();defer s.mu.Unlock()
  now:=s.payments.Clock;if now==0{now=time.Now().Unix()}
  if now>253402300789-p.Advance{fail(w,400,"Bad Request: virtual clock overflow");return}
- before:=s.checkpoint();now+=p.Advance;s.payments.Clock=now
+ snapshot:=s.capture();before:=&snapshot;now+=p.Advance;s.payments.Clock=now
  expired:=int64(0)
  for mid,record:=range s.payments.Invoices{
   if record.Status=="pending"&&(record.Deadline==0||record.Deadline<=now){
    record.Status="open";record.QueryID="";record.Deadline=0;s.payments.Invoices[mid]=record;expired++
   }
  }
+ renewed,ended,ok:=s.renewSubscriptions(now)
+ if !ok{s.restore(snapshot);fail(w,429,"Sandbox subscription renewal capacity reached");return}
+ if s.store==nil{before=nil}
  if !s.commitState(w,before){return}
- send(w,200,map[string]int64{"unix_time":now,"expired_checkouts":expired},"")
+ send(w,200,map[string]int64{"unix_time":now,"expired_checkouts":expired,"renewed_subscriptions":renewed,"ended_subscriptions":ended},"")
 }

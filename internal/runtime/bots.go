@@ -72,7 +72,7 @@ func(s *server)controlBots(w http.ResponseWriter,r *http.Request){
   if r.Method!="GET"{fail(w,405,"Method not allowed");return}
   send(w,200,botCredentials{Bot:b.currentBot(),Token:b.token},"");return
  }
- if suffix!="payments/link-checkout"&&suffix!="payments/link-status"&&suffix!="payments/clock"&&suffix!="payments/balance"&&suffix!="payments/checkout"&&suffix!="mini-app/storage"&&suffix!="mini-app/data"&&suffix!="mini-app/allow"&&suffix!="mini-app/launch"&&suffix!="mini-app/init-data"&&suffix!="messages"&&suffix!="callbacks"&&suffix!="keyboards"&&suffix!="users"&&suffix!="documents"&&suffix!="photos"&&suffix!="media-groups"&&suffix!="webhook/allow"&&suffix!="groups"&&!strings.HasPrefix(suffix,"groups/")&&!strings.HasPrefix(suffix,"users/")&&!strings.HasPrefix(suffix,"business/"){fail(w,404,"Unknown scoped control method");return}
+ if suffix!="payments/subscription"&&suffix!="payments/link-checkout"&&suffix!="payments/link-status"&&suffix!="payments/clock"&&suffix!="payments/balance"&&suffix!="payments/checkout"&&suffix!="mini-app/storage"&&suffix!="mini-app/data"&&suffix!="mini-app/allow"&&suffix!="mini-app/launch"&&suffix!="mini-app/init-data"&&suffix!="messages"&&suffix!="callbacks"&&suffix!="keyboards"&&suffix!="users"&&suffix!="documents"&&suffix!="photos"&&suffix!="media-groups"&&suffix!="webhook/allow"&&suffix!="groups"&&!strings.HasPrefix(suffix,"groups/")&&!strings.HasPrefix(suffix,"users/")&&!strings.HasPrefix(suffix,"business/"){fail(w,404,"Unknown scoped control method");return}
  clone:=r.Clone(r.Context());clone.URL.Path="/sandbox/v1/"+suffix;clone.URL.RawPath=""
  b.ServeHTTP(w,clone)
 }

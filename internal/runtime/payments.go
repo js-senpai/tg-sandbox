@@ -24,6 +24,9 @@ type SuccessfulPayment struct{
  InvoicePayload string `json:"invoice_payload"`
  TelegramPaymentChargeID string `json:"telegram_payment_charge_id"`
  ProviderPaymentChargeID string `json:"provider_payment_charge_id"`
+ SubscriptionExpirationDate int64 `json:"subscription_expiration_date,omitempty"`
+ IsRecurring bool `json:"is_recurring,omitempty"`
+ IsFirstRecurring bool `json:"is_first_recurring,omitempty"`
 }
 type PreCheckoutQuery struct{
  ID string `json:"id"`
@@ -40,6 +43,11 @@ type InvoiceRecord struct{
  QueryID string `json:"query_id,omitempty"`
  Deadline int64 `json:"deadline,omitempty"`
  Link string `json:"link,omitempty"`
+ Period int64 `json:"subscription_period,omitempty"`
+ Expires int64 `json:"subscription_expires,omitempty"`
+ BotCanceled bool `json:"bot_canceled,omitempty"`
+ AutoRenew bool `json:"auto_renew,omitempty"`
+ Ended bool `json:"subscription_ended,omitempty"`
 }
 type PaymentState struct{
  Balances map[int64]int64 `json:"balances,omitempty"`
@@ -49,11 +57,13 @@ type PaymentState struct{
  Clock int64 `json:"clock,omitempty"`
  Links map[string]InvoiceTemplate `json:"links,omitempty"`
  NextLink int64 `json:"next_link,omitempty"`
+ Renewals map[string]RenewalRecord `json:"renewals,omitempty"`
 }
 func clonePayments(p PaymentState)PaymentState{
  out:=p;out.Balances=make(map[int64]int64,len(p.Balances));out.Invoices=make(map[int64]InvoiceRecord,len(p.Invoices))
  for k,v:=range p.Balances{out.Balances[k]=v};for k,v:=range p.Invoices{out.Invoices[k]=v}
  out.Links=make(map[string]InvoiceTemplate,len(p.Links));for k,v:=range p.Links{out.Links[k]=v}
+ out.Renewals=make(map[string]RenewalRecord,len(p.Renewals));for k,v:=range p.Renewals{out.Renewals[k]=v}
  return out
 }
 func paymentText(v string,max int)bool{return utf8.ValidString(v)&&strings.TrimSpace(v)!=""&&utf8.RuneCountInString(v)<=max}
@@ -83,7 +93,8 @@ func(s *server)validPayments()bool{
   default:return false
   }
  }
- return paid==p.MerchantBalance&&s.validPaymentReceipts()&&s.validInvoiceLinks()
+ renewalPaid,ok:=s.validSubscriptions()
+ return ok&&paid+renewalPaid==p.MerchantBalance&&s.validPaymentReceipts()&&s.validInvoiceLinks()
 }
 func(s *server)paymentBotMethod(w http.ResponseWriter,r *http.Request,method string){
  p,err:=params(w,r)
@@ -92,6 +103,7 @@ func(s *server)paymentBotMethod(w http.ResponseWriter,r *http.Request,method str
  case "sendInvoice":s.sendInvoice(w,p)
  case "createInvoiceLink":s.createInvoiceLink(w,p)
  case "answerPreCheckoutQuery":s.answerPreCheckout(w,p)
+ case "editUserStarSubscription":s.editStarSubscription(w,p)
  case "refundStarPayment":s.refundStarPayment(w,p)
  case "getStarTransactions":s.starTransactions(w,p)
  case "getMyStarBalance":
@@ -119,6 +131,7 @@ func(s *server)sendInvoice(w http.ResponseWriter,p map[string]any){
 }
 func(s *server)controlPayments(w http.ResponseWriter,r *http.Request){
  if r.URL.Path=="/sandbox/v1/payments/link-checkout"||r.URL.Path=="/sandbox/v1/payments/link-status"{s.controlInvoiceLink(w,r);return}
+ if r.URL.Path=="/sandbox/v1/payments/subscription"{s.controlSubscription(w,r);return}
  if r.URL.Path=="/sandbox/v1/payments/clock"{s.controlPaymentClock(w,r);return}
  if r.URL.Path=="/sandbox/v1/payments/balance"{
   var uid,balance int64
@@ -178,10 +191,14 @@ func(s *server)answerPreCheckout(w http.ResponseWriter,p map[string]any){
  account:=s.accounts[record.UserID];amount:=record.Invoice.TotalAmount
  if account.Blocked||s.payments.Balances[record.UserID]<amount{fail(w,403,"Forbidden: virtual payment unavailable");return}
  if s.payments.MerchantBalance>maxStars-amount||len(s.messages)>=10000||s.messageUpdates&&len(s.updates)>=10000{fail(w,429,"Sandbox payment capacity reached");return}
+ if record.Period>0&&s.payments.Clock>maxSubscriptionTime-record.Period{fail(w,400,"Bad Request: subscription clock overflow");return}
  before:=s.checkpoint()
  s.payments.Balances[record.UserID]-=amount;s.payments.MerchantBalance+=amount
- record.Status="paid";record.Deadline=0;s.payments.Invoices[mid]=record
+ record.Status="paid";record.Deadline=0
+ if record.Period>0{record.Expires=s.payments.Clock+record.Period;record.AutoRenew=true}
+ s.payments.Invoices[mid]=record
  payment:=SuccessfulPayment{Currency:"XTR",TotalAmount:amount,InvoicePayload:record.Payload,TelegramPaymentChargeID:fmt.Sprintf("sandbox-charge-%d-%d",s.bot.ID,mid),ProviderPaymentChargeID:""}
+ if record.Period>0{payment.IsRecurring=true;payment.IsFirstRecurring=true;payment.SubscriptionExpirationDate=record.Expires}
  m:=s.addMessage(account.User,account.chat(),"");m.SuccessfulPayment=&payment;if s.payments.Clock>0{m.Date=s.payments.Clock};s.messages[len(s.messages)-1]=m
  if s.messageUpdates{s.enqueue(Update{Message:&m})}
  if !s.commitState(w,before){return}
