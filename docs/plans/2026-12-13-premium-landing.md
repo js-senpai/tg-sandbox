@@ -17,3 +17,5 @@ Follow-up: replace logo with Traceframe, neutralize headline, document prelimina
 ## Product storytelling iteration
 
 Base: fd88481b1e6292c0a3c4a5e9b9a88b614ee3e88e. Add a navigable Studio concept with three native details panels, SDK integration sequences (illustrative configuration, not released SDK syntax), an MCP agent loop with a scroll-linked signal, and FAQ. Update shared navigation and 404. Keep all content static, no external assets or JS; no runtime calls. Add source/build assertions first; CI red/green where observable. Browser acceptance: keyboard traversal, narrow layout, disclosure operation, timeline fallback, reduced motion, no clipping and legible code panels. Independent review and local execution unavailable in this session unless separately evidenced.
+
+Implementation: Studio, integrations, MCP and FAQ sections authored as static HTML/CSS; added current-page navigation and styled 404. Verify CI and browser accessibility before merge.

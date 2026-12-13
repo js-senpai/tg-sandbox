@@ -11,3 +11,5 @@
 - Refresh public site with original blue brand styling, expanded product narrative and progressive CSS scroll motion; planned features remain clearly labeled.
 
 - Add Traceframe SVG identity, preliminary brand review, explicit non-affiliation and a three-scenario interactive illustration (no runtime calls).
+
+- Add interactive Studio concept, conceptual SDK comparison, scroll-linked MCP narrative, FAQ and shared navigation/404 polish.

@@ -9,3 +9,5 @@ Motion: CSS-only entrance and scroll-linked view timelines. Feature detection ga
 Browser visual QA is required before merge: check Chromium, Safari and Firefox (static fallback if timelines unsupported), 320–1440px widths, keyboard focus, reduced motion, contrast and sticky trace. No production deployment or package release is part of this change. Social preview raster and structured data validation remain follow-up work.
 
 Brand review: see [branding review](BRANDING_REVIEW.md). The name remains provisional pending clearance.
+
+Product storytelling iteration: a dependency-free Studio concept with native disclosures, a two-language configuration comparison (not executable SDK syntax), a scroll-linked MCP control-flow illustration and FAQ. Use the same Traceframe mark and non-affiliation language throughout. The visual system does not copy Telegram app chrome. Shared navigation exposes the product tour, indicates the current docs page and includes a styled noindex 404.

@@ -22,3 +22,7 @@ Use git log and CHANGELOG.md for history. Update this file with baseline/head, c
 ## Traceframe and scenario illustration (2026-12-13)
 - Independently authored SVG, neutral headline, non-affiliation statement, preliminary brand review and CSS-only interactive three-fixture illustration proposed in PR #3.
 - Superdesign npm preflight and Git clone blocked by DNS. Logo raster visually reviewed; full repository tests and browser QA not yet verified. Trademark clearance remains open.
+
+## Product storytelling iteration — 2026-12-13
+- Proposed native-disclosure Studio tour, illustrative Python/Node.js integration comparison, MCP control-flow scene and FAQ. Shared navigation and 404 updated. No runtime or SDK implementation implied.
+- Added static regression checks in `site/tests/product-tour.test.mjs`. CI results and browser QA to be verified; no independent review or local test run claimed.
