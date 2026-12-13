@@ -1,0 +1,4 @@
+# Browser invoice checkout
+Baseline 9669a22ad25d0678d07437c2722281ffbb087198. Implement explicit opt-in trusted host checkout callback in the existing Playwright runner. The page may supply only a synthetic link; bind bot/user/URL in Node, cap calls and concurrent attempts, never fetch invoice URLs or approve automatically. Return runtime-derived paid/failed/pending status to the existing bridge. Test rejected retry, paid settlement, duplicate prevention, event and callback, no navigation, and payment update in real Chromium. No recurring billing, public design or external network changes.
+
+Acceptance: browser CI fails before runner implementation and passes afterwards; runtime, SDK and packaging regressions remain required. Local browser and independent QA unavailable unless proven otherwise; do not claim green without CI. Rollback by reverting this slice. Progress: browser contract test written first; RED pending.
