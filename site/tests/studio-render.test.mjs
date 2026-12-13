@@ -51,3 +51,12 @@ test('Studio accepts signed group IDs but rejects arbitrary dynamic routes',asyn
  assert.equal(requests[0].url,'/sandbox/v1/bots/123456/messages?chat_id=-1000123456001');
  assert.equal(requests[1].url,'/sandbox/v1/bots/123456/groups/-1000123456001/messages');
 });
+
+test('Studio business history queries are scoped and reject arbitrary connection strings',async()=>{
+ const {context,requests}=studio();
+ await vm.runInContext("api('GET',undefined,'business/messages','123456',false,'','sandbox-business-123456-100001')",context);
+ await assert.rejects(vm.runInContext("api('GET',undefined,'business/messages','123456',false,'','sandbox-business-123457-100001')",context),/Invalid local business route/);
+ await assert.rejects(vm.runInContext("api('GET',undefined,'business/reads','123456',false,'','sandbox-business-123456-100001?secret=x')",context),/Invalid local business route/);
+ await assert.rejects(vm.runInContext("api('GET',undefined,'business/messages','123456')",context),/Business connection required/);
+ assert.equal(requests[0].url,'/sandbox/v1/bots/123456/business/messages?business_connection_id=sandbox-business-123456-100001');
+});

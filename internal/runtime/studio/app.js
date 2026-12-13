@@ -8,16 +8,19 @@ const activeChat=()=>workspaceGroup||workspaceUser;
 const activity=[];
 function record(text){activity.unshift(new Date().toLocaleTimeString()+'  '+text);$('activity').textContent=activity.slice(0,12).join('\n');}
 function status(text){$('status').textContent=text;}
-function connected(value){isConnected=value;$('connection').textContent=value?'Local runtime connected':'Disconnected';$('message').disabled=!value||toolsBusy||chatSending||!workspaceUser;$('send').disabled=!value||toolsBusy||chatSending||!workspaceUser;$('workspace-controls').disabled=!value||toolsBusy||chatSending;$('trace-controls').disabled=!value||toolsBusy||chatSending;$('profile-controls').disabled=!value||toolsBusy||chatSending;$('automation-controls').disabled=!value||toolsBusy||chatSending;$('scenario-run').disabled=!value||toolsBusy||chatSending;$('connect').querySelector?.('button')?.toggleAttribute('disabled',toolsBusy);}
-const controlRoutes=new Set(['messages','bots','users','groups','groups/privacy','callbacks','keyboards','scenarios/run','scenarios/validate','snapshots','faults','api-traces','bot-profile']);
+function connected(value){isConnected=value;$('connection').textContent=value?'Local runtime connected':'Disconnected';$('message').disabled=!value||toolsBusy||chatSending||!workspaceUser;$('send').disabled=!value||toolsBusy||chatSending||!workspaceUser;$('workspace-controls').disabled=!value||toolsBusy||chatSending;$('trace-controls').disabled=!value||toolsBusy||chatSending;$('profile-controls').disabled=!value||toolsBusy||chatSending;$('business-controls').disabled=!value||toolsBusy||chatSending;$('automation-controls').disabled=!value||toolsBusy||chatSending;$('scenario-run').disabled=!value||toolsBusy||chatSending;$('connect').querySelector?.('button')?.toggleAttribute('disabled',toolsBusy);}
+const businessRoutes=['business/eligibility','business/accounts','business/connections','business/chats','business/messages','business/reads','business/edit','business/delete','business/clock'];
+const controlRoutes=new Set(['messages','bots','users','groups','groups/privacy','callbacks','keyboards','scenarios/run','scenarios/validate','snapshots','faults','api-traces','bot-profile',...businessRoutes]);
 const safeID=value=>/^[1-9][0-9]*$/.test(String(value))&&Number.isSafeInteger(Number(value));
 const safeGroupID=value=>/^-[1-9][0-9]*$/.test(String(value))&&Number.isSafeInteger(Number(value));
-async function api(method,body,path='messages',scope='',raw=false,chat=''){
+async function api(method,body,path='messages',scope='',raw=false,chat='',connection=''){
  const accountRoute=/^users\/([1-9][0-9]*)\/(settings|attach)$/.exec(path);
  const groupRoute=/^groups\/(-[1-9][0-9]*)(?:\/(members|messages|attach))?$/.exec(path);
  const dynamic=(accountRoute&&safeID(accountRoute[1]))||(groupRoute&&safeGroupID(groupRoute[1]));
- if((!controlRoutes.has(path)&&!dynamic)||scope&&(!safeID(scope)||!(dynamic||['messages','users','groups','groups/privacy','callbacks','keyboards','scenarios/run','scenarios/validate','faults','api-traces','bot-profile'].includes(path)))||chat&&(method!=='GET'||!((path==='messages'&&(safeID(chat)||safeGroupID(chat)))||(path==='keyboards'&&safeID(chat)))))throw Error('Invalid local control route');
- const url='/sandbox/v1/'+(scope?'bots/'+scope+'/':'')+path+(chat?'?chat_id='+chat:'');
+ if((!controlRoutes.has(path)&&!dynamic)||scope&&(!safeID(scope)||!(dynamic||['messages','users','groups','groups/privacy','callbacks','keyboards','scenarios/run','scenarios/validate','faults','api-traces','bot-profile',...businessRoutes].includes(path)))||chat&&(method!=='GET'||!((path==='messages'&&(safeID(chat)||safeGroupID(chat)))||(path==='keyboards'&&safeID(chat)))))throw Error('Invalid local control route');
+ if(connection&&(!scope||method!=='GET'||chat||!['business/messages','business/reads'].includes(path)||!/^sandbox-business-[1-9][0-9]*-[1-9][0-9]*$/.test(connection)||!connection.startsWith('sandbox-business-'+scope+'-')))throw Error('Invalid local business route');
+ if(method==='GET'&&['business/messages','business/reads'].includes(path)&&!connection)throw Error('Business connection required');
+ const url='/sandbox/v1/'+(scope?'bots/'+scope+'/':'')+path+(chat?'?chat_id='+chat:connection?'?business_connection_id='+encodeURIComponent(connection):'');
  const res=await fetch(url,{method,headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},credentials:'same-origin',redirect:'error',...(body!==undefined?{body:raw?body:JSON.stringify(body)}:{})});
  if(!res.ok)throw Error('Request failed (HTTP '+res.status+')');
  const data=await res.json();if(!data.ok)throw Error('Invalid runtime response');return data.result;
@@ -139,6 +142,9 @@ async function loadBots(){
  const previousProfileBot=$('profile-bot').value;
  const nextProfileBot=fillBotSelect('profile-bot',previousProfileBot);
  if(nextProfileBot!==previousProfileBot)invalidateProfile();
+ const previousBusinessBot=$('business-bot').value;
+ const nextBusinessBot=fillBotSelect('business-bot',previousBusinessBot);
+ if(nextBusinessBot!==previousBusinessBot)invalidateBusiness();
  fillBotSelect('attach-source-bot',$('attach-source-bot').value,workspaceBot);
 }
 async function loadSnapshots(){
@@ -184,7 +190,7 @@ function snapshotAction(action){
  if(action==='delete'&&!confirm('Delete checkpoint '+name+'?'))return;
  return withTools('snapshot-status',async()=>{
   await api('POST',{action,name},'snapshots');
-  if(action==='restore'){invalidateProfile();lastSnapshot='';historyGeneration++;await loadAccounts();await loadGroups();await loadWorkspaceHistory();await loadFaults();setText('scenario-result','Environment restored. Reset external client offsets before replay.')}
+  if(action==='restore'){invalidateProfile();invalidateBusiness();lastSnapshot='';historyGeneration++;await loadAccounts();await loadGroups();await loadWorkspaceHistory();await loadFaults();setText('scenario-result','Environment restored. Reset external client offsets before replay.')}
   await loadSnapshots();setText('snapshot-status',({create:'Created',restore:'Restored',delete:'Deleted'})[action]+' '+name);record('Snapshot '+action+' accepted');
  });
 }
@@ -476,4 +482,102 @@ $('profile-command-delete').addEventListener('click',()=>{
  if(!isConnected||toolsBusy||chatSending||!confirm('Delete this exact command list?'))return;
  void profileAction('delete_commands');
 });
+let businessState=null;
+function invalidateBusiness(){
+ businessState=null;$('business-loaded').disabled=true;
+ $('business-owner').replaceChildren();$('business-peer').replaceChildren();
+ setText('business-history','No messages loaded.');setText('business-connection-summary','No connection selected.');
+ setText('business-window','No chat selected.');setText('business-clock','');setText('business-status','Load settings for the selected bot.');
+}
+function businessBot(){
+ const bot=$('business-bot').value;
+ if(!safeID(bot))throw Error('Select a bot');
+ return bot;
+}
+function businessSelection(requireConnection=false,requirePeer=false){
+ const bot=businessBot();
+ if(!businessState||businessState.bot!==bot)throw Error('Load settings first');
+ const owner=$('business-owner').value,peer=$('business-peer').value;
+ if(!businessState.users.some(u=>String(u.user.id)===owner))throw Error('Select owner account');
+ const connection=businessState.connections.find(c=>String(c.user_chat_id)===owner);
+ if(requireConnection&&!connection)throw Error('Create a connection first');
+ if(requirePeer&&(!safeID(peer)||peer===owner||!businessState.users.some(u=>String(u.user.id)===peer)))throw Error('Select a different customer account');
+ return {bot,owner:Number(owner),peer:Number(peer),connection};
+}
+function fillBusinessUsers(id,previous,exclude=''){
+ const select=$(id);select.replaceChildren();
+ const choices=businessState.users.filter(a=>String(a.user.id)!==exclude);
+ for(const a of choices){
+  const option=document.createElement('option');option.value=String(a.user.id);option.textContent=a.user.first_name+' · '+a.user.id;select.append(option);
+ }
+ select.value=choices.some(a=>String(a.user.id)===previous)?previous:String(choices[0]?.user.id??'');
+}
+async function showBusinessSelection(){
+ const {bot,owner,peer,connection}=businessSelection();
+ const rights=connection?.rights??{};
+ $('business-owner-enabled').checked=businessState.owners.includes(owner);
+ $('business-connected').checked=!!connection?.is_enabled;
+ for(const [id,k] of [['business-reply','can_reply'],['business-read','can_read_messages'],['business-delete-sent','can_delete_sent_messages'],['business-delete-all','can_delete_all_messages']])$(id).checked=!!rights[k];
+ const chat=connection&&businessState.chats.find(c=>c.business_connection_id===connection.id&&c.chat_id===peer);
+ $('business-chat-enabled').checked=!!chat?.enabled;
+ setText('business-connection-summary',connection?connection.id+' · '+(connection.is_enabled?'Enabled':'Disabled'):'No connection selected.');
+ const now=businessState.clock;
+ const recent=chat?.last_incoming>0&&now>=chat.last_incoming&&now-chat.last_incoming<86400;
+ const canReply=connection?.is_enabled&&rights.can_reply&&chat?.enabled&&recent;
+ setText('business-window',canReply?'Reply window open · '+(86400-(now-chat.last_incoming))+' seconds remaining':'Reply not permitted (connection, rights, chat or 24-hour window).');
+ setText('business-history','No messages loaded.');
+ if(connection&&safeID(peer)){
+  const [history,reads]=await Promise.all([api('GET',undefined,'business/messages',bot,false,'',connection.id),api('GET',undefined,'business/reads',bot,false,'',connection.id)]);
+  const messages=history.filter(m=>m.chat.id===peer);
+  setText('business-history',messages.length?messages.map(m=>'#'+m.message_id+' · '+(m.sender_business_bot?'Bot reply':'Customer')+(reads.includes(m.message_id)?' · read':'')+(m.edit_date?' · edited':'')+'\n'+(m.text??'[Message]')).join('\n\n'):'No messages in selected chat.');
+ }
+}
+async function loadBusiness(){
+ const bot=businessBot(),owner=$('business-owner').value,peer=$('business-peer').value;
+ const [users,eligibility,owners,connections,chats,clock]=await Promise.all([
+  api('GET',undefined,'users',bot),api('GET',undefined,'business/eligibility',bot),api('GET',undefined,'business/accounts',bot),api('GET',undefined,'business/connections',bot),api('GET',undefined,'business/chats',bot),api('GET',undefined,'business/clock',bot)
+ ]);
+ businessState={bot,users,owners,connections,chats,clock:clock.unix_time};
+ $('business-eligible').checked=!!eligibility.enabled;
+ fillBusinessUsers('business-owner',owner);fillBusinessUsers('business-peer',peer,$('business-owner').value);
+ setText('business-clock','Business virtual time: '+new Date(clock.unix_time*1000).toISOString());
+ await showBusinessSelection();$('business-loaded').disabled=false;
+}
+function businessMutation(path,body,success){
+ return withTools('business-status',async()=>{
+  const bot=businessBot();
+  if(!businessState||businessState.bot!==bot)throw Error('Load settings first');
+  await api('POST',body(),path,bot);
+  await loadBusiness();setText('business-status',success);
+ });
+}
+$('business-bot').addEventListener('change',invalidateBusiness);
+$('business-load').addEventListener('click',()=>withTools('business-status',async()=>{
+ await loadBusiness();setText('business-status','Business settings loaded');
+}));
+$('business-owner').addEventListener('change',()=>withTools('business-status',async()=>{
+ fillBusinessUsers('business-peer',$('business-peer').value,$('business-owner').value);
+ await showBusinessSelection();setText('business-status','Owner selected');
+}));
+$('business-peer').addEventListener('change',()=>withTools('business-status',async()=>{
+ await showBusinessSelection();setText('business-status','Customer selected');
+}));
+$('business-eligibility-form').addEventListener('submit',e=>{e.preventDefault();void businessMutation('business/eligibility',()=>({enabled:$('business-eligible').checked}),'Eligibility saved')});
+$('business-owner-form').addEventListener('submit',e=>{e.preventDefault();void businessMutation('business/accounts',()=>({user_id:businessSelection().owner,enabled:$('business-owner-enabled').checked}),'Owner saved')});
+$('business-connection-form').addEventListener('submit',e=>{e.preventDefault();void businessMutation('business/connections',()=>({
+ user_id:businessSelection().owner,is_enabled:$('business-connected').checked,rights:{
+ can_reply:$('business-reply').checked,can_read_messages:$('business-read').checked,can_delete_sent_messages:$('business-delete-sent').checked,can_delete_all_messages:$('business-delete-all').checked}
+}),'Connection saved')});
+function businessChatFields(){
+ const {connection,peer}=businessSelection(true,true);
+ return {business_connection_id:connection.id,chat_id:peer};
+}
+$('business-chat-form').addEventListener('submit',e=>{e.preventDefault();void businessMutation('business/chats',()=>({...businessChatFields(),enabled:$('business-chat-enabled').checked}),'Chat saved')});
+$('business-message-form').addEventListener('submit',e=>{e.preventDefault();void businessMutation('business/messages',()=>({...businessChatFields(),text:$('business-text').value}),'Message injected')});
+$('business-edit-form').addEventListener('submit',e=>{e.preventDefault();void businessMutation('business/edit',()=>({...businessChatFields(),message_id:numberField('business-message-id',1,Number.MAX_SAFE_INTEGER),text:$('business-edit-text').value}),'Message edited')});
+$('business-delete').addEventListener('click',()=>{
+ if(!isConnected||toolsBusy||chatSending||!confirm('Delete this synthetic customer message?'))return;
+ void businessMutation('business/delete',()=>({...businessChatFields(),message_ids:[numberField('business-message-id',1,Number.MAX_SAFE_INTEGER)]}),'Message deleted');
+});
+$('business-clock-form').addEventListener('submit',e=>{e.preventDefault();void businessMutation('business/clock',()=>({advance_seconds:numberField('business-advance',1,31622400)}),'Clock advanced')});
 setInterval(refresh,800);

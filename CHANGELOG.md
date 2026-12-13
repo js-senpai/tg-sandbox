@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — 2026-12-13
+- Added Studio Business workspace for synthetic owner/connection, rights, chat, customer messages and virtual clock (CI pending).
 - Fixed nil reply keyboard map after restoring an empty snapshot; added multi-bot regression coverage (CI pending).
 - Added local Studio bot configuration for localized profiles and scoped command menus (CI pending).
 - Added metadata-only Bot API journal and scoped Studio request inspector (CI pending).
