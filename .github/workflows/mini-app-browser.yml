@@ -25,6 +25,16 @@ jobs:
         env:
           TG_SANDBOX_BINARY: ${{ github.workspace }}/sandbox
           TG_SANDBOX_SCREENSHOT_DIR: ${{ runner.temp }}/tg-studio-screenshots
+      - run: node compatibility/browser/public-site.mjs
+        env:
+          TG_SANDBOX_SCREENSHOT_DIR: ${{ runner.temp }}/tg-public-screenshots
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: public-responsive-screenshots
+          path: ${{ runner.temp }}/tg-public-screenshots/*.png
+          retention-days: 7
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: success()
         with:
