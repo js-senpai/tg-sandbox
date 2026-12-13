@@ -28,7 +28,8 @@ def _validate(config):
         or not isinstance(token, str)
         or not re.fullmatch(r"1234[0-9]{2}:[a-f0-9]{48}", token)
         or not 123456 <= int(token.split(":")[0]) <= 123487
-        or not isinstance(key, str) or not key or len(key) > 256):
+        or not isinstance(key, str) or not key or len(key) > 256
+        or any(not 33 <= ord(c) <= 126 for c in key)):
         raise ValueError("Invalid local sandbox configuration")
     return MappingProxyType(dict(protocol_version=1, api_root=root, bot_token=token, control_key=key))
 

@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — 2026-12-13
+- Hardened bounded HTTP JSON parsing, ambiguous authentication/origin headers and native SDK credential validation (CI pending).
 - Added offline Pages build preflight and exact static output validation; baseline responsive tests passed (new CI pending).
 - Added production SEO structured data, social metadata, linked plain-text LLM guide and static Pages security headers (CI pending).
 - Redesigned English public landing and updated documentation to actual source-only development coverage (CI pending).

@@ -1,8 +1,6 @@
 package runtime
 
 import (
- "encoding/json"
- "io"
  "net/http"
  "regexp"
  "sort"
@@ -34,9 +32,7 @@ var usernameRE=regexp.MustCompile(`^[A-Za-z0-9_]{5,32}$`)
 var languageRE=regexp.MustCompile(`^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$`)
 func validName(v string)bool{return strings.TrimSpace(v)!=""&&utf8.ValidString(v)&&utf8.RuneCountInString(v)<=64}
 func strictJSON(w http.ResponseWriter,r *http.Request,out any)bool{
- r.Body=http.MaxBytesReader(w,r.Body,65536)
- d:=json.NewDecoder(r.Body);d.DisallowUnknownFields()
- return d.Decode(out)==nil&&d.Decode(new(any))==io.EOF
+ return decodeBoundedJSON(w,r,out,true)
 }
 func(s *server)controlUsers(w http.ResponseWriter,r *http.Request){
  if r.URL.Path=="/sandbox/v1/users"{

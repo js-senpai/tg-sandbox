@@ -218,3 +218,6 @@ Canonical production metadata, structured data and LLM text guides implemented; 
 
 ## Pages release preflight
 Offline static-output checks and deterministic four-mode builds added. Baseline Studio/public responsiveness passed; real deployment and independent review remain gated. Next security and dependency/license review, approved release candidate.
+
+## Security boundary review
+HTTP JSON ambiguity and header checks, SDK credential consistency implemented; CI pending. Next persistence filesystem and dependency advisory review; no security certification or release approval implied.

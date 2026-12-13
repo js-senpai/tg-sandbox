@@ -161,8 +161,10 @@ func send(w http.ResponseWriter,code int,result any,description string) {
 func fail(w http.ResponseWriter,code int,desc string){send(w,code,nil,desc)}
 func equal(a,b string) bool {return b!=""&&subtle.ConstantTimeCompare([]byte(a),[]byte(b))==1}
 func sameOrigin(r *http.Request) bool {
- origin:=r.Header.Get("Origin")
- if origin==""{return true}
+ origins:=r.Header.Values("Origin")
+ if len(origins)==0{return true}
+ if len(origins)!=1||origins[0]==""{return false}
+ origin:=origins[0]
  u,err:=url.Parse(origin)
  return err==nil&&u.Scheme=="http"&&u.Host==r.Host&&u.User==nil&&u.Path==""&&u.RawQuery==""&&u.Fragment==""
 }
@@ -181,7 +183,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter,r *http.Request) {
   if name!=""{b,err:=assets.ReadFile("studio/"+name);if err!=nil{fail(w,500,"Studio asset unavailable");return};w.Header().Set("Content-Type",typ);_,_=w.Write(b);return}
  }
  if strings.HasPrefix(r.URL.Path,"/sandbox/v1/"){
-  if !equal(r.Header.Get("Authorization"),"Bearer "+s.key)||s.key==""{fail(w,401,"Unauthorized");return}
+  if len(r.Header.Values("Authorization"))!=1||!equal(r.Header.Get("Authorization"),"Bearer "+s.key)||s.key==""{fail(w,401,"Unauthorized");return}
   if s.registry!=nil&&(r.URL.Path=="/sandbox/v1/bots"||strings.HasPrefix(r.URL.Path,"/sandbox/v1/bots/")){s.controlBots(w,r);return}
   if r.URL.Path=="/sandbox/v1/bot-profile"{s.controlBotProfile(w,r);return}
   if r.URL.Path=="/sandbox/v1/api-traces"{s.controlAPITraces(w,r);return}
@@ -293,10 +295,7 @@ func (s *server)addMessage(from User,chat Chat,text string)Message{s.nextMessage
 var commandRE=regexp.MustCompile(`^(/[A-Za-z0-9_]{1,32}(@[A-Za-z0-9_]{1,32})?)(\s|$)`)
 func validText(s string)bool{return strings.TrimSpace(s)!=""&&utf8.RuneCountInString(s)<=4096}
 func decode(w http.ResponseWriter,r *http.Request,out any)bool{
- r.Body=http.MaxBytesReader(w,r.Body,65536)
- d:=json.NewDecoder(r.Body);d.UseNumber()
- if d.Decode(out)!=nil{return false}
- return d.Decode(new(any))==io.EOF
+ return decodeBoundedJSON(w,r,out,false)
 }
 func params(w http.ResponseWriter,r *http.Request)(map[string]any,error){
  p:=map[string]any{}

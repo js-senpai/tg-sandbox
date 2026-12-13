@@ -5,7 +5,7 @@ const http=require('node:http');
 const {randomBytes}=require('node:crypto');
 
 function validate(config){
- if(!config||config.protocol_version!==1||typeof config.api_root!=='string'||!/^http:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}$/.test(config.api_root)||Number(config.api_root.split(':').at(-1))>65535||typeof config.bot_token!=='string'||!/^1234[0-9]{2}:[a-f0-9]{48}$/.test(config.bot_token)||Number(config.bot_token.split(':')[0])<123456||Number(config.bot_token.split(':')[0])>123487||typeof config.control_key!=='string'||!config.control_key||config.control_key.length>256)throw Error('Invalid local sandbox configuration');
+ if(!config||config.protocol_version!==1||typeof config.api_root!=='string'||!/^http:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}$/.test(config.api_root)||Number(config.api_root.split(':').at(-1))>65535||typeof config.bot_token!=='string'||!/^1234[0-9]{2}:[a-f0-9]{48}$/.test(config.bot_token)||Number(config.bot_token.split(':')[0])<123456||Number(config.bot_token.split(':')[0])>123487||typeof config.control_key!=='string'||!config.control_key||config.control_key.length>256||/[^!-~]/.test(config.control_key)||/\s/.test(config.api_root)||/\s/.test(config.bot_token))throw Error('Invalid local sandbox configuration');
  return Object.freeze({protocol_version:1,api_root:config.api_root,bot_token:config.bot_token,control_key:config.control_key});
 }
 function request(root,path,body,key,{contentType,raw=false}={}){
