@@ -40,6 +40,7 @@ type Message struct {
  Chat Chat `json:"chat"`
  Date int64 `json:"date"`
  Text string `json:"text,omitempty"`
+ WebAppData *WebAppData `json:"web_app_data,omitempty"`
  Document *Document `json:"document,omitempty"`
  Photo []PhotoSize `json:"photo,omitempty"`
  Caption string `json:"caption,omitempty"`
@@ -168,6 +169,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter,r *http.Request) {
   if !equal(r.Header.Get("Authorization"),"Bearer "+s.key)||s.key==""{fail(w,401,"Unauthorized");return}
   if s.registry!=nil&&(r.URL.Path=="/sandbox/v1/bots"||strings.HasPrefix(r.URL.Path,"/sandbox/v1/bots/")){s.controlBots(w,r);return}
   if r.URL.Path=="/sandbox/v1/users"||strings.HasPrefix(r.URL.Path,"/sandbox/v1/users/"){s.controlUsers(w,r);return}
+  if r.URL.Path=="/sandbox/v1/mini-app/data"{s.miniAppData(w,r);return}
   if r.URL.Path=="/sandbox/v1/mini-app/allow"{s.controlMiniAppAllow(w,r);return}
   if r.URL.Path=="/sandbox/v1/mini-app/launch"{s.miniAppLaunch(w,r);return}
   if r.URL.Path=="/sandbox/v1/mini-app/init-data"{s.miniAppInitData(w,r);return}

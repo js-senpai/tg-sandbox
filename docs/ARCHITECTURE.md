@@ -82,3 +82,6 @@ Read-only control fixture signs a bounded user projection and timestamp with HMA
 
 ## Mini App launch boundary
 Per-bot memory-only exact URL permission reused strict canonical loopback validator; separate from webhooks. Launch signing and permission check share the partition mutex. Device manifest contains no token/control key and is not persisted; runtime does not navigate or fetch. This boundary governs manifest issuance only, not arbitrary application networking. Browser bridge must be explicit and separately tested.
+
+## Explicit WebApp bridge
+Browser-only ESM subpath installs in exact manifest URL without replacing a preexisting Telegram namespace; no networking or production fallback. State/event model is local to browser, runtime remains source of signed identity and service-message fixtures. Synchronous host handoff is not delivery acknowledgement. Separate trusted control endpoint injects typed WebAppData into private history/queue in one transaction, no session capability; no persistent allowlist. Do not expose control credentials to app. Browser network isolation and host orchestration are future work.

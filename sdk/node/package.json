@@ -11,6 +11,10 @@
       "types": "./index.d.ts",
       "import": "./index.mjs",
       "require": "./index.cjs"
+    },
+    "./webapp": {
+      "types": "./webapp.d.ts",
+      "import": "./webapp.mjs"
     }
   },
   "engines": {
@@ -20,7 +24,9 @@
     "index.cjs",
     "index.mjs",
     "index.d.ts",
-    "README.md"
+    "README.md",
+    "webapp.mjs",
+    "webapp.d.ts"
   ],
   "scripts": {
     "test": "node --test test/*.test.cjs"

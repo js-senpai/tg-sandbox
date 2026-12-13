@@ -8,6 +8,7 @@ export interface Message {
  message_id: number;
  from?: User;
  sender_chat?: Chat;
+ web_app_data?: {data:string;button_text:string};
  chat: Chat;
  date: number;
  text?: string;
@@ -105,6 +106,7 @@ export class Sandbox {
  sendMediaGroup(chatId: number, items: (MediaUpload | MediaReuse)[]): Promise<Message[]>;
  miniAppInitData(userId: number, options?: MiniAppInitOptions): Promise<{init_data: string}>;
  allowMiniApp(url: string): Promise<{url: string}>;
+ submitMiniAppData(userId: number, url: string, data: string, buttonText: string): Promise<Message>;
  miniAppAuthorization(): Promise<{url: string}>;
  miniAppLaunch(userId: number, url: string, options?: MiniAppLaunchOptions): Promise<MiniAppLaunch>;
  listBots(): Promise<User[]>;

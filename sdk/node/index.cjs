@@ -169,6 +169,7 @@ class Sandbox {
  async #miniApp(path,body){this.#ensure();return request(this.apiRoot,this.#control('/mini-app/'+path),body,this.config.control_key)}
  async miniAppInitData(userId,{authDate,startParam}={}){return this.#miniApp('init-data',{user_id:positiveId(userId),auth_date:authDate,start_param:startParam})}
  async allowMiniApp(url){if(typeof url!=='string')throw Error('Invalid Mini App URL');return this.#miniApp('allow',{url})}
+ async submitMiniAppData(userId,url,data,buttonText){return this.#miniApp('data',{user_id:positiveId(userId),url,data,button_text:buttonText})}
  async miniAppAuthorization(){return this.#miniApp('allow')}
  async miniAppLaunch(userId,url,{authDate,startParam,platform,colorScheme,viewportHeight,viewportWidth}={}){if(typeof url!=='string')throw Error('Invalid Mini App URL');return this.#miniApp('launch',{user_id:positiveId(userId),url,auth_date:authDate,start_param:startParam,platform,color_scheme:colorScheme,viewport_height:viewportHeight,viewport_width:viewportWidth})}
  async listBots(){this.#ensure();return request(this.apiRoot,'/sandbox/v1/bots',undefined,this.config.control_key)}

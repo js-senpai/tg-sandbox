@@ -110,3 +110,6 @@ Authenticated local signed launch context implemented; CI pending. Next native S
 
 ## Mini App launch manifests
 Exact loopback authorization, deterministic device/theme manifests and matching native SDK helpers implemented; CI pending. Next explicit app-side WebApp bridge and event controls, then virtual payments.
+
+## WebApp bridge
+App-side ESM, device state, theme and viewport events, buttons and explicit sendData handoff plus scoped runtime service-message fixture implemented; CI pending. Next browser runner with isolated host controls, storage, virtual payments.
