@@ -1,7 +1,52 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>TG Sandbox Studio</title><link rel="icon" href="/studio/logo.svg"><link rel="stylesheet" href="/studio/style.css"><script defer src="/studio/app.js"></script></head>
 <body><a class="skip" href="#chat">Skip to chat</a><header class="top"><div class="brand"><img src="/studio/logo.svg" alt="" width="38" height="38"><div><strong>TG Sandbox Studio</strong><small>LOCAL DEVELOPER ENVIRONMENT</small></div></div><span class="pill">PRE-ALPHA / M0</span></header>
-<main class="workspace"><aside class="accounts" aria-label="Accounts"><p class="kicker">WORKSPACE / 01</p><h2>Accounts</h2><div class="account selected"><span class="avatar">TU</span><div><strong>Test User</strong><small>100001 · virtual</small></div></div><div class="account"><span class="avatar bot">SB</span><div><strong>Sandbox Bot</strong><small>Synthetic bot</small></div></div><h3>Account settings</h3><div class="planned">Premium <span>Planned</span></div><div class="planned">Business <span>Planned</span></div><div class="planned">Groups <span>Planned</span></div><p class="hint">This first slice supports one private chat. No external Telegram connection.</p></aside>
+<main class="workspace"><aside class="accounts" aria-label="Accounts"><p class="kicker">WORKSPACE / 01</p><h2>Accounts</h2><div class="account selected"><span class="avatar">TU</span><div><strong>Test User</strong><small>100001 · virtual</small></div></div><div class="account"><span class="avatar bot">SB</span><div><strong>Sandbox Bot</strong><small>Synthetic bot</small></div></div><h3>Account settings</h3><div class="planned">Premium <span>Planned</span></div><div class="planned">Business <span>Planned</span></div><div class="planned">Groups <span>Planned</span></div><p class="hint">The chat shows the default bot. Automation can target any local bot. No external Telegram connection.</p></aside>
 <section class="messenger" id="chat" aria-label="Chat"><header class="chathead"><span class="avatar bot">SB</span><div><h1>Sandbox Bot</h1><small id="connection">Disconnected</small></div></header><div id="messages" class="messages" role="log" aria-live="polite" aria-label="Conversation"><div class="empty"><strong>Start a test conversation</strong><p>Connect using your local control key, then send /start. An attached bot can fetch updates and reply.</p></div></div><form id="composer" class="composer"><label class="sr" for="message">Message</label><input id="message" name="message" maxlength="4096" placeholder="Write a message or /start…" required disabled><button id="send" disabled>Send</button></form></section>
-<aside class="inspector" aria-label="Developer tools"><p class="kicker">DEVELOPER TOOLS / 02</p><h2>Connection</h2><form id="connect"><label for="key">Local control key</label><input id="key" type="password" autocomplete="off" required placeholder="From the terminal"><button type="submit">Connect Studio</button></form><p id="status" role="status" class="status">Waiting for connection.</p><h3>Activity</h3><pre id="activity">No activity yet.</pre><h3>Runtime capabilities</h3><ul><li>getMe</li><li>getUpdates (polling)</li><li>sendMessage (text)</li><li>getWebhookInfo / deleteWebhook</li></ul><p class="hint">In-memory data resets when the server stops. No payment, Business or webhook support yet.</p></aside></main></body></html>
+<aside class="inspector" aria-label="Developer tools"><p class="kicker">DEVELOPER TOOLS / 02</p><h2>Connection</h2><form id="connect"><label for="key">Local control key</label><input id="key" type="password" autocomplete="off" required placeholder="From the terminal"><button type="submit">Connect Studio</button></form><p id="status" role="status" class="status">Waiting for connection.</p><h3>Activity</h3><pre id="activity">No activity yet.</pre><h3>Automation</h3><p><a class="tool-link" href="#automation">Open scenario, snapshot and fault controls</a></p><p class="hint">This chat is a debugging surface, not a full Telegram client. SQLite persistence is optional. Use synthetic data only.</p></aside></main>
+<section class="automation" id="automation" aria-labelledby="automation-title">
+ <header class="automation-head"><div><p class="kicker">DEVELOPER TOOLS / 03</p><h2 id="automation-title">Test automation</h2><p class="hint">Local fixtures only. The bot selection applies to scenarios and faults; snapshots cover the whole environment.</p></div></header>
+ <fieldset id="automation-controls" disabled><legend class="sr">Automation controls</legend>
+ <div class="scope-row"><label for="automation-bot">Target bot</label><select id="automation-bot"><option value="">Default bot</option></select><button type="button" id="bots-refresh" class="secondary">Refresh bots</button></div>
+ <p id="automation-status" role="status" class="hint">Connect Studio first.</p>
+ <div class="automation-grid">
+  <section class="tool-panel" aria-labelledby="scenario-title">
+   <h3 id="scenario-title">Scenario editor</h3><p class="hint">Version 1 · up to 32 steps · exact new bot replies. Earlier successful steps remain if a later step fails.</p>
+   <form id="step-form">
+    <label for="step-op">Operation</label><select id="step-op"><option value="send_message">Send user message</option><option value="expect_message">Expect bot reply</option><option value="click_inline">Click inline button</option><option value="press_reply">Press reply button</option></select>
+    <div id="step-user-field"><label for="step-user">User ID</label><input id="step-user" type="number" value="100001" min="1" step="1"></div>
+    <div id="step-text-field"><label for="step-text">Message text</label><textarea id="step-text" rows="2" maxlength="4096"></textarea></div>
+    <div id="step-time-field" hidden><label for="step-time">Wait (milliseconds)</label><input id="step-time" type="number" value="0" min="0" max="2000" step="1"></div>
+    <div id="step-coords" hidden><label for="step-row">Row (zero-based)</label><input id="step-row" type="number" value="0" min="0" max="99" step="1"><label for="step-column">Column (zero-based)</label><input id="step-column" type="number" value="0" min="0" max="7" step="1"></div>
+    <button id="step-add" type="submit" class="secondary">Add step</button>
+   </form>
+   <ol id="scenario-steps" class="step-list" aria-label="Scenario steps"></ol>
+   <div class="actions"><button id="scenario-validate" type="button" class="secondary">Validate</button><button id="scenario-run" type="button" disabled>Run scenario</button><button id="scenario-clear" type="button" class="secondary">Clear steps</button></div>
+   <label for="scenario-json">Portable JSON</label><textarea id="scenario-json" rows="6" spellcheck="false" maxlength="65536" placeholder="Paste a version 1 scenario"></textarea>
+   <div class="actions"><button id="scenario-import" type="button" class="secondary">Import JSON</button><button id="scenario-export" type="button" class="secondary">Export JSON</button></div>
+   <pre id="scenario-result" role="status" aria-live="polite">No scenario run yet.</pre>
+  </section>
+  <div class="tool-stack">
+   <section class="tool-panel" aria-labelledby="snapshot-title">
+    <h3 id="snapshot-title">Environment snapshots</h3><p class="hint">Stop all external bot clients first. Restore requires unchanged bot topology, rewinds IDs and clears faults and URL permissions. Checkpoints exist only in memory.</p>
+    <label for="snapshot-name">Checkpoint name</label><input id="snapshot-name" maxlength="64" placeholder="baseline">
+    <div class="actions"><button id="snapshot-create" type="button">Create</button><button id="snapshot-restore" type="button" class="secondary">Restore</button><button id="snapshot-delete" type="button" class="secondary">Delete</button><button id="snapshot-refresh" type="button" class="secondary">Refresh</button></div>
+    <pre id="snapshot-list">No snapshots loaded.</pre><p id="snapshot-status" role="status" class="hint"></p>
+   </section>
+   <section class="tool-panel" aria-labelledby="fault-title">
+    <h3 id="fault-title">Bot API fault injection</h3><p class="hint">Finite rules fail or delay authenticated Bot API calls before dispatch. No real network requests are made.</p>
+    <form id="fault-form">
+     <label for="fault-method">Bot API method</label><input id="fault-method" value="sendMessage" maxlength="64" required>
+     <label for="fault-kind">Fault kind</label><select id="fault-kind"><option value="error">HTTP error</option><option value="delay">Delay</option><option value="rate_limit">Rate limit (429)</option></select>
+     <label for="fault-value" id="fault-value-label">HTTP status (500 or 503)</label><input id="fault-value" type="number" value="503" step="1" required>
+     <label for="fault-count">Number of calls</label><input id="fault-count" type="number" value="1" min="1" max="100" step="1" required>
+     <button id="fault-set" type="submit">Set rule</button>
+    </form>
+    <div class="actions"><button id="fault-refresh" type="button" class="secondary">Refresh rules</button><button id="fault-clear" type="button" class="secondary">Clear rules</button></div>
+    <pre id="fault-list">No rules loaded.</pre><p id="fault-status" role="status" class="hint"></p>
+   </section>
+  </div>
+ </div>
+ </fieldset>
+</section></body></html>
 

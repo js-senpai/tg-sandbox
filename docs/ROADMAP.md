@@ -176,3 +176,6 @@ Scoped tools and official client fixture added; CI pending. Host templates are n
 
 ## MCP hardening
 Read-only mode and protocol/transport negative tests implemented; CI pending. Actual host compatibility and independent security review remain open.
+
+## Studio automation controls
+Visual step builder, JSON scenario portability, snapshot manager and scoped fault controls implemented in existing Studio; CI pending. Next bot/account/chat management, inspector and final visual system.
