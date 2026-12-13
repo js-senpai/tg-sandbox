@@ -1,0 +1,6 @@
+# Scroll-led product walkthrough
+
+Baseline: 1e91aebdf1fc4ce6f96d1b5bbc9977546eae6212; PR #3. Owner rejects "A sandbox you can experiment with." Replace that block only; keep Relay identity and remaining sections.
+
+Goal: show what the planned product does without a click. Four scroll chapters (connect a bot, create a virtual event, inspect a reply, assert/replay). One pinned illustrative workspace shows endpoint routing, conversation, Bot API method trace and expected outcome. No real execution, tokens, network calls or verified support claims. Use native scroll and frame-coalesced updates; reversible, progressive, reduced-motion static state. At narrow widths keep the visual readable and ensure narrative is not obscured. Preserve optional manual scenario testing with existing deterministic model and IDs; remove the redundant geometric topology. English semantic HTML, no additional dependency. Keep noindex, no production deploy.
+Acceptance: four named phases, a static completed example without JS, actual scroll moves state forward/backward, current stage marker and matching trace, no horizontal overflow, manual callback/rights/retry behavior still works. Test red then green; browser smoke and screenshot review. Existing preview branch only; no independent reviewer. Rollback via revert and prior isolated preview.
