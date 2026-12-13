@@ -85,3 +85,6 @@ Per-bot memory-only exact URL permission reused strict canonical loopback valida
 
 ## Explicit WebApp bridge
 Browser-only ESM subpath installs in exact manifest URL without replacing a preexisting Telegram namespace; no networking or production fallback. State/event model is local to browser, runtime remains source of signed identity and service-message fixtures. Synchronous host handoff is not delivery acknowledgement. Separate trusted control endpoint injects typed WebAppData into private history/queue in one transaction, no session capability; no persistent allowlist. Do not expose control credentials to app. Browser network isolation and host orchestration are future work.
+
+## Mini App CloudStorage
+Per-partition user-key maps persisted in existing snapshots with deep copy and validation after account restoration. Byte and key quotas preflight under partition mutex; read-only operations do not mutate private contact. Browser facade passes operation-only requests to explicit host callback; trusted host binds identity and URL. No external cloud and no automatic browser network access.

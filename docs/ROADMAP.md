@@ -113,3 +113,6 @@ Exact loopback authorization, deterministic device/theme manifests and matching 
 
 ## WebApp bridge
 App-side ESM, device state, theme and viewport events, buttons and explicit sendData handoff plus scoped runtime service-message fixture implemented; CI pending. Next browser runner with isolated host controls, storage, virtual payments.
+
+## CloudStorage
+Persistent local CloudStorage operations and browser callback facade implemented; CI pending. Next isolated browser runner and real browser evidence, then payments. DeviceStorage/SecureStorage deferred.

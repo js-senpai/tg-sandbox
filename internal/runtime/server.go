@@ -108,6 +108,7 @@ type server struct {
  callbacks []CallbackState
  nextCallback int64
  polling bool
+ miniAppStorage map[int64]map[string]string
  miniAppAllowed string
  webhookAllowed string
  webhook *webhookDelivery
@@ -135,7 +136,7 @@ func New(token, controlKey string) http.Handler {
 }
 func newPartition(token, controlKey string)*server {
  id,_:=strconv.ParseInt(strings.SplitN(token,":",2)[0],10,64)
- return &server{token:token,key:controlKey,bot:User{ID:id,IsBot:true,FirstName:"Sandbox Bot",Username:"sandbox_fixture_bot"},accounts:defaultAccounts(),documents:map[string]StoredDocument{},groups:map[int64]VirtualGroup{},keyboards:map[int64]ReplyKeyboardState{},commandLists:map[string][]BotCommand{},profileOverrides:map[string]string{},businessOwners:map[int64]bool{},businessConnections:map[int64]BusinessConnection{},businessChats:map[string]BusinessChatState{},businessReads:map[int64]bool{},businessMessages:[]Message{},nextUser:defaultUserID,messages:[]Message{},updates:[]Update{},notify:make(chan struct{}),messageUpdates:true,callbackUpdates:true,callbacks:[]CallbackState{}}
+ return &server{token:token,key:controlKey,bot:User{ID:id,IsBot:true,FirstName:"Sandbox Bot",Username:"sandbox_fixture_bot"},accounts:defaultAccounts(),documents:map[string]StoredDocument{},miniAppStorage:map[int64]map[string]string{},groups:map[int64]VirtualGroup{},keyboards:map[int64]ReplyKeyboardState{},commandLists:map[string][]BotCommand{},profileOverrides:map[string]string{},businessOwners:map[int64]bool{},businessConnections:map[int64]BusinessConnection{},businessChats:map[string]BusinessChatState{},businessReads:map[int64]bool{},businessMessages:[]Message{},nextUser:defaultUserID,messages:[]Message{},updates:[]Update{},notify:make(chan struct{}),messageUpdates:true,callbackUpdates:true,callbacks:[]CallbackState{}}
 }
 func send(w http.ResponseWriter,code int,result any,description string) {
  w.Header().Set("Content-Type","application/json")
@@ -169,6 +170,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter,r *http.Request) {
   if !equal(r.Header.Get("Authorization"),"Bearer "+s.key)||s.key==""{fail(w,401,"Unauthorized");return}
   if s.registry!=nil&&(r.URL.Path=="/sandbox/v1/bots"||strings.HasPrefix(r.URL.Path,"/sandbox/v1/bots/")){s.controlBots(w,r);return}
   if r.URL.Path=="/sandbox/v1/users"||strings.HasPrefix(r.URL.Path,"/sandbox/v1/users/"){s.controlUsers(w,r);return}
+  if r.URL.Path=="/sandbox/v1/mini-app/storage"{s.controlMiniAppStorage(w,r);return}
   if r.URL.Path=="/sandbox/v1/mini-app/data"{s.miniAppData(w,r);return}
   if r.URL.Path=="/sandbox/v1/mini-app/allow"{s.controlMiniAppAllow(w,r);return}
   if r.URL.Path=="/sandbox/v1/mini-app/launch"{s.miniAppLaunch(w,r);return}

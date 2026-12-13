@@ -1,4 +1,4 @@
-// Dependency-free, explicitly installed local test bridge. No fetch, storage,
+// Dependency-free, explicitly installed local test bridge. No implicit fetch,
 // automatic navigation, Telegram SDK import, or real platform signature check.
 const events=new Set(['themeChanged','viewportChanged','mainButtonClicked','backButtonClicked']);
 const platforms=new Set(['web','ios','android','tdesktop','macos']);
@@ -29,10 +29,11 @@ function unsafeData(raw){
  return Object.freeze(out);
 }
 
-export function installWebApp(manifest,{target=globalThis.window,onSendData}={}){
+export function installWebApp(manifest,{target=globalThis.window,onSendData,onStorage}={}){
  if(!target||!manifest||localURL(manifest.url)!==target.location?.href||'Telegram' in target)throw Error('Mini App target is not an authorized empty local context');
  if(!platforms.has(manifest.platform)||!dimension(manifest.viewport_height)||!dimension(manifest.viewport_width))throw Error('Invalid Mini App device');
  if(onSendData!==undefined&&typeof onSendData!=='function')throw Error('Invalid Mini App data handler');
+ if(onStorage!==undefined&&typeof onStorage!=='function')throw Error('Invalid Mini App storage handler');
  const initData=manifest.init_data,initDataUnsafe=unsafeData(initData),platform=manifest.platform;
  let scheme=manifest.color_scheme,theme=themeParams(scheme,manifest.theme_params);
  const maxHeight=manifest.viewport_height;
@@ -81,11 +82,45 @@ export function installWebApp(manifest,{target=globalThis.window,onSendData}={})
   active();if(!dimension(h)||!dimension(w)||typeof stable!=='boolean')throw Error('Invalid viewport');
   height=h;width=w;if(stable)stableHeight=h;syncCSS();emit('viewportChanged',{isStateStable:stable});
  }
+ const storageKey=k=>typeof k==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(k);
+ function storageKeys(keys){
+  if(!Array.isArray(keys)||keys.length<1||keys.length>128||!keys.every(storageKey)||new Set(keys).size!==keys.length)throw Error('Invalid CloudStorage keys');
+  return [...keys];
+ }
+ function storageOperation(op,callback,required,project=x=>x){
+  active();
+  if((required||callback!==undefined)&&typeof callback!=='function')throw Error('Invalid CloudStorage callback');
+  // No browser credentials or scope in the operation. The trusted host
+  // binds user and URL. Suppress callbacks after simulated close/disposal.
+  Promise.resolve().then(()=>{
+   if(closed||disposed)throw Error('Mini App is closed');
+   if(!onStorage)throw Error('No local CloudStorage handler');
+   return onStorage(op);
+  }).then(project).then(value=>{
+   if(!closed&&!disposed)callback?.(null,value);
+  },()=>{
+   if(!closed&&!disposed)callback?.('CloudStorage operation failed');
+  });
+  return cloudStorage;
+ }
+ const booleanResult=v=>{if(typeof v!=='boolean')throw Error('Invalid storage result');return v};
+ const mapResult=(v,keys)=>{
+  if(!v||typeof v!=='object'||Array.isArray(v))throw Error('Invalid storage result');
+  return Object.fromEntries(keys.map(k=>{if(!Object.hasOwn(v,k)||typeof v[k]!=='string')throw Error('Invalid storage result');return [k,v[k]]}));
+ };
+ const cloudStorage=Object.freeze({
+  setItem(key,value,callback){if(!storageKey(key)||typeof value!=='string'||Array.from(value).length>4096)throw Error('Invalid CloudStorage item');return storageOperation({operation:'set',key,value},callback,false,booleanResult)},
+  getItem(key,callback){const keys=storageKeys([key]);return storageOperation({operation:'get',keys},callback,true,v=>mapResult(v,keys)[key])},
+  getItems(input,callback){const keys=storageKeys(input);return storageOperation({operation:'get',keys},callback,true,v=>mapResult(v,keys))},
+  removeItem(key,callback){return storageOperation({operation:'remove',keys:storageKeys([key])},callback,false,booleanResult)},
+  removeItems(keys,callback){return storageOperation({operation:'remove',keys:storageKeys(keys)},callback,false,booleanResult)},
+  getKeys(callback){return storageOperation({operation:'get_keys'},callback,true,v=>{if(!Array.isArray(v)||v.length>1024||!v.every(storageKey)||new Set(v).size!==v.length)throw Error('Invalid storage result');return [...v]})}
+ });
  const app=Object.freeze({
   initData,initDataUnsafe,platform,
   get colorScheme(){return scheme},get themeParams(){return theme},
   get viewportHeight(){return height},get viewportStableHeight(){return stableHeight},get isExpanded(){return expanded},
-  MainButton:main,BackButton:back,
+  MainButton:main,BackButton:back,CloudStorage:cloudStorage,
   onEvent:on,offEvent:off,
   ready(){active();ready=true},
   expand(){active();expanded=true;viewport(maxHeight,width,true)},

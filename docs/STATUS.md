@@ -188,3 +188,8 @@ Authenticated per-bot exact loopback URL allowlist, empty revokes, memory-only a
 
 ## Explicit WebApp bridge and data fixture (CI pending)
 Dependency-free browser ESM tg-sandbox/webapp subpath, exact current local URL and no existing Telegram namespace, immutable initData projection, theme/viewport CSS variables and events, MainButton/BackButton state and host controls, ready/expand/close and sendData synchronous host handoff. No real Telegram SDK or network/navigation. Authenticated scoped /mini-app/data requires approved URL, known unblocked user, 1–4096 bytes, button text; ordinary message.web_app_data service payload, private contact, sticky filter, snapshot rollback. Native submit helpers, package import smoke. Test-first 4af83dc2e49165247f2c957ee0f9f932deb780ab. No automatic cross-origin runner, session authentication, actual keyboard launch binding, async host delivery acknowledgement, cloud storage or full version parity. Independent QA unavailable.
+
+- WebApp bridge/data d11fb28a0a27df831c01822abb9af5b6b5d5b14c: all ten CI runs passed (runtime 49081327084/49081331395, 72 tests; SDK, packaging, framework and foundation).
+
+## Mini App CloudStorage (CI pending)
+Persistent bot/user scoped storage under authenticated exact URL authorization, set/get/remove/get_keys, bounded keys and values, 1024 keys/user, 1 MiB raw aggregate/bot, batches up to 128, atomic snapshot mutation/rollback, no chat contact. Browser callback facade uses explicit async host transport, no credentials or scope parameters from app. Node/Python SDK helpers. Test-first 871109dee0cec2fe1c5176f479d8975aea3a6f6f. Browser runner, DeviceStorage/SecureStorage and actual network isolation remain outstanding. Independent QA unavailable.

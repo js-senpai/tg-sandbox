@@ -43,6 +43,8 @@ export interface BusinessChat { business_connection_id: string; chat_id: number;
 export interface BusinessMessage extends Message { business_connection_id: string; }
 export interface WebhookOptions { secret_token?: string; allowed_updates?: string[]; drop_pending_updates?: boolean; max_connections?: 1; }
 export interface WebhookInfo { url: string; has_custom_certificate: boolean; pending_update_count: number; max_connections?: number; ip_address?: string; allowed_updates?: string[]; last_error_date?: number; last_error_message?: string; }
+export type CloudStorageOperation = {operation:'set';key:string;value:string}|{operation:'get'|'remove';keys:string[]}|{operation:'get_keys'};
+export type CloudStorageResult = boolean|Record<string,string>|string[];
 export interface MiniAppInitOptions { authDate?: number; startParam?: string; }
 export interface MiniAppLaunchOptions extends MiniAppInitOptions { platform?: 'web' | 'ios' | 'android' | 'tdesktop' | 'macos'; colorScheme?: 'light' | 'dark'; viewportHeight?: number; viewportWidth?: number; }
 export interface MiniAppLaunch { url: string; init_data: string; platform: NonNullable<MiniAppLaunchOptions['platform']>; color_scheme: 'light' | 'dark'; theme_params: Record<string,string>; viewport_height: number; viewport_width: number; }
@@ -107,6 +109,7 @@ export class Sandbox {
  miniAppInitData(userId: number, options?: MiniAppInitOptions): Promise<{init_data: string}>;
  allowMiniApp(url: string): Promise<{url: string}>;
  submitMiniAppData(userId: number, url: string, data: string, buttonText: string): Promise<Message>;
+ miniAppStorage(userId:number,url:string,operation:CloudStorageOperation):Promise<CloudStorageResult>;
  miniAppAuthorization(): Promise<{url: string}>;
  miniAppLaunch(userId: number, url: string, options?: MiniAppLaunchOptions): Promise<MiniAppLaunch>;
  listBots(): Promise<User[]>;

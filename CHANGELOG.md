@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — 2026-12-12
+- Added local persistent Mini App CloudStorage and browser callbacks (CI pending).
 - Added explicit browser WebApp bridge, local service data fixture and native submission helpers (CI pending).
 - Added scoped local Mini App launch authorization, device manifests and native SDK helpers (CI pending).
 - Added local signed Mini App initialization fixtures (CI pending).

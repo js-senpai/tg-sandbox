@@ -522,6 +522,9 @@ class Sandbox:
     def submit_mini_app_data(self, user_id, url, data, button_text):
         return self._mini_app("data", {"user_id": _positive_id(user_id), "url": url, "data": data, "button_text": button_text})
 
+    def mini_app_storage(self, user_id, url, operation, **fields):
+        return self._mini_app("storage", {**fields, "operation": operation, "user_id": _positive_id(user_id), "url": url})
+
     def mini_app_authorization(self):
         return self._mini_app("allow")
 

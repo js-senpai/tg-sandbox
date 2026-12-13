@@ -1,4 +1,4 @@
-import type {MiniAppLaunch} from './index.js';
+import type {MiniAppLaunch,CloudStorageOperation,CloudStorageResult} from './index.js';
 export interface WebAppHost {
  state(): {ready:boolean;closed:boolean;expanded:boolean;viewportHeight:number;viewportWidth:number;viewportStableHeight:number;mainButton:{text:string;isVisible:boolean;isActive:boolean;isProgressVisible:boolean};backButton:{isVisible:boolean}};
  setTheme(scheme:'light'|'dark',params:Record<string,string>):void;
@@ -7,4 +7,4 @@ export interface WebAppHost {
  clickBackButton():void;
  dispose():void;
 }
-export function installWebApp(manifest:MiniAppLaunch,options?:{target?:Window;onSendData?:(data:string)=>void}):WebAppHost;
+export function installWebApp(manifest:MiniAppLaunch,options?:{target?:Window;onSendData?:(data:string)=>void;onStorage?:(operation:CloudStorageOperation)=>CloudStorageResult|Promise<CloudStorageResult>}):WebAppHost;
