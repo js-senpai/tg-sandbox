@@ -20,5 +20,5 @@ jobs:
           node-version: '22'
       - run: go build -o sandbox-mcp-fixture ./cmd/sandbox
       - run: go build -o sandbox-mcp ./cmd/sandbox-mcp
-      - run: npm install --prefix compatibility/mcp --ignore-scripts --no-audit --no-fund
+      - run: npm ci --prefix compatibility/mcp --ignore-scripts --no-audit --no-fund
       - run: node compatibility/mcp/fixture.mjs

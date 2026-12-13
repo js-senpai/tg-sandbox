@@ -34,22 +34,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Resolve fixture dependencies without lifecycle scripts
+      - name: Audit the same committed lock used by integration tests
         env:
           FIXTURE: ${{ matrix.fixture }}
         run: |
-          mkdir -p "$RUNNER_TEMP/audit"
-          cd "$RUNNER_TEMP/audit"
-          cp "$GITHUB_WORKSPACE/compatibility/$FIXTURE/package.json" package.json
-          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-          npm ls --package-lock-only --all
+          cd "compatibility/$FIXTURE"
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm ls --all
           npm audit --audit-level=low
-      - uses: actions/upload-artifact@v4
-        with:
-          name: audited-lock-${{ matrix.fixture }}
-          path: ${{ runner.temp }}/audit/package-lock.json
-          if-no-files-found: error
-          retention-days: 7
+          git diff --exit-code -- package-lock.json
   python:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -61,16 +54,11 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install pip-audit==2.9.0
-      - name: Resolve exact Python fixture graph in isolated environment
+      - name: Verify the committed Python fixture graph
         run: |
           python -m venv "$RUNNER_TEMP/fixture-venv"
-          "$RUNNER_TEMP/fixture-venv/bin/python" -m pip install --only-binary=:all: -r compatibility/python/requirements.txt
+          "$RUNNER_TEMP/fixture-venv/bin/python" -m pip install --only-binary=:all: --no-deps -r compatibility/python/requirements-linux-py312.lock
           "$RUNNER_TEMP/fixture-venv/bin/python" -m pip check
-          "$RUNNER_TEMP/fixture-venv/bin/python" -m pip freeze > "$RUNNER_TEMP/requirements-linux-py312.lock"
-      - run: python -m pip_audit --strict --no-deps -r "$RUNNER_TEMP/requirements-linux-py312.lock"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: audited-lock-python
-          path: ${{ runner.temp }}/requirements-linux-py312.lock
-          if-no-files-found: error
-          retention-days: 7
+          "$RUNNER_TEMP/fixture-venv/bin/python" -m pip freeze > "$RUNNER_TEMP/installed-fixture.txt"
+          diff -u compatibility/python/requirements-linux-py312.lock "$RUNNER_TEMP/installed-fixture.txt"
+      - run: python -m pip_audit --strict --no-deps -r compatibility/python/requirements-linux-py312.lock
