@@ -46,3 +46,25 @@ func TestAPITraceCapacityAndCancelledDelay(t *testing.T){
  e:=res["result"].([]any)[0].(map[string]any)
  if e["cancelled"]!=true||e["http_status"]!=float64(0)||e["fault"]!="delay"||len(h.messages)!=0{t.Fatal(e)}
 }
+
+func TestAPITraceConcurrentAndSnapshotIndependence(t *testing.T){
+ h:=New("123456:local_test",controlKey).(*server)
+ sharedGroupPost(t,h,snapshotPath,`{"action":"create","name":"baseline"}`,200)
+ done:=make(chan int,32)
+ for i:=0;i<32;i++{go func(){
+  w:=httptest.NewRecorder()
+  h.ServeHTTP(w,httptest.NewRequest("GET",botPath+"getMe",nil))
+  done<-w.Code
+ }()}
+ for i:=0;i<32;i++{if code:=<-done;code!=200{t.Fatal(code)}}
+ sharedGroupPost(t,h,snapshotPath,`{"action":"restore","name":"baseline"}`,200)
+ _,res:=call(t,h,"GET",tracePath,"",controlKey)
+ list:=res["result"].([]any)
+ if len(list)!=32{t.Fatal("restore removed diagnostic traces",len(list))}
+ for i,v:=range list{if v.(map[string]any)["id"]!=float64(32-i){t.Fatal("completion sequence",v)}}
+ sharedGroupPost(t,h,tracePath,`{"clear":true}`,200)
+ if code,_:=call(t,h,"GET",botPath+"getMe","","");code!=200{t.Fatal(code)}
+ _,res=call(t,h,"GET",tracePath,"",controlKey)
+ list=res["result"].([]any)
+ if len(list)!=1||list[0].(map[string]any)["id"]!=float64(33){t.Fatal("clear reset diagnostic sequence",list)}
+}

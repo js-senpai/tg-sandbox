@@ -82,7 +82,7 @@ try{
  await page.locator('#bot-username').fill('new_studio_fixture_bot');
  await page.locator('#bot-create').click();
  await page.waitForFunction(()=>document.querySelector('#account-status').textContent.includes('Bot created'));
- assert.ok((await sandbox.bots()).some(b=>b.username==='new_studio_fixture_bot'));
+ assert.ok((await sandbox.listBots()).some(b=>b.username==='new_studio_fixture_bot'));
  assert.ok(!(await page.locator('body').innerText()).includes(sandbox.token));
  // Groups, channels and private keyboards use the selected workspace bot.
  await page.locator('#workspace-user').selectOption(String(account.user.id));
