@@ -483,3 +483,11 @@ test('fault SDK rate limits, scope and clear',async()=>{
   }finally{await child.stop()}
  }finally{await root.stop()}
 });
+
+test('SDK rejects ambiguous local configuration before I/O',()=>{
+ const good={protocol_version:1,api_root:'http://127.0.0.1:7777',bot_token:'123456:'+'a'.repeat(48),control_key:'local-test'};
+ assert.doesNotThrow(()=>new Sandbox(good));
+ for(const bad of [{api_root:good.api_root+'\n'},{bot_token:good.bot_token+'\n'},{control_key:'has space'},{control_key:'line\r\nbreak'},{control_key:'nonascii-é'},{control_key:'\x7f'}]){
+  assert.throws(()=>new Sandbox({...good,...bad}),/Invalid local sandbox configuration/);
+ }
+});

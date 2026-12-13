@@ -12,6 +12,14 @@ from tg_sandbox import Sandbox
 BINARY = os.environ["TG_SANDBOX_BINARY"]
 
 class SandboxTests(unittest.TestCase):
+    def test_invalid_local_credentials_before_io(self):
+        good = dict(protocol_version=1, api_root="http://127.0.0.1:7777", bot_token="123456:"+"a"*48, control_key="local-test")
+        Sandbox(good)
+        for bad in ({"api_root":good["api_root"]+"\n"}, {"bot_token":good["bot_token"]+"\n"},
+                    {"control_key":"has space"}, {"control_key":"line\r\nbreak"}, {"control_key":"nonascii-é"}, {"control_key":"\x7f"}):
+            with self.assertRaises(ValueError):
+                Sandbox({**good, **bad})
+
     def test_roundtrip_attach_isolation(self):
         with Sandbox.start(BINARY) as a:
             with Sandbox.attach(a.config) as b:
