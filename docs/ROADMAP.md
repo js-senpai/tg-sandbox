@@ -119,3 +119,6 @@ Persistent local CloudStorage operations and browser callback facade implemented
 
 ## Browser runner
 Optional Playwright runner, scoped bridge transports, data acknowledgement and real Chromium test workflow implemented; CI pending. Next virtual payment state machine. Studio browser UX and independent security review remain outstanding.
+
+## Virtual Stars checkout
+Private invoice, balance, reservation, checkout/rejection/settlement and update filtering implemented; CI pending. Next refunds, expiration, transaction history, native SDK/framework payment evidence and links; subscriptions later.

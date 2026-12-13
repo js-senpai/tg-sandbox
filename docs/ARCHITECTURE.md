@@ -91,3 +91,6 @@ Per-partition user-key maps persisted in existing snapshots with deep copy and v
 
 ## Optional browser orchestration
 Node-only Playwright adapter creates disposable context and preloads the same browser bridge source at the exact top-level launch URL. Separate origin from runtime; page receives manifest and narrow operation-only bindings, trusted host holds SDK and fixes scope. One data submission, explicit flush acknowledgement, bounded storage calls. Intercepted HTTP routing uses no-redirect fetch and rejects redirect responses; blocks service workers/WebSockets. Not a security boundary against malicious pages, browser internals or same-origin backend egress. Caller owns browser and must use trusted fixtures in isolated test environment.
+
+## Virtual Stars checkout
+Per-bot snapshot holds balances, immutable invoice records, pending checkout IDs, merchant total. Reservation derived from pending invoices; preflight funds, recipient, filter and queue limits under partition mutex; settlement changes balances, invoice state, receipt and update in one checkpoint transaction. No provider integration, real payments or expiry. Existing snapshot fields zero-value compatible; validation after account restoration. Payment messages cannot be edited/deleted in initial subset.

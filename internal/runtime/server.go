@@ -41,6 +41,8 @@ type Message struct {
  Date int64 `json:"date"`
  Text string `json:"text,omitempty"`
  WebAppData *WebAppData `json:"web_app_data,omitempty"`
+ Invoice *Invoice `json:"invoice,omitempty"`
+ SuccessfulPayment *SuccessfulPayment `json:"successful_payment,omitempty"`
  Document *Document `json:"document,omitempty"`
  Photo []PhotoSize `json:"photo,omitempty"`
  Caption string `json:"caption,omitempty"`
@@ -68,6 +70,7 @@ type Update struct {
  ID int64 `json:"update_id"`
  Message *Message `json:"message,omitempty"`
  CallbackQuery *CallbackQuery `json:"callback_query,omitempty"`
+ PreCheckoutQuery *PreCheckoutQuery `json:"pre_checkout_query,omitempty"`
  BusinessConnection *BusinessConnection `json:"business_connection,omitempty"`
  BusinessMessage *Message `json:"business_message,omitempty"`
  EditedBusinessMessage *Message `json:"edited_business_message,omitempty"`
@@ -108,6 +111,8 @@ type server struct {
  callbacks []CallbackState
  nextCallback int64
  polling bool
+ payments PaymentState
+ preCheckoutUpdatesDisabled bool
  miniAppStorage map[int64]map[string]string
  miniAppAllowed string
  webhookAllowed string
@@ -170,6 +175,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter,r *http.Request) {
   if !equal(r.Header.Get("Authorization"),"Bearer "+s.key)||s.key==""{fail(w,401,"Unauthorized");return}
   if s.registry!=nil&&(r.URL.Path=="/sandbox/v1/bots"||strings.HasPrefix(r.URL.Path,"/sandbox/v1/bots/")){s.controlBots(w,r);return}
   if r.URL.Path=="/sandbox/v1/users"||strings.HasPrefix(r.URL.Path,"/sandbox/v1/users/"){s.controlUsers(w,r);return}
+  if r.URL.Path=="/sandbox/v1/payments/balance"||r.URL.Path=="/sandbox/v1/payments/checkout"{s.controlPayments(w,r);return}
   if r.URL.Path=="/sandbox/v1/mini-app/storage"{s.controlMiniAppStorage(w,r);return}
   if r.URL.Path=="/sandbox/v1/mini-app/data"{s.miniAppData(w,r);return}
   if r.URL.Path=="/sandbox/v1/mini-app/allow"{s.controlMiniAppAllow(w,r);return}
@@ -212,6 +218,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter,r *http.Request) {
  }
  if r.Method!="POST"&&r.Method!="GET"{fail(w,405,"Method not allowed");return}
  switch parts[1] {
+ case "sendInvoice","answerPreCheckoutQuery","getMyStarBalance":s.paymentBotMethod(w,r,parts[1])
  case "getMe":s.getMe(w)
  case "getChat","getChatMember","getChatMemberCount","getChatAdministrators":s.groupQuery(w,r,parts[1])
  case "banChatMember","unbanChatMember","restrictChatMember","promoteChatMember","setChatPermissions":s.moderateGroup(w,r,parts[1])
@@ -278,25 +285,25 @@ func boolParam(p map[string]any,k string)(bool,bool){
  return false,false
 }
 // allowed_updates is sticky; existing queued events are not retroactively filtered.
-func allowedKinds(v any)(message,callback,business,businessMessage,editedBusiness,deletedBusiness,chatMember,myChatMember,editedMessage,channelPost,editedChannelPost,valid bool){
- if str,ok:=v.(string);ok{if json.Unmarshal([]byte(str),&v)!=nil{return false,false,false,false,false,false,false,false,false,false,false,false}}
- a,ok:=v.([]any);if !ok{return false,false,false,false,false,false,false,false,false,false,false,false}
- if len(a)==0{return true,true,true,true,true,true,false,true,true,true,true,true}
- for _,item:=range a{kind,ok:=item.(string);if !ok||kind==""{return false,false,false,false,false,false,false,false,false,false,false,false};switch kind{case "message":message=true;case "callback_query":callback=true;case "business_connection":business=true;case "business_message":businessMessage=true;case "edited_business_message":editedBusiness=true;case "deleted_business_messages":deletedBusiness=true;case "chat_member":chatMember=true;case "my_chat_member":myChatMember=true;case "edited_message":editedMessage=true;case "channel_post":channelPost=true;case "edited_channel_post":editedChannelPost=true}}
- return message,callback,business,businessMessage,editedBusiness,deletedBusiness,chatMember,myChatMember,editedMessage,channelPost,editedChannelPost,true
+func allowedKinds(v any)(message,callback,business,businessMessage,editedBusiness,deletedBusiness,chatMember,myChatMember,editedMessage,channelPost,editedChannelPost,preCheckout,valid bool){
+ if str,ok:=v.(string);ok{if json.Unmarshal([]byte(str),&v)!=nil{return false,false,false,false,false,false,false,false,false,false,false,false,false}}
+ a,ok:=v.([]any);if !ok{return false,false,false,false,false,false,false,false,false,false,false,false,false}
+ if len(a)==0{return true,true,true,true,true,true,false,true,true,true,true,true,true}
+ for _,item:=range a{kind,ok:=item.(string);if !ok||kind==""{return false,false,false,false,false,false,false,false,false,false,false,false,false};switch kind{case "message":message=true;case "callback_query":callback=true;case "business_connection":business=true;case "business_message":businessMessage=true;case "edited_business_message":editedBusiness=true;case "deleted_business_messages":deletedBusiness=true;case "chat_member":chatMember=true;case "my_chat_member":myChatMember=true;case "edited_message":editedMessage=true;case "channel_post":channelPost=true;case "edited_channel_post":editedChannelPost=true;case "pre_checkout_query":preCheckout=true}}
+ return message,callback,business,businessMessage,editedBusiness,deletedBusiness,chatMember,myChatMember,editedMessage,channelPost,editedChannelPost,preCheckout,true
 }
 func (s *server)getUpdates(w http.ResponseWriter,r *http.Request){
  p,err:=params(w,r);if err!=nil{fail(w,400,"Bad Request: invalid parameters");return}
  for k:=range p{switch k{case "offset","limit","timeout","allowed_updates":default:fail(w,400,"Bad Request: unsupported parameter");return}}
  offset,ok:=intParam(p,"offset",0);limit,ok2:=intParam(p,"limit",100);timeout,ok3:=intParam(p,"timeout",0)
  if !ok||!ok2||!ok3||limit<1||limit>100||timeout<0||timeout>50{fail(w,400,"Bad Request: invalid offset, limit or timeout (0-50 seconds)");return}
- allowed,hasAllowed:=p["allowed_updates"];allowMessage,allowCallback,allowBusiness,allowBusinessMessage,allowEditedBusiness,allowDeletedBusiness,allowChatMember,allowMyChatMember,allowEditedMessage,allowChannelPost,allowEditedChannelPost:=true,true,true,true,true,true,false,true,true,true,true
- if hasAllowed{var valid bool;allowMessage,allowCallback,allowBusiness,allowBusinessMessage,allowEditedBusiness,allowDeletedBusiness,allowChatMember,allowMyChatMember,allowEditedMessage,allowChannelPost,allowEditedChannelPost,valid=allowedKinds(allowed);if !valid{fail(w,400,"Bad Request: invalid allowed_updates");return}}
+ allowed,hasAllowed:=p["allowed_updates"];allowMessage,allowCallback,allowBusiness,allowBusinessMessage,allowEditedBusiness,allowDeletedBusiness,allowChatMember,allowMyChatMember,allowEditedMessage,allowChannelPost,allowEditedChannelPost,allowPreCheckout:=true,true,true,true,true,true,false,true,true,true,true,true
+ if hasAllowed{var valid bool;allowMessage,allowCallback,allowBusiness,allowBusinessMessage,allowEditedBusiness,allowDeletedBusiness,allowChatMember,allowMyChatMember,allowEditedMessage,allowChannelPost,allowEditedChannelPost,allowPreCheckout,valid=allowedKinds(allowed);if !valid{fail(w,400,"Bad Request: invalid allowed_updates");return}}
  s.mu.Lock()
  if s.webhook!=nil{s.mu.Unlock();fail(w,409,"Conflict: webhook is active");return}
  if s.polling{s.mu.Unlock();fail(w,409,"Conflict: another getUpdates request is active");return}
  before:=s.checkpoint()
- if hasAllowed{s.messageUpdates=allowMessage;s.callbackUpdates=allowCallback;s.businessUpdatesDisabled=!allowBusiness;s.businessMessageUpdatesDisabled=!allowBusinessMessage;s.editedBusinessUpdatesDisabled=!allowEditedBusiness;s.deletedBusinessUpdatesDisabled=!allowDeletedBusiness;s.chatMemberUpdates=allowChatMember;s.myChatMemberUpdatesDisabled=!allowMyChatMember;s.editedMessageUpdatesDisabled=!allowEditedMessage;s.channelPostUpdatesDisabled=!allowChannelPost;s.editedChannelPostUpdatesDisabled=!allowEditedChannelPost}
+ if hasAllowed{s.messageUpdates=allowMessage;s.callbackUpdates=allowCallback;s.businessUpdatesDisabled=!allowBusiness;s.businessMessageUpdatesDisabled=!allowBusinessMessage;s.editedBusinessUpdatesDisabled=!allowEditedBusiness;s.deletedBusinessUpdatesDisabled=!allowDeletedBusiness;s.chatMemberUpdates=allowChatMember;s.myChatMemberUpdatesDisabled=!allowMyChatMember;s.editedMessageUpdatesDisabled=!allowEditedMessage;s.channelPostUpdatesDisabled=!allowChannelPost;s.editedChannelPostUpdatesDisabled=!allowEditedChannelPost;s.preCheckoutUpdatesDisabled=!allowPreCheckout}
  if offset<0{
   n:=int64(len(s.updates));if offset > -n{s.updates=append([]Update{},s.updates[n+offset:]...)}
  }else{
