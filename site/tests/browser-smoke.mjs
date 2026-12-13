@@ -21,7 +21,7 @@ let chrome,ws;
 try{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const origin='http://127.0.0.1:'+server.address().port;
- chrome=spawn(process.env.CHROME_BIN||'google-chrome',['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-gpu','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore'});
+ chrome=spawn(process.env.CHROME_BIN||'google-chrome',['--headless=new','--no-sandbox','--disable-dev-shm-usage','--use-angle=swiftshader','--enable-unsafe-swiftshader','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore'});
  let error;chrome.on('error',e=>error=e);
  let port;for(let i=0;i<100&&!port;i++){if(error)throw error;try{port=Number((await readFile(join(profile,'DevToolsActivePort'),'utf8')).split('\n')[0]);}catch{await delay(100);}}
  assert.ok(port,'Chrome DevTools port');
@@ -38,12 +38,12 @@ try{
  const screenshot=async name=>{const r=await send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});await writeFile('site/browser-artifacts/'+name+'.png',Buffer.from(r.data,'base64'));};
  const size=async(width,height,mobile=false)=>send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile});
  const noOverflow=async()=>assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true,'Horizontal overflow');
- await size(1440,900);await open('/');await delay(1200);await noOverflow();await screenshot('01-desktop-hero');
+ await size(1440,900);await open('/');await delay(1200);await noOverflow();assert.ok(['webgl','canvas2d'].includes(await evaluate('document.querySelector("[data-particle-stage]").dataset.particleRenderer')),'Particle renderer initialized');await screenshot('01-desktop-hero');
  const chapters=['arrange','act','assert'];
  for(let i=0;i<chapters.length;i++){
    const state=await evaluate('(()=>{const el=document.querySelector("[data-story]");const r=el.getBoundingClientRect();const p='+[.12,.5,.9][i]+';scrollTo(0,scrollY+r.top-innerHeight*.42+p*(r.height-innerHeight*.4));return true})()');
    assert.equal(state,true);await delay(760);
-   assert.equal(await evaluate('document.querySelector(".story-instrument").dataset.storyStage'),chapters[i]);await screenshot('02-story-'+chapters[i]);
+   assert.equal(await evaluate('document.querySelector(".story-instrument").dataset.storyStage'),chapters[i]);assert.ok(Math.abs(Number(await evaluate('document.querySelector("[data-particle-stage]").dataset.morph'))-[.12,.5,.9][i])<.035,'continuous morph position');await screenshot('02-story-'+chapters[i]);
  }
  await evaluate('document.querySelector("#exp-lab").scrollIntoView({block:"center"})');await delay(150);
  await evaluate('document.querySelector("#exp-run").click()');await delay(1800);
@@ -60,7 +60,7 @@ try{
  await evaluate('document.querySelector("#studio-tour").scrollIntoView()');await delay(250);await screenshot('05-studio');await evaluate('document.querySelector("#architecture").scrollIntoView()');await delay(250);await screenshot('06-architecture');await size(390,844,true);await open('/');await delay(1100);await noOverflow();await screenshot('04-mobile-hero');
  await size(320,720,true);await delay(150);await noOverflow();
  await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});await open('/');
- assert.equal(await evaluate('getComputedStyle(document.querySelector(".story-instrument")).position'),'relative');
+ assert.equal(await evaluate('getComputedStyle(document.querySelector(".story-instrument")).position'),'relative');assert.equal(await evaluate('document.querySelector("[data-particle-stage]").dataset.particleRenderer'),'static');
  await evaluate('document.querySelector("#exp-run").click()');assert.equal(await evaluate('document.querySelector("#exp-lab").dataset.outcome'),'matched');
  for(const route of ['/docs/','/compatibility/','/roadmap/']){await open(route);await noOverflow();}
  assert.deepEqual(errors,[],'Uncaught browser exceptions');

@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {pages} from '../content.mjs';
 import {render,siteConfig} from '../build.mjs';
 
-test('Fieldwork rebrand provides an original mark and a complete scroll narrative',async()=>{
+test('Original rebrand provides an original mark and a complete scroll narrative',async()=>{
  const html=render(pages[0],siteConfig({}));
  for(const id of ['fieldwork','story','product-experience','studio-tour','capabilities','architecture','integrations','agent-loop','roadmap','faq']) assert.ok(html.includes('id="'+id+'"'),id);
  for(const phase of ['arrange','act','assert']) assert.ok(html.includes('data-chapter="'+phase+'"'),phase);
@@ -12,7 +12,7 @@ test('Fieldwork rebrand provides an original mark and a complete scroll narrativ
  assert.match(html,/not yet released/);
  assert.match(html,/No real bot or API connection/);
  const logo=await readFile(new URL('../assets/logo.svg',import.meta.url),'utf8');
- assert.match(logo,/Foldline/);
+ assert.match(logo,/Relay Gate/);
  assert.doesNotMatch(logo,/<script|<image|<use|href=|<foreignObject/i);
 });
 test('scroll director clamps progress and selects stable narrative stages',async()=>{
