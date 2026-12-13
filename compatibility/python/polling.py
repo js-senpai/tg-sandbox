@@ -73,6 +73,27 @@ async def scenario(sandbox, task=None):
     await wait_until(acknowledged, task)
     print("native scenario runner passed")
 
+async def rate_limit_retry(sandbox, bot, kind):
+    from datetime import timedelta
+    await asyncio.to_thread(sandbox.set_fault, {"method": "sendMessage", "kind": "rate_limit", "count": 1, "retry_after": 1})
+    if kind == "aiogram":
+        from aiogram.exceptions import TelegramRetryAfter as RetryError
+    else:
+        from telegram.error import RetryAfter as RetryError
+    try:
+        await bot.send_message(100001, "retry verified")
+    except RetryError as exc:
+        retry = exc.retry_after
+        seconds = retry.total_seconds() if isinstance(retry, timedelta) else retry
+        assert seconds == 1
+    else:
+        raise AssertionError("expected rate limit")
+    assert not any(m.get("text") == "retry verified" for m in await asyncio.to_thread(sandbox.messages))
+    await asyncio.sleep(seconds)
+    await bot.send_message(100001, "retry verified")
+    assert sum(m.get("text") == "retry verified" for m in await asyncio.to_thread(sandbox.messages)) == 1
+    print(kind + ": native rate limit decoding and explicit retry passed")
+
 async def aiogram(sandbox):
     from aiogram import Bot, Dispatcher
     from aiogram.filters import CommandStart, Command
@@ -113,6 +134,7 @@ async def aiogram(sandbox):
             if not task.done():
                 await asyncio.wait_for(dp.stop_polling(), 8)
             await asyncio.wait_for(task, 8)
+        await rate_limit_retry(sandbox, bot, 'aiogram')
 
 async def ptb(sandbox):
     from telegram.ext import Application, CommandHandler, CallbackQueryHandler, MessageHandler, filters
@@ -153,6 +175,7 @@ async def ptb(sandbox):
             if app.updater.running:
                 await app.updater.stop()
             await app.stop()
+        await rate_limit_retry(sandbox, app.bot, 'ptb')
 
 async def main(kind):
     with Sandbox.start(os.environ["TG_SANDBOX_BINARY"]) as sandbox:

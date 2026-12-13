@@ -65,6 +65,10 @@ export type ScenarioStep =
 export interface ScenarioPlan { version:1; steps:ScenarioStep[]; }
 export interface ScenarioStepReport { index:number; op:ScenarioStep['op']; passed:boolean; message_id?:number; code?:'cancelled'|'user_not_found'|'message_not_found'|'action_failed'; http_status?:number; }
 export interface ScenarioReport { version:1; passed:boolean; steps:ScenarioStepReport[]; }
+export type FaultRule = {method:string;count:number}&(
+ | {kind:'error';status:500|503}
+ | {kind:'delay';delay_ms:number}
+ | {kind:'rate_limit';retry_after:number});
 export interface SnapshotInfo { name:string; bytes:number; }
 export class Sandbox {
  private constructor();
@@ -77,6 +81,9 @@ export class Sandbox {
  readonly studioUrl: string;
  readonly adapters: {telegraf(): {telegram: {apiRoot: string}}; grammy(): {client: {apiRoot: string}}};
  botApi<T=unknown>(method: string, params?: Record<string, unknown>): Promise<T>;
+ listFaults():Promise<FaultRule[]>;
+ setFault(rule:FaultRule):Promise<FaultRule>;
+ clearFaults():Promise<boolean>;
  listSnapshots():Promise<SnapshotInfo[]>;
  createSnapshot(name:string):Promise<SnapshotInfo>;
  restoreSnapshot(name:string):Promise<boolean>;

@@ -87,6 +87,16 @@ try{
  await bot.stop();
  await task;
  assert.deepEqual(await sandbox.botApi('getUpdates',{timeout:0}),[]);
+ // Exercise actual framework error decoding, then explicit caller retry.
+ const send=()=>kind==='telegraf'?bot.telegram.sendMessage(100001,'retry verified'):bot.api.sendMessage(100001,'retry verified');
+ await sandbox.setFault({method:'sendMessage',kind:'rate_limit',count:1,retry_after:1});
+ let retry;
+ try{await send();assert.fail('expected rate limit')}catch(e){assert.equal(e.response?.error_code??e.error_code,429);retry=e.response?.parameters?.retry_after??e.parameters?.retry_after;assert.equal(retry,1)}
+ assert.ok(!(await sandbox.messages()).some(m=>m.text==='retry verified'));
+ await pause(retry*1000);
+ await send();
+ assert.equal((await sandbox.messages()).filter(m=>m.text==='retry verified').length,1);
+ console.log(kind+': native rate limit decoding and explicit retry passed');
  console.log(kind+': native polling, commands, inline callback, message lifecycle, reply keyboard, acknowledgements and shutdown passed');
 }catch(e){
  console.error(kind+' polling failed: '+String(e.message).replaceAll(sandbox.token,'[token]').replaceAll(sandbox.config.control_key,'[key]'));

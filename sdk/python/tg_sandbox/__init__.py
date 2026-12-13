@@ -271,7 +271,16 @@ class Sandbox:
                 if response.length not in (None, 0):
                     raise RuntimeError("Incomplete sandbox response")
                 if response.status != 200:
-                    raise RuntimeError(f"Sandbox request failed (HTTP {response.status})")
+                    error = RuntimeError(f"Sandbox request failed (HTTP {response.status})")
+                    error.status = response.status
+                    if response.status == 429 and not raw_file:
+                        try:
+                            retry = json.loads(raw).get("parameters", {}).get("retry_after")
+                            if type(retry) is int and 1 <= retry <= 60:
+                                error.retry_after = retry
+                        except (ValueError, AttributeError, TypeError):
+                            pass
+                    raise error
                 if raw_file:
                     if response.getheader('Content-Type') != 'application/octet-stream':
                         raise RuntimeError('Invalid sandbox file response')
@@ -305,6 +314,17 @@ class Sandbox:
         if not isinstance(method, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9]*", method):
             raise ValueError("Invalid Bot API method")
         return self._request("/bot" + self.token + "/" + method, params)
+
+    def list_faults(self):
+        return self._request(self._control("/faults"), key=self.config["control_key"])
+
+    def set_fault(self, rule):
+        if not isinstance(rule, dict):
+            raise ValueError("Invalid fault rule")
+        return self._request(self._control("/faults"), rule, self.config["control_key"])
+
+    def clear_faults(self):
+        return self._request(self._control("/faults"), {"clear": True}, self.config["control_key"])
 
     def _snapshot(self, action=None, name=None):
         body = None if action is None else {"action": action, "name": name}

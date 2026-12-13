@@ -16,7 +16,7 @@ function request(root,path,body,key,{contentType,raw=false}={}){
    res.on('data',chunk=>{size+=chunk.length;if(size>(raw?1048576:64*1024*1024)){res.destroy();reject(Error('Sandbox response too large'));return}chunks.push(chunk)});
    res.on('error',()=>reject(Error('Sandbox response failed')));
    res.on('end',()=>{
-    try{if(raw){if(res.statusCode!==200)throw Error('Sandbox request failed (HTTP '+res.statusCode+')');if(res.headers['content-type']!=='application/octet-stream'||!res.complete)throw Error('Invalid sandbox file response');resolve(Buffer.concat(chunks));return}const json=JSON.parse(Buffer.concat(chunks).toString('utf8'));if(res.statusCode!==200||json.ok!==true)throw Error('Sandbox request failed (HTTP '+res.statusCode+')');resolve(json.result)}
+    try{if(raw){if(res.statusCode!==200)throw Error('Sandbox request failed (HTTP '+res.statusCode+')');if(res.headers['content-type']!=='application/octet-stream'||!res.complete)throw Error('Invalid sandbox file response');resolve(Buffer.concat(chunks));return}const json=JSON.parse(Buffer.concat(chunks).toString('utf8'));if(res.statusCode!==200||json.ok!==true){const e=Error('Sandbox request failed (HTTP '+res.statusCode+')');e.status=res.statusCode;const retry=json?.parameters?.retry_after;if(res.statusCode===429&&Number.isSafeInteger(retry)&&retry>=1&&retry<=60)e.retryAfter=retry;throw e;}resolve(json.result)}
     catch(e){reject(e instanceof SyntaxError?Error('Invalid sandbox response'):e)}
    });
   });
@@ -115,6 +115,9 @@ class Sandbox {
  #ensure(){if(this.#closed)throw Error('Sandbox client is closed')}
  async #verify(){const h=await request(this.apiRoot,'/health');if(h?.status!=='ready'||h.protocol_version!==1)throw Error('Sandbox protocol mismatch');const bot=await this.botApi('getMe');if(bot?.is_bot!==true)throw Error('Invalid sandbox bot');await this.messages()}
  async botApi(method,params={}){this.#ensure();if(typeof method!=='string'||! /^[A-Za-z][A-Za-z0-9]*$/.test(method))throw Error('Invalid Bot API method');return request(this.apiRoot,'/bot'+this.token+'/'+method,params)}
+ async listFaults(){this.#ensure();return request(this.apiRoot,this.#control('/faults'),undefined,this.config.control_key)}
+ async setFault(rule){this.#ensure();if(!rule||typeof rule!=='object'||Array.isArray(rule))throw Error('Invalid fault rule');return request(this.apiRoot,this.#control('/faults'),rule,this.config.control_key)}
+ async clearFaults(){this.#ensure();return request(this.apiRoot,this.#control('/faults'),{clear:true},this.config.control_key)}
  async #snapshot(action,name){this.#ensure();return request(this.apiRoot,this.#control('/snapshots'),action===undefined?undefined:{action,name},this.config.control_key)}
  async listSnapshots(){return this.#snapshot()}
  async createSnapshot(name){return this.#snapshot('create',name)}

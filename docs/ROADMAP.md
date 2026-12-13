@@ -164,3 +164,6 @@ Versioned JSON validation and native import/export implemented; CI pending. Next
 
 ## Fault injection v1
 Bot-scoped temporary HTTP failure and cancellable delay rules implemented; CI pending. Next SDK wrappers, concurrent/native retry verification and rate-limit simulation.
+
+## Finite rate limits
+Scripted 429 and native fault controls implemented; CI pending. Time-window algorithm and raw transport failures remain separate. Next MCP tooling after regression checks.
