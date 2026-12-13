@@ -6,3 +6,6 @@
 - Added English website, draft brand, documentation and deployment guidance.
 - No runtime/SDK release yet.
 
+
+## Proposed — 2026-12-13
+- Refresh public site with original blue brand styling, expanded product narrative and progressive CSS scroll motion; planned features remain clearly labeled.

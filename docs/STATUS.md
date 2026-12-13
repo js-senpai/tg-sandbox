@@ -12,3 +12,9 @@ Last updated: 2026-12-12
 - Next: visual review and host smoke tests, then execute M0 vertical slice. Do not mark a milestone done solely from this document.
 
 Use git log and CHANGELOG.md for history. Update this file with baseline/head, commands and outcomes after meaningful tasks.
+
+## Proposed premium landing — 2026-12-13
+
+- Branch `design/premium-landing-scroll`: blue visual refresh, expanded English presentation, CSS-only scroll-linked illustrations, responsive shared styling and regression assertion. Product implementation status is unchanged.
+- Superdesign CLI could not resolve npm registry; direct source authoring via GitHub. No visual browser test, independent QA or local red/green execution completed in the authoring environment. CI and manual cross-browser review must be checked before merge.
+- Execution plan: [premium landing](plans/2026-12-13-premium-landing.md). No production deployment.

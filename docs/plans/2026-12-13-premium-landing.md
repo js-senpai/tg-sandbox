@@ -9,3 +9,5 @@ Acceptance: semantic crawlable English HTML, one H1 per page, truthful pre-alpha
 Sequence: add content/visuals and test assertions; build and run `node --test site/tests/*.test.mjs`, `node site/build.mjs`, `node scripts/check-agents.mjs`; inspect PR diff and CI. Roll back by closing unmerged PR or reverting the scoped commit. No production action.
 
 Decision: CSS scroll-driven motion behind feature/media queries preserves the no-JS contract. Superdesign CLI preflight failed resolving npm registry in the execution container; direct source design is independent of Superdesign. No independent specialist available; visual QA and red/green execution pending.
+
+Progress: source redesign and static regression assertion authored on feature branch. CI and visual QA pending. No deployment or merge.
