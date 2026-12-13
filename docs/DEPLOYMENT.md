@@ -10,3 +10,8 @@ This static website needs no Workers, database, runtime secrets or paid infrastr
 
 Reference: https://developers.cloudflare.com/pages/configuration/build-configuration/ ; https://developers.cloudflare.com/pages/framework-guides/deploy-anything/ ; https://developers.google.com/search/docs/fundamentals/ai-optimization-guide .
 
+
+## Existing Cloudflare Worker preview (2026-12-13)
+The owner connected `js-senpai/tg-sandbox` to the existing Worker `tg-sandbox`, with main as production and non-production Previews enabled. Use the repository Wrangler static-assets configuration, build command `node site/build.mjs`, and `npx wrangler preview` on the design branch. The Worker serves only generated site/dist assets, not the local runtime. `WORKERS_CI_BRANCH` is respected for noindex. Do not deploy main or change production configuration as part of preview review. Verify the returned Preview URL and actual content before sharing it.
+
+Preview URL access was enabled separately from production workers.dev access. The initial standalone direct Preview is a review artifact, not proof that Git-driven builds work. Recheck Git trigger and Preview build association before relying on automatic updates.

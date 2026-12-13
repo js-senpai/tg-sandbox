@@ -9,3 +9,7 @@ __pycache__/
 *.log
 .DS_Store
 
+
+/sandbox
+/sandbox.exe
+bootstrap.json

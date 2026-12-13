@@ -1,0 +1,421 @@
+{
+  "docs": [
+    {
+      "path": "/docs/",
+      "title": "Introduction",
+      "summary": "A local, stateful testing environment for Telegram bots — designed for developers, automated tests and coding agents.",
+      "group": "Start here",
+      "sections": [
+        {
+          "id": "what-is-it",
+          "title": "What is TG Sandbox?",
+          "body": "<p>TG Sandbox is a proposed local emulator of the HTTP Bot API, with virtual users, a browser Studio and deterministic testing. Your existing bot remains a separate application. The sandbox controls the test environment and returns API-shaped responses.</p><div class=\"docs-flow\"><div><small>01 / APPLICATION</small><strong>Your bot</strong><span>Node.js or Python</span></div><span aria-hidden=\"true\">↔</span><div><small>02 / LOCAL API</small><strong>TG Sandbox</strong><span>Shared Go runtime</span></div><span aria-hidden=\"true\">↔</span><div><small>03 / FIXTURES</small><strong>Studio</strong><span>Virtual users and chats</span></div></div>"
+        },
+        {
+          "id": "choose-stack",
+          "title": "Choose your stack",
+          "body": "<div class=\"docs-start-grid\"><a href=\"/docs/installation/node/\"><span class=\"docs-stack-icon\">JS</span><strong>Node.js</strong><span>npm distribution plan · grammY · Telegraf</span><small>Start with Node.js →</small></a><a href=\"/docs/installation/python/\"><span class=\"docs-stack-icon\">PY</span><strong>Python</strong><span>PyPI distribution plan · aiogram · PTB</span><small>Start with Python →</small></a></div>"
+        },
+        {
+          "id": "quick-path",
+          "title": "Your first test, in four steps",
+          "body": "<ol class=\"docs-steps\"><li><strong>Install the local runtime</strong><p>Planned platform-specific package with the shared binary.</p></li><li><strong>Connect your existing bot</strong><p>Override the Bot API base address and use a synthetic credential.</p></li><li><strong>Create a virtual interaction</strong><p>Prepare a bot, user and chat; send a test message through Studio or a fixture.</p></li><li><strong>Inspect and replay</strong><p>Assert the reply, capture the trace, reset state and repeat.</p></li></ol><p><a href=\"/docs/first-test/\">Read the first-test walkthrough →</a></p>"
+        },
+        {
+          "id": "availability",
+          "title": "What is available today?",
+          "body": "<div class=\"docs-table\"><table><thead><tr><th scope=\"col\">Component</th><th scope=\"col\">Status</th></tr></thead><tbody><tr><td>Website and design documentation</td><td>Available</td></tr><tr><td>Interactive website demonstration</td><td>Illustrative only</td></tr><tr><td>Go runtime / native SDKs</td><td>Planned</td></tr><tr><td>Studio, MCP, Mini Apps and payments</td><td>Planned</td></tr></tbody></table></div><p><a href=\"/docs/features/\">Explore the complete capability map</a> · <a href=\"https://github.com/js-senpai/tg-sandbox/blob/main/docs/STATUS.md\">Project status</a></p>"
+        },
+        {
+          "id": "where-next",
+          "title": "Read next",
+          "body": "<p>Explore the <a href=\"/docs/api/\">Bot API and Control API proposal</a>, <a href=\"/docs/security/\">security boundaries</a> and <a href=\"/roadmap/\">delivery milestones</a>. No real tokens or accounts are needed for the intended local workflow.</p>"
+        }
+      ]
+    },
+    {
+      "path": "/docs/installation/node/",
+      "title": "Installation",
+      "summary": "Node.js distribution and runtime lifecycle.",
+      "group": "Get started",
+      "sections": [
+        {
+          "id": "release-status",
+          "title": "Release status",
+          "body": "<aside class=\"docs-note\"><strong>Installation not available yet</strong><p>TG Sandbox is pre-alpha. No published runtime binary, npm package or PyPI wheel is available in this repository. Package names, minimum versions and installation commands will be added only after release verification.</p></aside>"
+        },
+        {
+          "id": "requirements",
+          "title": "Planned requirements",
+          "body": "<ul><li>A supported Node.js version (minimum version pending verification).</li><li>A supported OS/architecture and npm-compatible package manager.</li><li>An existing Bot API framework for integration tests.</li></ul>"
+        },
+        {
+          "id": "distribution",
+          "title": "How installation will work",
+          "body": "<p>The planned npm package selects an OS/architecture-specific binary using platform packages. The wrapper manages the same Go executable. No second emulator implementation is planned.</p><ol class=\"docs-steps\"><li><strong>Install a verified release</strong><p>Exact registry name and version will be linked after publication.</p></li><li><strong>Start or attach to a sandbox</strong><p>The SDK will launch or attach to a local process; exact API names are pending.</p></li><li><strong>Verify readiness</strong><p>Check health and protocol compatibility, obtain the loopback address and synthetic credentials.</p></li><li><strong>Stop cleanly</strong><p>Release child processes and test-owned resources after the run.</p></li></ol>"
+        },
+        {
+          "id": "available-now",
+          "title": "What you can do now",
+          "body": "<p>Review the <a href=\"https://github.com/js-senpai/tg-sandbox\">source repository</a> and <a href=\"/docs/integration/node/\">framework configuration examples</a>. The public website is not an emulator service; do not point your bot at it.</p>"
+        },
+        {
+          "id": "next",
+          "title": "Next: connect your bot",
+          "body": "<p><a href=\"/docs/integration/node/\">Continue to Node.js integration →</a></p>"
+        }
+      ],
+      "lang": "node",
+      "topic": "installation"
+    },
+    {
+      "path": "/docs/installation/python/",
+      "title": "Installation",
+      "summary": "Python distribution and runtime lifecycle.",
+      "group": "Get started",
+      "sections": [
+        {
+          "id": "release-status",
+          "title": "Release status",
+          "body": "<aside class=\"docs-note\"><strong>Installation not available yet</strong><p>TG Sandbox is pre-alpha. No published runtime binary, npm package or PyPI wheel is available in this repository. Package names, minimum versions and installation commands will be added only after release verification.</p></aside>"
+        },
+        {
+          "id": "requirements",
+          "title": "Planned requirements",
+          "body": "<ul><li>A supported Python version (minimum version pending verification).</li><li>A supported OS/architecture and pip-compatible environment.</li><li>A separate virtual environment for test dependencies.</li></ul>"
+        },
+        {
+          "id": "distribution",
+          "title": "How installation will work",
+          "body": "<p>The planned PyPI distribution provides platform-specific wheels containing the shared binary and Python wrapper. The wrapper manages the same Go executable. No second emulator implementation is planned.</p><ol class=\"docs-steps\"><li><strong>Install a verified release</strong><p>Exact registry name and version will be linked after publication.</p></li><li><strong>Start or attach to a sandbox</strong><p>The SDK will launch or attach to a local process; exact API names are pending.</p></li><li><strong>Verify readiness</strong><p>Check health and protocol compatibility, obtain the loopback address and synthetic credentials.</p></li><li><strong>Stop cleanly</strong><p>Release child processes and test-owned resources after the run.</p></li></ol>"
+        },
+        {
+          "id": "available-now",
+          "title": "What you can do now",
+          "body": "<p>Review the <a href=\"https://github.com/js-senpai/tg-sandbox\">source repository</a> and <a href=\"/docs/integration/python/\">framework configuration examples</a>. The public website is not an emulator service; do not point your bot at it.</p>"
+        },
+        {
+          "id": "next",
+          "title": "Next: connect your bot",
+          "body": "<p><a href=\"/docs/integration/python/\">Continue to Python integration →</a></p>"
+        }
+      ],
+      "lang": "python",
+      "topic": "installation"
+    },
+    {
+      "path": "/docs/integration/node/",
+      "title": "Connect a Node.js bot",
+      "summary": "Keep the existing application and override its Bot API transport for a local test environment.",
+      "group": "Get started",
+      "sections": [
+        {
+          "id": "before-you-start",
+          "title": "Before you start",
+          "body": "<aside class=\"docs-note\"><strong>Framework configuration example</strong><p>These examples use documented framework options, not a released TG Sandbox SDK. They illustrate the planned endpoint override only. Port 8080 is illustrative; use the actual loopback address and synthetic token supplied by the future runtime. Do not start polling against an unavailable server.</p></aside><p>Use the future runtime's synthetic token. The examples require the corresponding framework already installed; they do not install TG Sandbox. <code>SANDBOX_BOT_TOKEN</code> is an example application environment variable, not an SDK contract.</p>"
+        },
+        {
+          "id": "grammy",
+          "title": "grammY",
+          "body": "<div class=\"docs-code\"><div><span>bot.js</span><span>EXAMPLE / NOT A RELEASED SDK</span></div><pre><code>import { Bot } from &quot;grammy&quot;;\n\nconst token = process.env.SANDBOX_BOT_TOKEN;\nif (!token) throw new Error(&quot;Synthetic token required&quot;);\n\nconst bot = new Bot(token, {\n  client: { apiRoot: &quot;http://127.0.0.1:8080&quot; },\n});\n\nbot.command(&quot;start&quot;, (ctx) =&gt; ctx.reply(&quot;Welcome!&quot;));\n// Start only after a verified local runtime is ready.</code></pre></div><p>Reference: <a href=\"https://grammy.dev/guide/api.html\">grammY Bot API / custom server</a>.</p>"
+        },
+        {
+          "id": "telegraf",
+          "title": "Telegraf",
+          "body": "<div class=\"docs-code\"><div><span>bot.js</span><span>EXAMPLE / NOT A RELEASED SDK</span></div><pre><code>import { Telegraf } from &quot;telegraf&quot;;\n\nconst token = process.env.SANDBOX_BOT_TOKEN;\nif (!token) throw new Error(&quot;Synthetic token required&quot;);\n\nconst bot = new Telegraf(token, {\n  telegram: { apiRoot: &quot;http://127.0.0.1:8080&quot; },\n});\n\nbot.start((ctx) =&gt; ctx.reply(&quot;Welcome!&quot;));\n// Launch only after the local runtime is available.</code></pre></div><p>Reference: <a href=\"https://telegraf.js.org/interfaces/Telegraf.Options.html\">Telegraf options</a> and <a href=\"https://github.com/telegraf/telegraf/blob/v4/src/telegram.ts\">Telegram client</a>.</p>"
+        },
+        {
+          "id": "other-frameworks",
+          "title": "Other frameworks",
+          "body": "<p>node-telegram-bot-api, NestJS / Telegraf and GramIO are targets, not verified adapters. See <a href=\"/compatibility/\">framework compatibility</a>.</p>"
+        },
+        {
+          "id": "safe-configuration",
+          "title": "Safe configuration",
+          "body": "<ul><li>Keep production and test credentials separate.</li><li>Use an explicit loopback endpoint; do not fall back to the production API.</li><li>Verify file-download endpoint configuration separately before testing media.</li><li>Keep polling/webhook modes explicit; avoid simultaneous delivery modes.</li></ul><p><a href=\"/docs/first-test/\">Next: your first test →</a></p>"
+        }
+      ],
+      "lang": "node",
+      "topic": "integration"
+    },
+    {
+      "path": "/docs/integration/python/",
+      "title": "Connect a Python bot",
+      "summary": "Keep existing Python handlers and configure their Bot API client to use a local endpoint.",
+      "group": "Get started",
+      "sections": [
+        {
+          "id": "before-you-start",
+          "title": "Before you start",
+          "body": "<aside class=\"docs-note\"><strong>Framework configuration example</strong><p>These examples use documented framework options, not a released TG Sandbox SDK. They illustrate the planned endpoint override only. Port 8080 is illustrative; use the actual loopback address and synthetic token supplied by the future runtime. Do not start polling against an unavailable server.</p></aside><p>Use a separate test process and a synthetic credential. <code>SANDBOX_BOT_TOKEN</code> is an example application environment variable. Framework packages must already be installed separately.</p>"
+        },
+        {
+          "id": "aiogram",
+          "title": "aiogram",
+          "body": "<div class=\"docs-code\"><div><span>bot.py</span><span>EXAMPLE / NOT A RELEASED SDK</span></div><pre><code>import os\nfrom aiogram import Bot\nfrom aiogram.client.session.aiohttp import AiohttpSession\nfrom aiogram.client.telegram import TelegramAPIServer\n\nsession = AiohttpSession(\n    api=TelegramAPIServer.from_base(&quot;http://127.0.0.1:8080&quot;)\n)\nbot = Bot(token=os.environ[&quot;SANDBOX_BOT_TOKEN&quot;], session=session)\n\n# Reuse your dispatcher and handlers.\n# Start polling only when a verified runtime is ready.</code></pre></div><p>Reference: <a href=\"https://docs.aiogram.dev/en/latest/api/session/custom_server.html\">aiogram custom API server</a>.</p>"
+        },
+        {
+          "id": "ptb",
+          "title": "python-telegram-bot",
+          "body": "<div class=\"docs-code\"><div><span>bot.py</span><span>EXAMPLE / NOT A RELEASED SDK</span></div><pre><code>import os\nfrom telegram.ext import Application\n\nroot = &quot;http://127.0.0.1:8080&quot;\napp = (\n    Application.builder()\n    .token(os.environ[&quot;SANDBOX_BOT_TOKEN&quot;])\n    .base_url(f&quot;{root}/bot&quot;)\n    .base_file_url(f&quot;{root}/file/bot&quot;)\n    .build()\n)\n\n# Register your existing handlers.\n# Run only after the local runtime is available.</code></pre></div><p>Reference: <a href=\"https://docs.python-telegram-bot.org/en/stable/telegram.ext.applicationbuilder.html\">ApplicationBuilder configuration</a>.</p>"
+        },
+        {
+          "id": "other-frameworks",
+          "title": "Other frameworks",
+          "body": "<p>pyTelegramBotAPI is a planned target. Versions and supported options will be established by real integration tests. See <a href=\"/compatibility/\">compatibility targets</a>.</p>"
+        },
+        {
+          "id": "safe-configuration",
+          "title": "Safe configuration",
+          "body": "<ul><li>Require the synthetic token instead of falling back to a real token.</li><li>Configure both API and file endpoints locally.</li><li>Close client sessions and test-owned processes on teardown.</li><li>Do not enable local file-path access unless the contract explicitly supports it.</li></ul><p><a href=\"/docs/first-test/\">Next: your first test →</a></p>"
+        }
+      ],
+      "lang": "python",
+      "topic": "integration"
+    },
+    {
+      "path": "/docs/first-test/",
+      "title": "Your first test",
+      "summary": "Follow a repeatable /start conversation through the proposed local runtime.",
+      "group": "Get started",
+      "sections": [
+        {
+          "id": "setup",
+          "title": "Arrange",
+          "body": "<aside class=\"docs-note\"><strong>Conceptual walkthrough</strong><p>The following is a fixture specification, not executable SDK syntax. The runtime and SDKs are not yet released.</p></aside><ol class=\"docs-steps\"><li><strong>Create the environment</strong><p>Allocate an isolated test session with a synthetic bot, virtual user and private chat.</p></li><li><strong>Configure the bot</strong><p>Use the local endpoint and synthetic token; register a /start handler that replies Welcome!.</p></li><li><strong>Confirm readiness</strong><p>Wait for runtime health and the chosen delivery mode.</p></li></ol>"
+        },
+        {
+          "id": "act",
+          "title": "Act",
+          "body": "<p>Send <code>/start</code> as the virtual user. The planned update queue delivers the message to the existing handler through polling or a configured local webhook.</p>"
+        },
+        {
+          "id": "assert",
+          "title": "Assert",
+          "body": "<div class=\"docs-code\"><div><span>fixture specification</span><span>EXAMPLE / NOT A RELEASED SDK</span></div><pre><code>Given: a synthetic user and an empty chat\nWhen:  user sends /start\nThen:  bot sends exactly one reply\n       reply text equals &quot;Welcome!&quot;\n       no external API request occurs</code></pre></div><p>Inspect the message history and API trace. The intended test runner checks the observed state rather than a screenshot.</p>"
+        },
+        {
+          "id": "replay",
+          "title": "Reset and replay",
+          "body": "<p>Restore the initial snapshot, execute the fixture again and compare the result. Add negative cases for invalid chat IDs, restricted rights and delivery failure as the corresponding methods become verified.</p>"
+        },
+        {
+          "id": "visual-demo",
+          "title": "Visual walkthrough",
+          "body": "<p><a href=\"/#product-experience\">View the browser-only product walkthrough</a> — an illustration, not a running emulator.</p>"
+        }
+      ]
+    },
+    {
+      "path": "/docs/features/",
+      "title": "Capabilities",
+      "summary": "A versioned capability map: planned functionality, release milestones and explicit boundaries.",
+      "group": "Product",
+      "sections": [
+        {
+          "id": "status-model",
+          "title": "How to read this page",
+          "body": "<p>All runtime features below are planned. A method registry is intended to distinguish unsupported, schema-only, simulated and verified behavior. Verified status requires versioned executable evidence.</p>"
+        },
+        {
+          "id": "core",
+          "title": "Bot API core",
+          "body": "<div class=\"docs-table\"><table><thead><tr><th scope=\"col\">Capability</th><th scope=\"col\">Target</th></tr></thead><tbody><tr><td>getMe, getUpdates, sendMessage</td><td>P0 · planned</td></tr><tr><td>Private chats, users, commands, deep links</td><td>P1 · planned</td></tr><tr><td>Inline/reply keyboards, callbacks, edit/delete/reply</td><td>P1 · planned</td></tr><tr><td>Entities, photos, documents, file downloads</td><td>P1 · planned</td></tr><tr><td>Polling, webhooks, strict errors, snapshots</td><td>P1 · planned</td></tr><tr><td>Groups, roles, channels, topics, polls, reactions</td><td>P1 / P3 · planned</td></tr></tbody></table></div>"
+        },
+        {
+          "id": "studio-business",
+          "title": "Studio and Business",
+          "body": "<div class=\"docs-table\"><table><thead><tr><th scope=\"col\">Capability</th><th scope=\"col\">Target</th></tr></thead><tbody><tr><td>Virtual accounts and chats, inspector, settings</td><td>P1 · planned</td></tr><tr><td>Business connection and chat scope</td><td>P2 · planned</td></tr><tr><td>BusinessBotRights, reply-window and connection lifecycle</td><td>P2 · planned</td></tr><tr><td>Virtual clock, rate limits and network faults</td><td>P2 / P3 · planned</td></tr></tbody></table></div><p><a href=\"/docs/studio/\">Studio</a> · <a href=\"/docs/business/\">Business scenarios</a></p>"
+        },
+        {
+          "id": "automation",
+          "title": "Automation and integrations",
+          "body": "<div class=\"docs-table\"><table><thead><tr><th scope=\"col\">Capability</th><th scope=\"col\">Target</th></tr></thead><tbody><tr><td>Native Node.js and Python SDKs</td><td>Planned</td></tr><tr><td>MCP, fixtures and test runner</td><td>P1 / M3 · planned</td></tr><tr><td>CI isolation and deterministic replay</td><td>M3 · planned</td></tr></tbody></table></div>"
+        },
+        {
+          "id": "future",
+          "title": "Future and research",
+          "body": "<div class=\"docs-table\"><table><thead><tr><th scope=\"col\">Capability</th><th scope=\"col\">Target</th></tr></thead><tbody><tr><td>Mini Apps, synthetic signed initData and bridge</td><td>P4 · planned</td></tr><tr><td>Virtual invoices, Stars, refunds and subscriptions</td><td>P4 · planned</td></tr><tr><td>Gifts, stories, paid media, advanced business</td><td>P5 · planned</td></tr><tr><td>MTProto clients (GramJS, Telethon, etc.)</td><td>Separate research</td></tr><tr><td>Calls and secret chats</td><td>Excluded</td></tr></tbody></table></div><p>See the <a href=\"/roadmap/\">delivery roadmap</a> for release gates. No real payments are intended.</p>"
+        }
+      ]
+    },
+    {
+      "path": "/docs/studio/",
+      "title": "Studio",
+      "summary": "The proposed browser workspace for virtual accounts, conversations and inspection.",
+      "group": "Product",
+      "sections": [
+        {
+          "id": "workspace",
+          "title": "Workspace",
+          "body": "<p>Studio is planned as an embedded React interface served by the local Go runtime. It is not the public marketing website.</p><ul><li>Switch virtual accounts and synthetic bots.</li><li>Open chats, groups and channels as features become available.</li><li>Use messages, commands, keyboards and callbacks.</li><li>Inspect ordered events, API methods and state changes.</li></ul>"
+        },
+        {
+          "id": "accounts",
+          "title": "Virtual accounts",
+          "body": "<p>Bot setup, BotFather-style settings, user profiles and memberships are separate domain entities. Business eligibility and rights must cause real state changes in the future implementation.</p>"
+        },
+        {
+          "id": "inspector",
+          "title": "Inspect and reproduce",
+          "body": "<p>Read ordered events and redacted method details. Save a fixture or restore a snapshot before rerunning a conversation. Planned virtual time and failure controls enable reproducible edge cases.</p>"
+        },
+        {
+          "id": "concept",
+          "title": "Preview the concept",
+          "body": "<p><a href=\"/#studio-tour\">Explore the illustrative Studio interface</a> on the landing page. No account is connected.</p>"
+        }
+      ]
+    },
+    {
+      "path": "/docs/business/",
+      "title": "Business accounts",
+      "summary": "Planned stateful coverage for business-connected bots and permission boundaries.",
+      "group": "Product",
+      "sections": [
+        {
+          "id": "connection",
+          "title": "Connection lifecycle",
+          "body": "<p>Model account eligibility, connection enable/disable, selected chats and the bot's rights independently. Deliver connection and message updates when state changes.</p>"
+        },
+        {
+          "id": "rights",
+          "title": "Rights and reply windows",
+          "body": "<ul><li>BusinessBotRights and selected chat scope.</li><li>The 24-hour reply-window boundary using a controllable test clock.</li><li>Explicit rejection for disabled connections or missing permissions.</li><li>No invented wire fields; validate against official API contracts.</li></ul>"
+        },
+        {
+          "id": "negative-cases",
+          "title": "Negative fixtures",
+          "body": "<div class=\"docs-table\"><table><thead><tr><th scope=\"col\">Fixture</th><th scope=\"col\">Expected behavior (planned)</th></tr></thead><tbody><tr><td>Reply allowed</td><td>Action accepted when rights and window permit</td></tr><tr><td>Reply forbidden</td><td>Explicit error; no reply persisted</td></tr><tr><td>Connection disabled</td><td>Reject business actions for that connection</td></tr><tr><td>Reply window expired</td><td>Boundary tested with virtual time</td></tr></tbody></table></div>"
+        },
+        {
+          "id": "reference",
+          "title": "Reference",
+          "body": "<p><a href=\"https://core.telegram.org/bots/api\">Official Bot API</a> · <a href=\"https://core.telegram.org/api/bots/business\">Business bot documentation</a>. No Business behavior is verified yet.</p>"
+        }
+      ]
+    },
+    {
+      "path": "/docs/automation/",
+      "title": "Testing, CI and MCP",
+      "summary": "A proposed workflow for repeatable scenarios and bounded agent automation.",
+      "group": "Automation",
+      "sections": [
+        {
+          "id": "test-runner",
+          "title": "Test runner",
+          "body": "<p>Native wrappers are intended to own lifecycle, fixture creation, actions, assertions and cleanup over a versioned Control API. The shared Go core is the sole behavior implementation.</p>"
+        },
+        {
+          "id": "ci",
+          "title": "Continuous integration",
+          "body": "<ol class=\"docs-steps\"><li><strong>Start an isolated runtime</strong><p>Use a fresh environment per job or test.</p></li><li><strong>Configure the fixture</strong><p>Use synthetic credentials and a controlled clock/seed where supported.</p></li><li><strong>Run the application and assertions</strong><p>Wait for readiness; record ordered trace and explicit errors.</p></li><li><strong>Clean up</strong><p>Stop owned processes, redact logs and preserve only necessary artifacts.</p></li></ol>"
+        },
+        {
+          "id": "mcp",
+          "title": "MCP for coding agents",
+          "body": "<p>Planned authenticated MCP tools provide bounded local operations for fixtures, user actions, logs and assertions. Agents should not receive production tokens, unrestricted network access or arbitrary server-side code execution.</p>"
+        },
+        {
+          "id": "evidence",
+          "title": "Evidence and failure cases",
+          "body": "<p>Compare expected and observed behavior; verify versioned framework cases, retries, rate limits and negative permission fixtures. No MCP calls are executed by the public site.</p>"
+        }
+      ]
+    },
+    {
+      "path": "/docs/api/",
+      "title": "API & architecture",
+      "summary": "The proposed shared runtime, HTTP interfaces and compatibility model.",
+      "group": "Reference",
+      "sections": [
+        {
+          "id": "architecture",
+          "title": "One shared runtime",
+          "body": "<p>A Go executable with embedded React Studio and intended SQLite persistence serves the Bot API and a separate authenticated Control API. Python and Node.js SDKs manage the same binary.</p>"
+        },
+        {
+          "id": "bot-api",
+          "title": "Bot API wire contract",
+          "body": "<div class=\"docs-table\"><table><thead><tr><th scope=\"col\">Route / method</th><th scope=\"col\">Status</th></tr></thead><tbody><tr><td>/bot{token}/{method}</td><td>Proposed HTTP contract</td></tr><tr><td>/file/bot{token}/{path}</td><td>Planned file handling</td></tr><tr><td>getMe · getUpdates · sendMessage</td><td>P0 targets; not implemented</td></tr><tr><td>Other methods</td><td>See feature registry / roadmap</td></tr></tbody></table></div><p>Request encoding, response envelopes and method errors will be checked against the official Bot API. Unsupported methods must not silently succeed.</p>"
+        },
+        {
+          "id": "control-api",
+          "title": "Control API",
+          "body": "<p>The proposed namespace is <code>/sandbox/v1</code>. Exact paths and payloads are not frozen. Intended operations cover bots, users, chats, actions, scenarios, logs, snapshots, time, fault rules and capabilities.</p>"
+        },
+        {
+          "id": "delivery",
+          "title": "Update delivery",
+          "body": "<p>Polling offsets, allowed updates, webhook retries and exclusive delivery modes are intended contract tests. Events should be ordered, bounded and observable.</p>"
+        },
+        {
+          "id": "sources",
+          "title": "Design references",
+          "body": "<p><a href=\"https://github.com/js-senpai/tg-sandbox/blob/main/docs/ARCHITECTURE.md\">Architecture proposal</a> · <a href=\"https://core.telegram.org/bots/api\">Official Bot API</a> · <a href=\"/compatibility/\">Compatibility targets</a></p>"
+        }
+      ]
+    },
+    {
+      "path": "/docs/security/",
+      "title": "Security & isolation",
+      "summary": "The safety boundaries for a future local testing runtime.",
+      "group": "Reference",
+      "sections": [
+        {
+          "id": "local-only",
+          "title": "Local by default",
+          "body": "<ul><li>Bind to loopback unless explicitly configured otherwise.</li><li>Never automatically forward to the real Telegram API.</li><li>Require synthetic bot credentials and separate authenticated control credentials.</li><li>Do not run user bot code inside the server.</li></ul>"
+        },
+        {
+          "id": "network",
+          "title": "Network and file boundaries",
+          "body": "<p>Planned explicit destination allowlists for local webhooks and Mini Apps, SSRF protection including redirects and DNS rebinding, safe file paths and bounded uploads. No external file fetching by default.</p>"
+        },
+        {
+          "id": "data",
+          "title": "Data and logs",
+          "body": "<p>Use synthetic fixtures, isolate environments, redact tokens and personal data, limit stored logs, and avoid remote telemetry by default.</p>"
+        },
+        {
+          "id": "limitations",
+          "title": "Limitations",
+          "body": "<p>These are design requirements, not an audited implementation. The website is a static review artifact; it does not contact a local runtime or expose the Control API.</p>"
+        }
+      ]
+    },
+    {
+      "path": "/docs/troubleshooting/",
+      "title": "Troubleshooting",
+      "summary": "A practical checklist for the intended integration workflow and current release limitations.",
+      "group": "Reference",
+      "sections": [
+        {
+          "id": "not-installable",
+          "title": "Package not found",
+          "body": "<aside class=\"docs-note\"><strong>Installation not available yet</strong><p>TG Sandbox is pre-alpha. No published runtime binary, npm package or PyPI wheel is available in this repository. Package names, minimum versions and installation commands will be added only after release verification.</p></aside><p>Do not install similarly named packages as substitutes. Follow the <a href=\"https://github.com/js-senpai/tg-sandbox\">repository</a> for verified releases.</p>"
+        },
+        {
+          "id": "connection",
+          "title": "Connection refused",
+          "body": "<p>Once a runtime is available, check that it is running, that its loopback port matches the framework configuration and that the client is not targeting the public website. The example endpoint is not an available service today.</p>"
+        },
+        {
+          "id": "updates",
+          "title": "No updates or replies",
+          "body": "<p>For future runs, verify synthetic token, chat membership, readiness, polling versus webhook mode and the fixture's expected event. Inspect the ordered API trace rather than guessing from the UI.</p>"
+        },
+        {
+          "id": "permissions",
+          "title": "Unexpected rejection",
+          "body": "<p>Review method support, chat or business connection scope, rights and reply-window state. An explicit unsupported or denied result is preferable to a false success.</p>"
+        },
+        {
+          "id": "report",
+          "title": "Report an issue",
+          "body": "<p>Include the exact runtime and framework versions when available, sanitized fixture, expected/observed behavior, method trace and minimal reproduction. Never include real tokens or personal data. <a href=\"https://github.com/js-senpai/tg-sandbox/issues\">Open GitHub issues</a>.</p>"
+        }
+      ]
+    }
+  ]
+}

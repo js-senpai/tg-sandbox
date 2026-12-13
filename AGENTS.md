@@ -22,5 +22,9 @@ All project artifacts, code comments, documentation, commits and agent handoffs 
 - `node --test site/tests/*.test.mjs` — site tests
 - `node site/build.mjs` — static website build
 - `node scripts/check-agents.mjs` — role configuration parity
-Go/SDK commands are planned, not yet available. Add them to this section as implemented.
+- `go test ./...` — runtime unit and loopback lifecycle tests
+- `go test -race ./...` — race detection
+- `go vet ./...` — runtime static checks
+- `go build ./cmd/sandbox` — local runtime source build (Go 1.27.5)
+SDK commands are not yet available.
 
