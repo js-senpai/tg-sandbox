@@ -86,6 +86,8 @@ type server struct {
  mu sync.Mutex
  scenarioMu sync.Mutex
  savedSnapshots map[string][]byte
+ faults map[string]faultRule
+ activeFaultDelays int
  token,key string
  bot User
  accounts map[int64]Account
@@ -177,6 +179,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter,r *http.Request) {
  if strings.HasPrefix(r.URL.Path,"/sandbox/v1/"){
   if !equal(r.Header.Get("Authorization"),"Bearer "+s.key)||s.key==""{fail(w,401,"Unauthorized");return}
   if s.registry!=nil&&(r.URL.Path=="/sandbox/v1/bots"||strings.HasPrefix(r.URL.Path,"/sandbox/v1/bots/")){s.controlBots(w,r);return}
+  if r.URL.Path=="/sandbox/v1/faults"{s.controlFaults(w,r);return}
   if r.URL.Path=="/sandbox/v1/snapshots"{s.controlSnapshots(w,r);return}
   if r.URL.Path=="/sandbox/v1/scenarios/validate"{s.validateScenario(w,r);return}
   if r.URL.Path=="/sandbox/v1/scenarios/run"{s.runScenario(w,r);return}
@@ -223,6 +226,10 @@ func (s *server) ServeHTTP(w http.ResponseWriter,r *http.Request) {
   fail(w,401,"Unauthorized");return
  }
  if r.Method!="POST"&&r.Method!="GET"{fail(w,405,"Method not allowed");return}
+ if rule,ok:=s.takeFault(parts[1]);ok{
+  if rule.Kind=="delay"{defer s.finishFaultDelay()}
+  if !applyFault(w,r,rule){return}
+ }
  switch parts[1] {
  case "createInvoiceLink","sendInvoice","answerPreCheckoutQuery","getMyStarBalance","refundStarPayment","getStarTransactions","editUserStarSubscription":s.paymentBotMethod(w,r,parts[1])
  case "getMe":s.getMe(w)

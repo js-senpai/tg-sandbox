@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — 2026-12-13
+- Added finite local Bot API 500/503 and delay injection; corrected multi-bot snapshot test setup (CI pending).
 - Added portable scenario JSON validation and native SDK import/export (CI pending).
 - Extended snapshots to fixed-topology multi-bot environments with atomic shared-state restoration (CI pending).
 - Added native snapshot SDK APIs and replay, capacity and stale-writer tests (CI pending).

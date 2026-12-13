@@ -48,7 +48,7 @@ func(s *server)controlSnapshots(w http.ResponseWriter,r *http.Request){
  }
  for _,b:=range all{b.mu.Lock()}
  defer func(){for i:=len(all)-1;i>=0;i--{all[i].mu.Unlock()}}()
- for _,b:=range all{if b.polling||b.webhook!=nil{fail(w,409,"Conflict: stop all polling and webhook delivery first");return}}
+ for _,b:=range all{if b.polling||b.webhook!=nil||b.activeFaultDelays!=0{fail(w,409,"Conflict: stop all polling, webhook delivery and delayed requests first");return}}
  data,exists:=s.savedSnapshots[p.Name]
  if p.Action=="create"{
   if exists{fail(w,409,"Conflict: snapshot name already exists");return}
@@ -83,7 +83,7 @@ func(s *server)controlSnapshots(w http.ResponseWriter,r *http.Request){
  }
  // External authorization is process configuration, not fixture state.
  for _,b:=range all{
-  b.miniAppAllowed="";b.webhookAllowed=""
+  b.miniAppAllowed="";b.webhookAllowed="";b.faults=nil
   close(b.notify);b.notify=make(chan struct{})
  }
  send(w,200,true,"")

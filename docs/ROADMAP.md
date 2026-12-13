@@ -161,3 +161,6 @@ Whole environment capture and atomic restore implemented, CI pending. Topology r
 
 ## Portable scenario documents
 Versioned JSON validation and native import/export implemented; CI pending. Next deterministic local Bot API fault injection and rate-limit simulation.
+
+## Fault injection v1
+Bot-scoped temporary HTTP failure and cancellable delay rules implemented; CI pending. Next SDK wrappers, concurrent/native retry verification and rate-limit simulation.
