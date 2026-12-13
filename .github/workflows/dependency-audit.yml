@@ -18,7 +18,7 @@ jobs:
           go-version-file: go.mod
           cache: false
       - run: go version && go mod verify
-      - run: go install golang.org/x/vuln/cmd/govulncheck@v1.1.4
+      - run: go install golang.org/x/vuln/cmd/govulncheck@v1.11.0
       - run: govulncheck ./...
   npm:
     runs-on: ubuntu-latest

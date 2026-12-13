@@ -40,3 +40,6 @@ SDK interfaces must be lazy-loaded/optional; never require all frameworks. Docum
 
 ## Recurring Stars fixture — pending CI
 Four pinned frameworks now have an executable recurring-payment scenario. The harness creates a synthetic subscription link and controls virtual time/cancellation; each framework receives the real checkout, approves it, dispatches initial and renewal successful_payment and acknowledges offsets. The fixture asserts typed recurring flags and expiry in Python, raw fields through native handlers in Node, balance and distinct charges. Does not verify native wrappers for createInvoiceLink/editUserStarSubscription, all supported versions or upstream parity. CI pending.
+
+## Security-upgrade candidate (2026-12-13)
+Current fixture pins aiogram 3.34.0, aiohttp 3.14.5 and PTB 22.4, with Node framework pins unchanged. Candidate 49106038815 passed the Node job but failed aiogram getMe decoding because Bot API 10.5 now requires BotFullInfo capability flags. Added getMe-only projection with unsupported capabilities explicitly false; native Python regression pending. Historical versioned evidence above is not a claim that the old versions are security-supported or that the new Python versions have passed.

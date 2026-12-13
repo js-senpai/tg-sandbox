@@ -17,3 +17,6 @@ References: https://go.dev/doc/devel/release ; https://go.dev/doc/security/ ; ht
 ## Remaining release gates
 
 Review actual advisory results, upgrade the build compiler/dependencies and retest, lock fixture resolution, review licenses and redistributable notices, independently review runtime and browser trust boundaries. A green scan does not certify security. Do not publish or deploy without owner approval.
+
+### Second advisory run
+49106038814 passed Python and all three npm checks; govulncheck v1.1.4 crashed on Go 1.27.5. Upgrade scanner to v1.11.0 without reducing analysis scope or suppressing findings. Await actual Go results before claiming remediation. Native aiogram compatibility also required a getMe BotFullInfo response correction, not dependency downgrades.

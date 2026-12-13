@@ -42,11 +42,23 @@ func(s *server)validBusinessState()bool{
 }
 func(s *server)getMe(w http.ResponseWriter){
  s.mu.Lock()
+ // Bot API 10.5 returns BotFullInfo. Keep these capabilities out of
+ // ordinary User projections and report unsupported features explicitly false.
  result:=struct{
   User
+  CanJoinGroups bool `json:"can_join_groups"`
   CanConnectToBusiness bool `json:"can_connect_to_business"`
   CanReadAllGroupMessages bool `json:"can_read_all_group_messages"`
- }{s.effectiveBot(""),s.businessEligible,!s.groupPrivacy}
+  SupportsGuestQueries bool `json:"supports_guest_queries"`
+  SupportsInlineQueries bool `json:"supports_inline_queries"`
+  NeedsInlineQueryLocation bool `json:"needs_inline_query_location"`
+  HasMainWebApp bool `json:"has_main_web_app"`
+  HasTopicsEnabled bool `json:"has_topics_enabled"`
+  AllowsUsersToCreateTopics bool `json:"allows_users_to_create_topics"`
+  HasTopicSidebar bool `json:"has_topic_sidebar"`
+  CanManageBots bool `json:"can_manage_bots"`
+  SupportsJoinRequestQueries bool `json:"supports_join_request_queries"`
+ }{User:s.effectiveBot(""),CanJoinGroups:true,CanConnectToBusiness:s.businessEligible,CanReadAllGroupMessages:!s.groupPrivacy}
  s.mu.Unlock()
  send(w,200,result,"")
 }

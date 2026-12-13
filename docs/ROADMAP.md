@@ -227,3 +227,6 @@ Private file prechecks and dependency advisory CI added; pending findings, suppo
 
 ## Advisory remediation
 Updated Go toolchain and vulnerable fixture dependency pins in response to observed advisory findings. Verify all eight workflows, resolve remaining advisories without waivers, then lock dependencies and complete license/brand review.
+
+## Post-upgrade recovery
+Python and npm advisory checks passed after dependency upgrades; Go scanner compatibility and native aiogram BotFullInfo decoding required follow-up. Updated scanner and getMe contract; verify all eight workflows before dependency lock and release work.
