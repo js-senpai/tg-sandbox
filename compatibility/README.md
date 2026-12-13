@@ -22,3 +22,6 @@ PYTHONPATH=sdk/python python compatibility/python/polling.py ptb
 ```
 
 The native polling fixtures additionally exercise /lifecycle: framework-native reply, edit, delete, text reply keyboard and removal after a real text handler. See docs/COMPATIBILITY.md for verified scope.
+
+## Channel scenario (CI pending)
+Pinned Telegraf, grammY, aiogram and python-telegram-bot exercise actual channel_post and edited_channel_post dispatch, sender_chat-only payloads, admin membership lookup, native posting/editing/deletion, title/description changes, acknowledgement, and leaveChat. Harness checks current shared state, history and no delivery after departure. Privacy enabled during channel test. No claims for media channels, complete ChatFullInfo or full Telegram parity.

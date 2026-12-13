@@ -170,3 +170,8 @@ Channel type uses existing shared chat fixtures, independent posting/edit rights
 
 ## Chat metadata and channel administration (CI pending)
 setChatTitle/setChatDescription for groups, supergroups, channels with can_change_info admin right, title 1–128 and description 0–255 Unicode code points (omitted clears); getChat current description, immutable history. leaveChat replicates left status atomically, emits bot-actor membership event once, suppresses subsequent delivery; retains history. Channel promoteChatMember supports owned posting/editing/change-info rights with provenance and protected targets. Numeric IDs only, no service messages, timed bans, pins, invites or full ChatFullInfo. Tests for rollback, restart, rights, idempotence; test-first fd99f86fa2e4f20b0eade750a84689c737cf03a9. Independent QA unavailable.
+
+- Chat administration 376ab4aecbdbb592d53a10ebd396d374392ca2d0: all ten CI runs green, runtime 49077395804/49077399688 (67 tests), frameworks 49077395834/49077399685, native SDK, packaging and foundation.
+
+## Native channel framework scenarios (CI pending)
+Pinned four frameworks exercise real channel_post/edited_channel_post handlers, sender_chat without from, native getChatMember, send/edit/delete, setChatTitle/setChatDescription and leaveChat. Harness asserts current metadata, ordered history, acknowledgement/no echo and suppressed delivery after leave. No dependency upgrades or implementation changes. Independent QA unavailable. Next Mini App signed initialization data and local bridge.

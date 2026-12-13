@@ -10,7 +10,51 @@ assert.match(token,/^123456:[a-f0-9]+$/);
 const kind=process.argv[2];
 const reply='reply from '+kind;
 const businessId=process.env.TG_TEST_BUSINESS_ID;
-if(process.env.TG_TEST_GROUP_ID){
+if(process.env.TG_TEST_CHANNEL_ID){
+ const channelId=Number(process.env.TG_TEST_CHANNEL_ID);
+ assert.ok(Number.isSafeInteger(channelId)&&channelId<0);
+ let bot,api,getUpdates,handled=[];
+ const receive=async(ctx,edited)=>{
+  const msg=edited?ctx.update.edited_channel_post:ctx.update.channel_post;
+  assert.equal(msg.chat.id,channelId);
+  assert.equal(msg.chat.type,'channel');
+  assert.equal(msg.sender_chat.id,channelId);
+  assert.equal(msg.from,undefined);
+  assert.equal(msg.text,edited?'Edited announcement':'Channel announcement');
+  handled.push(msg.message_id);
+  if(!edited)return;
+  const membership=await api.getChatMember(channelId,123456);
+  assert.equal(membership.status,'administrator');
+  assert.equal(membership.can_post_messages,true);
+  assert.equal(membership.can_change_info,true);
+  const response=await api.sendMessage(channelId,'channel reply from '+kind);
+  assert.equal(response.sender_chat.id,channelId);
+  await api.editMessageText(channelId,response.message_id,'edited channel reply from '+kind);
+  const temporary=await api.sendMessage(channelId,'temporary channel post');
+  await api.deleteMessage(channelId,temporary.message_id);
+  await api.setChatTitle(channelId,'Renamed by '+kind);
+  await api.setChatDescription(channelId,'Local description from '+kind);
+ };
+ if(kind==='telegraf'){
+  bot=new Telegraf(token,{telegram:{apiRoot:root}});
+  const telegram=bot.telegram;
+  api={getChatMember:(...a)=>telegram.getChatMember(...a),sendMessage:(...a)=>telegram.sendMessage(...a),editMessageText:(id,mid,text)=>telegram.editMessageText(id,mid,undefined,text),deleteMessage:(...a)=>telegram.deleteMessage(...a),setChatTitle:(...a)=>telegram.setChatTitle(...a),setChatDescription:(...a)=>telegram.setChatDescription(...a),leaveChat:id=>telegram.leaveChat(id)};
+  bot.botInfo=await telegram.getMe();
+  getUpdates=opts=>telegram.callApi('getUpdates',opts);
+ }else if(kind==='grammy'){
+  bot=new Bot(token,{client:{apiRoot:root}});api=bot.api;await bot.init();
+  getUpdates=opts=>api.getUpdates(opts);
+ }else throw Error('Unknown fixture');
+ bot.on('channel_post',ctx=>receive(ctx,false));
+ bot.on('edited_channel_post',ctx=>receive(ctx,true));
+ const updates=await getUpdates({timeout:1,allowed_updates:['channel_post','edited_channel_post']});
+ assert.equal(updates.length,2);
+ for(const update of updates)await bot.handleUpdate(update);
+ assert.equal(handled.length,2);
+ assert.equal(handled[0],handled[1]);
+ assert.deepEqual(await getUpdates({offset:updates[1].update_id+1,timeout:0}),[]);
+ await api.leaveChat(channelId);
+}else if(process.env.TG_TEST_GROUP_ID){
  const groupId=Number(process.env.TG_TEST_GROUP_ID);
  assert.ok(Number.isSafeInteger(groupId)&&groupId<0);
  let handled=0;

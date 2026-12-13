@@ -254,3 +254,6 @@ Use createGroup(title, 'channel', ownerId) / create_group(title, 'channel', owne
 
 ## Chat administration
 Use generic botApi/bot_api with setChatTitle {chat_id,title}, setChatDescription {chat_id,description?}, leaveChat {chat_id}. Title/description require explicit administrator can_change_info (grant through group control rights). Title 1–128, description 0–255 Unicode code points; empty/omitted description clears. getChat includes current nonempty description, old message snapshots retain historical chat titles. leaveChat changes bot membership to left in all shared replicas and emits my_chat_member when subscribed; history remains in control plane, no new updates to departed bot, repeated leave is a no-op. Channel promoteChatMember supports can_post_messages, can_edit_messages, can_change_info and existing scoped rights only when owned by promoting bot; no promotion of bots or protected admins. No service messages or username lookup. CI pending.
+
+## Channel compatibility evidence
+Native channel framework tests added for Telegraf, grammY, aiogram and PTB (CI pending). Covers channel and edited-channel updates, posting/editing/deletion, metadata and departure, not all Bot API methods.

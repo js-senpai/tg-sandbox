@@ -101,3 +101,6 @@ Shared text channels, subscriber/admin distinction, publish/edit/delete rights a
 
 ## Chat administration
 Chat title/description, leaveChat, explicit change-info rights and channel promotion implemented; CI pending. Next channel native framework evidence, then Mini Apps and payment fixtures.
+
+## Native channel evidence
+Added actual channel dispatch and administration scenarios for four pinned frameworks; CI pending. Next Mini App signed launch context and bridge.

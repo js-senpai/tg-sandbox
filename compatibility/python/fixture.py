@@ -265,12 +265,84 @@ async def group_fixture(kind):
     else:
         raise ValueError("Unknown fixture")
 
+async def channel_fixture(kind):
+    channel_id = int(os.environ["TG_TEST_CHANNEL_ID"])
+    assert channel_id < 0
+    handled = []
+
+    async def receive(bot, message, edited):
+        assert message.chat.id == channel_id
+        assert message.chat.type == "channel"
+        assert message.sender_chat.id == channel_id
+        assert message.from_user is None
+        assert message.text == ("Edited announcement" if edited else "Channel announcement")
+        handled.append(message.message_id)
+        if not edited:
+            return
+        membership = await bot.get_chat_member(channel_id, 123456)
+        assert membership.status == "administrator"
+        assert membership.can_post_messages and membership.can_change_info
+        response = await bot.send_message(channel_id, "channel reply from " + kind)
+        assert response.sender_chat.id == channel_id
+        await bot.edit_message_text(chat_id=channel_id, message_id=response.message_id, text="edited channel reply from " + kind)
+        temporary = await bot.send_message(channel_id, "temporary channel post")
+        await bot.delete_message(channel_id, temporary.message_id)
+        await bot.set_chat_title(channel_id, "Renamed by " + kind)
+        await bot.set_chat_description(channel_id, "Local description from " + kind)
+
+    async def run(bot, dispatch):
+        updates = await bot.get_updates(timeout=1, allowed_updates=["channel_post", "edited_channel_post"])
+        assert len(updates) == 2
+        for update in updates:
+            await dispatch(update)
+        assert len(handled) == 2 and handled[0] == handled[1]
+        assert not await bot.get_updates(offset=updates[1].update_id + 1, timeout=0)
+        await bot.leave_chat(channel_id)
+
+    if kind == "aiogram":
+        from aiogram import Bot, Dispatcher
+        from aiogram.client.session.aiohttp import AiohttpSession
+        from aiogram.client.telegram import TelegramAPIServer
+        async with Bot(token=TOKEN, session=AiohttpSession(api=TelegramAPIServer.from_base(ROOT))) as bot:
+            dp = Dispatcher()
+
+            @dp.channel_post()
+            async def post(message):
+                await receive(bot, message, False)
+
+            @dp.edited_channel_post()
+            async def edit(message):
+                await receive(bot, message, True)
+
+            async def dispatch(update):
+                await dp.feed_update(bot, update)
+
+            await run(bot, dispatch)
+    elif kind == "ptb":
+        from telegram import Update
+        from telegram.ext import Application, TypeHandler
+        app = (Application.builder().token(TOKEN)
+               .base_url(ROOT + "/bot")
+               .base_file_url(ROOT + "/file/bot").build())
+
+        async def post(update, context):
+            edited = update.edited_channel_post is not None
+            await receive(context.bot, update.edited_channel_post if edited else update.channel_post, edited)
+
+        app.add_handler(TypeHandler(Update, post))
+        async with app:
+            await run(app.bot, app.process_update)
+    else:
+        raise ValueError("Unknown fixture")
+
 if __name__ == "__main__":
     kind = sys.argv[1]
     fixtures = {"aiogram": aiogram_business, "ptb": ptb_business} if BUSINESS_ID else {"aiogram": aiogram_fixture, "ptb": ptb_fixture}
     if os.environ.get("TG_TEST_WEBHOOK") == "1":
         fixtures = {"aiogram": aiogram_webhook, "ptb": ptb_webhook}
-    if os.environ.get("TG_TEST_GROUP_ID"):
+    if os.environ.get("TG_TEST_CHANNEL_ID"):
+        asyncio.run(channel_fixture(kind))
+    elif os.environ.get("TG_TEST_GROUP_ID"):
         asyncio.run(group_fixture(kind))
     elif os.environ.get("TG_TEST_MEDIA") == "1":
         asyncio.run(media_fixture(kind))

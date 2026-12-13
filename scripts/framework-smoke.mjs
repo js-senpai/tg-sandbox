@@ -127,6 +127,30 @@ for(const kind of cases){
   assert.equal((await api('/bot'+token+'/getChatMember',{chat_id:group.id,user_id:groupPeer})).status,'kicked');
   assert.deepEqual(await api('/bot'+token+'/getUpdates',{}),[]);
   console.log(kind+': native group command, membership, reply, edit and moderation verified');
+  const channelOwner=(await api('/sandbox/v1/users',{first_name:'Channel Owner'},true)).user.id;
+  const channel=(await api('/sandbox/v1/groups',{title:'Framework Channel',type:'channel',owner_id:channelOwner},true)).chat;
+  const channelPath='/sandbox/v1/groups/'+channel.id;
+  await api('/bot'+token+'/getUpdates',{allowed_updates:['channel_post','edited_channel_post']});
+  await api(channelPath+'/members',{user_id:123456,status:'administrator',rights:{can_post_messages:true,can_edit_messages:true,can_delete_messages:true,can_change_info:true}},true);
+  await api('/sandbox/v1/groups/privacy',{enabled:true},true);
+  const post=await api(channelPath+'/messages',{user_id:channelOwner,text:'Channel announcement'},true);
+  await api(channelPath+'/edit',{user_id:channelOwner,message_id:post.message_id,text:'Edited announcement'},true);
+  fixture=spawn(cmd,args,{env:{...process.env,TG_TEST_API_ROOT:root,TG_TEST_BOT_TOKEN:token,TG_TEST_CHANNEL_ID:String(channel.id)},stdio:['ignore','pipe','pipe']});
+  let channelLog='';fixture.stdout.on('data',s=>{channelLog+=s});fixture.stderr.on('data',s=>{channelLog+=s});
+  const channelTimer=setTimeout(()=>fixture.kill('SIGKILL'),30000);
+  let channelCode;try{[channelCode]=await once(fixture,'exit')}finally{clearTimeout(channelTimer)}
+  console.log(channelLog.replaceAll(token,'[synthetic-token]').replaceAll(key,'[control-key]'));
+  assert.equal(channelCode,0,kind+' channel fixture failed');
+  const channelState=await api(channelPath,null,true);
+  assert.equal(channelState.chat.title,'Renamed by '+kind);
+  assert.equal(channelState.description,'Local description from '+kind);
+  assert.equal(channelState.members['123456'].status,'left');
+  const channelHistory=await api('/sandbox/v1/messages?chat_id='+channel.id,null,true);
+  assert.deepEqual(channelHistory.map(m=>m.text),['Edited announcement','edited channel reply from '+kind]);
+  for(const m of channelHistory){assert.equal(m.from,undefined);assert.equal(m.sender_chat.id,channel.id)}
+  await api(channelPath+'/messages',{user_id:channelOwner,text:'After departure'},true);
+  assert.deepEqual(await api('/bot'+token+'/getUpdates',{}),[]);
+  console.log(kind+': native channel post/edit dispatch, posting rights, metadata, deletion and departure verified');
  }finally{
   if(fixture?.exitCode===null&&fixture?.signalCode===null)fixture.kill('SIGKILL');
   child.kill('SIGTERM');
