@@ -45,7 +45,7 @@ try{
    assert.equal(state,true);await delay(760);
    assert.equal(await evaluate('document.querySelector(".story-instrument").dataset.storyStage'),chapters[i]);await screenshot('02-story-'+chapters[i]);
  }
- await evaluate('document.querySelector("#product-experience").scrollIntoView()');await delay(150);
+ await evaluate('document.querySelector("#exp-lab").scrollIntoView({block:"center"})');await delay(150);
  await evaluate('document.querySelector("#exp-run").click()');await delay(1800);
  assert.equal(await evaluate('document.querySelector("#exp-lab").dataset.outcome'),'matched');
  assert.equal(await evaluate('document.querySelectorAll("#exp-trace .exp-event").length'),4);await screenshot('03-product-experience');
@@ -57,7 +57,7 @@ try{
  await evaluate('document.querySelector("#sdk-node").click()');assert.equal(await evaluate('getComputedStyle(document.querySelector("#sdk-js-panel")).display'),'grid');
  await evaluate('document.querySelectorAll(".bench-index a")[2].click()');
  assert.equal(await evaluate('document.querySelector("#studio-business").open'),true);
- await size(390,844,true);await open('/');await delay(1100);await noOverflow();await screenshot('04-mobile-hero');
+ await evaluate('document.querySelector("#studio-tour").scrollIntoView()');await delay(250);await screenshot('05-studio');await evaluate('document.querySelector("#architecture").scrollIntoView()');await delay(250);await screenshot('06-architecture');await size(390,844,true);await open('/');await delay(1100);await noOverflow();await screenshot('04-mobile-hero');
  await size(320,720,true);await delay(150);await noOverflow();
  await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});await open('/');
  assert.equal(await evaluate('getComputedStyle(document.querySelector(".story-instrument")).position'),'relative');

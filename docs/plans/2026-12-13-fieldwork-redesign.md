@@ -12,3 +12,5 @@ Tasks:
 Rollback: revert feature commits and prior isolated preview deployment; main remains unchanged.
 
 Red evidence: [49119288326](https://github.com/js-senpai/tg-sandbox/actions/runs/49119288326), 12 passed, 2 failed (new design markers and missing model), exit 1. New landing and assets authored; verify green, browser and full preview.
+
+First green run [49119897394](https://github.com/js-senpai/tg-sandbox/actions/runs/49119897394): 13 tests passed; real Chrome verified three scroll stages, callback and permission fixture, reset, SDK selection, Studio disclosure, reduced motion and 320/390 widths. Reviewed actual screenshots; corrected display tracking and mobile navigation. Final browser rerun required.

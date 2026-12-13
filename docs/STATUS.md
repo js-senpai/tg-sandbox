@@ -38,3 +38,5 @@ Verification: implementation commit `257a63f` [GitHub Actions run 49118373112](h
 ## Fieldwork full redesign
 - Owner requested replacement of logo and complete motion-led product presentation. New Foldline SVG, editorial paper/cobalt design, new full home composition, interactive chapter director, revised laboratory/Studio, SDK selector, architecture and MCP diagrams, roadmap and FAQ. Docs share identity. Runtime remains planned.
 - Red CI: [49119288326](https://github.com/js-senpai/tg-sandbox/actions/runs/49119288326), 12 passed / 2 new tests failed, exit 1. Implementation verification and full preview pending. No independent reviewer; no production deploy.
+
+- Initial Fieldwork browser CI [49119897394](https://github.com/js-senpai/tg-sandbox/actions/runs/49119897394): 13/13 node tests, build and actual headless Chrome smoke passed; reviewed desktop hero, scroll act and mobile screenshots from the downloaded artifact. Tight display tracking and mobile GitHub link wrap were found and corrected, added secondary section motion. Final rerun pending.
