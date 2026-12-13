@@ -62,3 +62,32 @@ test('Mini App bridge rejects unexpected destinations and unsafe data',async()=>
  assert.equal(h.state().closed,false);
  h.dispose();
 });
+
+test('CloudStorage uses explicit async host transport and callbacks',async()=>{
+ const {installWebApp}=await import('../webapp.mjs');
+ const win=target(),map=new Map(),ops=[];
+ const host=installWebApp(manifest(),{target:win,onStorage:async op=>{
+  ops.push(op);
+  if(op.operation==='set'){map.set(op.key,op.value);return true}
+  if(op.operation==='get')return Object.fromEntries(op.keys.map(k=>[k,map.get(k)||'']));
+  if(op.operation==='remove'){op.keys.forEach(k=>map.delete(k));return true}
+  if(op.operation==='get_keys')return [...map.keys()].sort();
+  throw Error('unsupported');
+ }});
+ const storage=win.Telegram.WebApp.CloudStorage;
+ const run=(method,...args)=>new Promise((resolve,reject)=>storage[method](...args,(err,value)=>err?reject(Error(err)):resolve(value)));
+ assert.equal(await run('setItem','answer','42'),true);
+ assert.equal(await run('getItem','answer'),'42');
+ assert.deepEqual(await run('getItems',['answer','missing']),{answer:'42',missing:''});
+ assert.deepEqual(await run('getKeys'),['answer']);
+ assert.equal(await run('removeItems',['answer']),true);
+ assert.equal(await run('getItem','answer'),'');
+ assert.ok(ops.every(op=>!('user_id' in op)&&!('url' in op)));
+ assert.throws(()=>storage.setItem('a/b','x'));
+ assert.throws(()=>storage.setItem('valid','x'.repeat(4097)));
+ host.dispose();
+ assert.throws(()=>storage.getKeys(()=>{}));
+ const t=target();const no=installWebApp(manifest(),{target:t});
+ await new Promise(resolve=>t.Telegram.WebApp.CloudStorage.getKeys(err=>{assert.ok(err);resolve()}));
+ no.dispose();
+});
