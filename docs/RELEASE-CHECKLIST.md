@@ -38,3 +38,6 @@ Owner scope decision (2026-12-13): keep one proportionate license/brand checklis
 ## Single remaining public-distribution license gate
 
 - [ ] Retain verified existing notice bundles and automated checks; complete only missing applicable notices/source or other conditions for actual redistributed artifacts. The pinned modernc generated-code obligations remain unresolved (see docs/plans/2026-12-13-exact-generated-source-review.md). Do not treat the existing evidence as clearance. No mandatory repeat audit or new audit tooling; a focused review or separately authorized technical alternative only if necessary to resolve this concrete blocker. Until resolved, do not publicly redistribute affected native artifacts.
+
+
+- [x] Relay Studio browser regression passed on b3ad395 (49147884805); 14 real desktop/mobile screenshots inspected in contact sheets. Keyboard/mobile follow-up on 86e46bb remains pending its own browser verification.
