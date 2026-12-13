@@ -328,7 +328,8 @@ try{
    await openView(id);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,'Horizontal overflow '+id+' at '+width);
    assert.equal(await page.locator('#connection').isVisible(),true);
-   if(id!=='workspace-view')assert.equal(await page.locator('#'+id+' .tool-panel').first().evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(15, 23, 37)');
+   if(id==='api-inspector')assert.equal(await page.locator('#'+id+' .trace-scroll').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(10, 18, 32)');
+   else if(id!=='workspace-view')assert.equal(await page.locator('#'+id+' .tool-panel').first().evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(15, 23, 37)');
    if(screenshotDir&&(width===1440||width===390)){
     // Synthetic fixtures only; signed init data and control key stay hidden.
     assert.equal(await page.locator('#key').inputValue(),'');
