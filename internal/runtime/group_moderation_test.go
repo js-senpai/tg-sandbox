@@ -28,14 +28,15 @@ func TestGroupModerationRights(t *testing.T){
  if bot("getChatMember",ban,200)["result"].(map[string]any)["status"]!="left"{t.Fatal("unban joined user")}
  sharedGroupPost(t,h,path+"/members",fmt.Sprintf(`{"user_id":%d,"status":"member"}`,peer),200)
  bot("restrictChatMember",fmt.Sprintf(`{"chat_id":%d,"user_id":%d,"permissions":{"can_send_messages":false}}`,id,peer),200)
- if bot("getChatMember",ban,200)["result"].(map[string]any)["status"]!="restricted"{t.Fatal("missing restricted status")}
+ restricted:=bot("getChatMember",ban,200)["result"].(map[string]any)
+ if restricted["status"]!="restricted"||restricted["can_send_messages"]!=false||restricted["can_react_to_messages"]!=false||restricted["can_edit_tag"]!=false{t.Fatal("incomplete restricted status",restricted)}
  sharedGroupPost(t,h,path+"/messages",fmt.Sprintf(`{"user_id":%d,"text":"muted"}`,peer),403)
  bot("restrictChatMember",fmt.Sprintf(`{"chat_id":%d,"user_id":%d,"permissions":{"can_send_messages":true}}`,id,peer),200)
  bot("setChatPermissions",fmt.Sprintf(`{"chat_id":%d,"permissions":{"can_send_messages":false}}`,id),200)
  sharedGroupPost(t,h,path+"/messages",fmt.Sprintf(`{"user_id":%d,"text":"group muted"}`,peer),403)
  bot("promoteChatMember",fmt.Sprintf(`{"chat_id":%d,"user_id":%d,"can_restrict_members":true}`,id,peer),200)
  res=bot("getChatMember",ban,200)
- if res["result"].(map[string]any)["can_restrict_members"]!=true||res["result"].(map[string]any)["can_be_edited"]!=true{t.Fatal(res)}
+ if res["result"].(map[string]any)["can_restrict_members"]!=true||res["result"].(map[string]any)["can_be_edited"]!=true||res["result"].(map[string]any)["can_send_welcome_messages"]!=false{t.Fatal(res)}
  sharedGroupPost(t,h,path+"/messages",fmt.Sprintf(`{"user_id":%d,"text":"admin bypass"}`,peer),200)
  bot("banChatMember",ban,403)
  bot("promoteChatMember",ban,200)

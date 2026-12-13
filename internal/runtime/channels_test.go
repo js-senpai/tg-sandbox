@@ -38,7 +38,7 @@ func TestChannelPostingAndFilters(t *testing.T){
  bot("editMessageText",edit,200)
  bot("deleteMessage",fmt.Sprintf(`{"chat_id":%d,"message_id":%d}`,id,mid),200)
  res:=bot("getChatMember",fmt.Sprintf(`{"chat_id":%d,"user_id":%d}`,id,h.bot.ID),200)
- if res["result"].(map[string]any)["can_post_messages"]!=true||res["result"].(map[string]any)["can_edit_messages"]!=true{t.Fatal(res)}
+ if res["result"].(map[string]any)["can_post_messages"]!=true||res["result"].(map[string]any)["can_edit_messages"]!=true||res["result"].(map[string]any)["can_send_welcome_messages"]!=false{t.Fatal(res)}
  if len(groupHistory(h,id))!=1{t.Fatal("channel history mismatch")}
 }
 func TestSharedChannelPersistence(t *testing.T){

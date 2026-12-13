@@ -3,7 +3,7 @@ package runtime
 import "testing"
 
 func TestGetMeFullInfoCapabilities(t *testing.T){
- h:=New("123456:local_test",controlKey)
+ h:=New("123456:local_test",controlKey).(*server)
  verify:=func(token string,privacy,eligible bool){
   t.Helper()
   code,res:=call(t,h,"POST","/bot"+token+"/getMe","{}","")
