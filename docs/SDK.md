@@ -257,3 +257,6 @@ Use generic botApi/bot_api with setChatTitle {chat_id,title}, setChatDescription
 
 ## Channel compatibility evidence
 Native channel framework tests added for Telegraf, grammY, aiogram and PTB (CI pending). Covers channel and edited-channel updates, posting/editing/deletion, metadata and departure, not all Bot API methods.
+
+## Mini App init data fixture
+POST /sandbox/v1/mini-app/init-data (or /sandbox/v1/bots/{bot_id}/mini-app/init-data) with authenticated control key and JSON {user_id,auth_date?,start_param?}. Returns {init_data:string} signed using the selected synthetic bot token and documented WebAppData HMAC algorithm. user_id must exist in that bot partition; auth_date defaults to current Unix seconds, explicit positive timestamps enable expiry tests; start_param accepts up to 512 ASCII letters/digits/underscore/hyphen. No state change, external calls, real Telegram trust or Ed25519 signature. Validate against the local synthetic token in your own backend. Browser launch/bridge and SDK convenience methods are future work. CI pending.

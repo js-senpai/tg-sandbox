@@ -175,3 +175,6 @@ setChatTitle/setChatDescription for groups, supergroups, channels with can_chang
 
 ## Native channel framework scenarios (CI pending)
 Pinned four frameworks exercise real channel_post/edited_channel_post handlers, sender_chat without from, native getChatMember, send/edit/delete, setChatTitle/setChatDescription and leaveChat. Harness asserts current metadata, ordered history, acknowledgement/no echo and suppressed delivery after leave. No dependency upgrades or implementation changes. Independent QA unavailable. Next Mini App signed initialization data and local bridge.
+
+## Mini App signed initialization (CI pending)
+Authenticated bot-scoped POST /mini-app/init-data returns local signed init_data for an existing virtual user. HMAC-SHA256 WebAppData derivation per official documentation; optional bounded auth_date and base64url-style start_param, no real token input or key disclosure, no session/state mutation/network access. Fixed digest independently calculated with Python hmac, user attachment and bot isolation tests. Test-first 420160883bdfa8166e95da3aebb5a71b88f0b9a0. No Ed25519 third-party signature, query_id, browser bridge, URL launch or SDK wrapper yet. Independent QA unavailable.

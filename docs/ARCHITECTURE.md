@@ -76,3 +76,6 @@ Channel chat type shares the high-negative ID namespace with supergroups (unique
 
 ## Shared chat metadata
 Current title and description are shared replica state, committed under registry/ordered locks with root revision guard. Historical messages and queued updates remain immutable. Leave is a membership transition (not replica deletion), keeping histories consistent and honoring independent subscriptions. New rights use zero-value-compatible snapshot fields; no schema migration.
+
+## Mini App initialization
+Read-only control fixture signs a bounded user projection and timestamp with HMAC-SHA256, derived from WebAppData and the selected partition's synthetic token. No persisted session, external network, third-party Telegram signature or arbitrary signing payload. Explicit timestamps permit stale/future validation tests. Browser bridge and allowlisted launch remain separate.

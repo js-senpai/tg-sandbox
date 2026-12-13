@@ -167,6 +167,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter,r *http.Request) {
   if !equal(r.Header.Get("Authorization"),"Bearer "+s.key)||s.key==""{fail(w,401,"Unauthorized");return}
   if s.registry!=nil&&(r.URL.Path=="/sandbox/v1/bots"||strings.HasPrefix(r.URL.Path,"/sandbox/v1/bots/")){s.controlBots(w,r);return}
   if r.URL.Path=="/sandbox/v1/users"||strings.HasPrefix(r.URL.Path,"/sandbox/v1/users/"){s.controlUsers(w,r);return}
+  if r.URL.Path=="/sandbox/v1/mini-app/init-data"{s.miniAppInitData(w,r);return}
   if r.URL.Path=="/sandbox/v1/groups"||strings.HasPrefix(r.URL.Path,"/sandbox/v1/groups/"){s.controlGroups(w,r);return}
   if r.URL.Path=="/sandbox/v1/documents"{s.sendMedia(w,r,true,"document");return}
   if r.URL.Path=="/sandbox/v1/photos"{s.sendMedia(w,r,true,"photo");return}

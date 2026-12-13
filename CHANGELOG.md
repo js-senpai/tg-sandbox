@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — 2026-12-12
+- Added local signed Mini App initialization fixtures (CI pending).
 - Added executable native channel scenarios for four pinned frameworks (CI pending).
 - Added chat title/description administration, bot departure and scoped channel promotions (CI pending).
 - Added shared text channels, posting/editing rights and independent channel post events (CI pending).

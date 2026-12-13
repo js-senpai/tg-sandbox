@@ -104,3 +104,6 @@ Chat title/description, leaveChat, explicit change-info rights and channel promo
 
 ## Native channel evidence
 Added actual channel dispatch and administration scenarios for four pinned frameworks; CI pending. Next Mini App signed launch context and bridge.
+
+## Mini App init data
+Authenticated local signed launch context implemented; CI pending. Next native SDK wrappers, explicit local URL allowlist and browser bridge with platform/theme/viewport, then virtual payments.
