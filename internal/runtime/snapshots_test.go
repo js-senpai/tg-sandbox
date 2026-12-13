@@ -113,3 +113,22 @@ func TestMultiBotSnapshotAtomicRestore(t *testing.T){
  if err=h.Close();err!=nil{t.Fatal(err)}
  h,err=Open(db,"123456:local_test",controlKey);if err!=nil{t.Fatal(err)};b=h.registry.bots[child];check()
 }
+
+func TestSnapshotRestoreEmptyReplyKeyboard(t *testing.T){
+ h:=New("123456:local_test",controlKey).(*server)
+ child,token:=addBot(t,h,"Keyboard","snapshot_keyboard_bot")
+ ctrl:=func(body string){t.Helper();sharedGroupPost(t,h,snapshotPath,body,200)}
+ ctrl(`{"action":"create","name":"empty"}`)
+ for i:=0;i<2;i++{
+  ctrl(`{"action":"restore","name":"empty"}`)
+  for _,fixture:=range []struct{token,path string}{
+   {"123456:local_test","/sandbox/v1/keyboards"},
+   {token,fmt.Sprintf("/sandbox/v1/bots/%d/keyboards",child)},
+  }{
+   if code,_:=call(t,h,"POST","/bot"+fixture.token+"/sendMessage",`{"chat_id":100001,"text":"Choose","reply_markup":{"keyboard":[["Yes"]],"one_time_keyboard":true}}`,"");code!=200{t.Fatal(code)}
+   if code,_:=call(t,h,"POST",fixture.path,`{"chat_id":100001,"row":0,"column":0}`,controlKey);code!=200{t.Fatal(code)}
+   _,res:=call(t,h,"GET",fixture.path+"?chat_id=100001","",controlKey)
+   if res["result"].(map[string]any)["hidden"]!=true{t.Fatal(res)}
+  }
+ }
+}

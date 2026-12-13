@@ -124,7 +124,7 @@ func(s *server)capture()snapshot{
 }
 func(s *server)restore(v snapshot){
  s.documents=cloneDocuments(v.Documents);s.groups=cloneGroups(v.Groups);s.miniAppStorage=cloneMiniAppStorage(v.MiniAppStorage);s.payments=clonePayments(v.Payments);s.preCheckoutUpdatesDisabled=v.PreCheckoutUpdatesDisabled;s.nextGroup=v.NextGroup;s.groupPrivacy=v.GroupPrivacy;s.chatMemberUpdates=v.ChatMemberUpdates;s.myChatMemberUpdatesDisabled=v.MyChatMemberUpdatesDisabled;s.editedMessageUpdatesDisabled=v.EditedMessageUpdatesDisabled;s.channelPostUpdatesDisabled=v.ChannelPostUpdatesDisabled;s.editedChannelPostUpdatesDisabled=v.EditedChannelPostUpdatesDisabled
- s.accounts=v.Accounts;s.nextUser=v.NextUser;s.keyboards=v.Keyboards;s.commandLists=cloneCommandLists(v.CommandLists);s.profileOverrides=cloneProfileOverrides(v.ProfileOverrides)
+ s.accounts=v.Accounts;s.nextUser=v.NextUser;s.keyboards=cloneKeyboards(v.Keyboards);s.commandLists=cloneCommandLists(v.CommandLists);s.profileOverrides=cloneProfileOverrides(v.ProfileOverrides)
  s.businessEligible=v.BusinessEligible;s.businessOwners=cloneBusinessMap(v.BusinessOwners);s.businessConnections=cloneBusinessMap(v.BusinessConnections);s.businessUpdatesDisabled=v.BusinessUpdatesDisabled
  s.businessMessageUpdatesDisabled=v.BusinessMessageUpdatesDisabled;s.editedBusinessUpdatesDisabled=v.EditedBusinessUpdatesDisabled;s.deletedBusinessUpdatesDisabled=v.DeletedBusinessUpdatesDisabled;s.businessReads=cloneBusinessMap(v.BusinessReads);s.businessChats=cloneBusinessChats(v.BusinessChats);s.businessMessages=append([]Message{},v.BusinessMessages...);s.businessClock=v.BusinessClock;s.nextBusinessMessage=v.NextBusinessMessage
  s.messages=v.Messages;s.updates=v.Updates;s.callbacks=v.Callbacks

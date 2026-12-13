@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — 2026-12-13
+- Fixed nil reply keyboard map after restoring an empty snapshot; added multi-bot regression coverage (CI pending).
 - Added local Studio bot configuration for localized profiles and scoped command menus (CI pending).
 - Added metadata-only Bot API journal and scoped Studio request inspector (CI pending).
 - Added Studio group/channel management, shared chat attachment and private keyboard controls (CI pending).
