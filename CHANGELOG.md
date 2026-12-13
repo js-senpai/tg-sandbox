@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — 2026-12-13
+- Added bounded authenticated scenario runner with exact reply assertions and fail-fast step reports (CI pending).
 - Added native framework recurring Stars receipt dispatch and expiry scenarios (CI pending).
 - Added matched native subscription helpers, TypeScript fields, renewal edge-case and SDK tests (CI pending).
 - Added local recurring Stars link subscriptions, virtual clock renewal, cancellation and renewal refunds (CI pending).

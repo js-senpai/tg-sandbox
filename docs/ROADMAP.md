@@ -143,3 +143,6 @@ Matched Node/Python APIs and subscription edge-case tests implemented; CI pendin
 
 ## Native recurring receipt dispatch
 Executable recurring-payment scenarios for all four pinned frameworks added; CI pending. Next verify, then deterministic scenario engine and snapshots.
+
+## Scenario runner v1
+Bounded bot-scoped sequential scenario execution and new-reply assertions implemented; CI pending. Next SDK convenience wrappers, real framework scenario execution, snapshot isolation and replay.
