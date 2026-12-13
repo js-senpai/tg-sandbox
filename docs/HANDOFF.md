@@ -16,10 +16,12 @@ Latest fully green baseline bfb1367: all eight workflows succeeded (IDs in STATU
 
 Expanded notice bundle verified on Linux, macOS and Windows at 3639a0e (packaging 49130258295; test, archive and offline installed checks all passed). Seven workflow categories green; framework still in progress at observation. Exact source retrieval blocked (GitLab file access and local proxy DNS). New CI collector obtains bounded comment-only context from the same checksum-verified selected modernc source files. Local TDD 2 tests passed; integration CI and actual context review pending. No legal clearance.
 
+Latest fully green baseline cddab67: all eight workflows succeeded (IDs in STATUS.md). Inspected three selected-license-context archives; five source hashes and marker positions matched provenance. GCC Runtime Library Exception and LGPL header leads observed; Windows SQLite and Linux contexts partial. No public clearance. Added ninth workflow for actual historical v1 binary -> current v2 migration and backup-based rollback, pending execution.
+
 Next action in order:
-1. Inspect new CI, including selected-license-context.json in linked-license-review artifacts from all three targets; compare marker contexts against source hashes, identify upstream headers/conditions and record unresolved issues. Do not infer obligations or clearance solely from comments. Check framework result for 3639a0e and new integrated checks.
-2. Complete license/brand review (Relay Gate; owner name approval and Apache-2.0 PR #2 still separate), independent review where available. RC1 upgrade/rollback and final integrated checks can proceed in parallel with legal review but cannot remove the public release gate. No publish, deploy or main merge.
-3. Preserve existing runtime/SDK and Relay design.
+1. Inspect all nine workflows including Database upgrade and rollback; verify actual test steps and resolve failures without weakening assertions. Scope is one historical unreleased fixture on Linux, not all older versions or direct downgrade.
+2. Resolve remaining modernc generated source provenance (especially partial Windows SQLite context), review applicable notices/conditions, license/brand review (Relay Gate; owner name approval and Apache-2.0 PR #2 still separate). Independent review where available. Do not infer clearance from comments.
+3. Final RC1 packaging, smoke/security checks and independent review. No publish, deploy or main merge. Preserve existing runtime/SDK and Relay design.
 
 ## Do not restart
 No new runtime, alternative SDK, alternate architecture, redesign, new branding, replacement of existing security gates, or unrelated dependency upgrade. Never overwrite another agent's work. If on another branch, inspect this integration branch and port only the scoped changes; stop before duplicate implementation. Update this handoff and checklist with verified commit and CI IDs before ending work.

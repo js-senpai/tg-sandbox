@@ -15,4 +15,6 @@ Status: pre-alpha, source development; no publication authorized. Checked items 
 - [x] Chromium motion, reduced-motion/no-JS, 16 routes x 4 widths and no external requests passed 49125951557; contact sheets inspected (12 public/14 Studio). Independent accessibility/visual review remains open.
 - [x] All eight integrated workflows green at 70aa3f9; evidence in HANDOFF.md and STATUS.md. Final candidate regression and independent review remain open.
 - [ ] Owner review of original mark and name; approve and reconcile license PR #2; review and bundle applicable notices, no trademark clearance claim.
-- [ ] RC1 packaging, upgrade/rollback, smoke and security gate; explicit approval for public npm/PyPI, GitHub release, production Cloudflare deployment or main merge.
+- [x] All eight workflow categories green at cddab67 (IDs in STATUS.md); selected GNU-marker contexts matched provenance reports, legal review remains open.
+- [ ] Real historical v1 -> current v2 migration and backup-based rollback workflow added; require passing CI before closing this gate.
+- [ ] RC1 packaging, smoke and security gate; explicit approval for public npm/PyPI, GitHub release, production Cloudflare deployment or main merge.

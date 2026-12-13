@@ -109,3 +109,5 @@
 - Expanded fingerprint-gated unpublished native notice bundle with selected standard-library ancestor candidate texts; local red/green and three archived inventory checks completed, new packaging matrix pending. Generated modernc GNU marker context review remains a public-release blocker.
 
 - Verified expanded native notices through three-host archive/install CI; added bounded checksum-verified GNU-license comment context evidence collector (new CI pending; no legal clearance).
+
+- Added two-real-binary database migration and backup-based rollback CI gate; reviewed selected license context artifacts, with modernc redistribution provenance still unresolved (new upgrade workflow pending).
