@@ -1,0 +1,23 @@
+name: Mini App browser checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  chromium:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: go build ./cmd/sandbox
+      - run: npm install --prefix compatibility/browser --ignore-scripts --no-audit --no-fund
+      - run: npx --prefix compatibility/browser playwright install --with-deps chromium
+      - run: node compatibility/browser/mini-app.mjs
+        env:
+          TG_SANDBOX_BINARY: ${{ github.workspace }}/sandbox
