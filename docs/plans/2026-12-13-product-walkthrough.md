@@ -6,3 +6,5 @@ Goal: show what the planned product does without a click. Four scroll chapters (
 Acceptance: four named phases, a static completed example without JS, actual scroll moves state forward/backward, current stage marker and matching trace, no horizontal overflow, manual callback/rights/retry behavior still works. Test red then green; browser smoke and screenshot review. Existing preview branch only; no independent reviewer. Rollback via revert and prior isolated preview.
 
 Red: CI 49121572503, 15 pass, 2 fail (missing new block and stage model). Implemented new scroll scene and optional manual lab; added forward/reverse browser checks. Green pending.
+
+Owner feedback: remove the optional manual laboratory headed “What if the reply is blocked?”. Preserve the four scroll chapters; briefly introduce planned negative fixtures within the existing replay scene, not a second dashboard. Remove manual homepage controls and controller code, retain deterministic fixture unit tests. Verify no duplication, no JS static completed state, scroll/reduced motion and docs. Update the isolated preview only.

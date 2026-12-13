@@ -17,3 +17,10 @@ test('walkthrough stage mapping is reversible and clamps at both ends',async()=>
  const {tourStageAt}=await import('../assets/walkthrough-model.mjs');
  for(const [p,stage] of [[-1,'connect'],[0,'connect'],[.25,'event'],[.5,'reply'],[.75,'verify'],[1,'verify'],[2,'verify'],[.3,'event'],[0,'connect']]) assert.equal(tourStageAt(p),stage);
 });
+test('one product narrative without a second manual lab',()=>{
+ const html=pages[0].body;
+ assert.doesNotMatch(html,/What if the reply is blocked\?|OPTIONAL \/ TRY IT YOURSELF|id="exp-lab"/);
+ assert.match(html,/class="tour-next-case"/);
+ assert.match(html,/restricted business reply/i);
+ assert.match(html,/transient delivery failure/i);
+});
