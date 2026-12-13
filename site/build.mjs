@@ -22,7 +22,7 @@ export function render(page,config){
 export async function build(out=join(here,'dist'),env=process.env){
  const config=siteConfig(env);
  await rm(out,{recursive:true,force:true});await mkdir(join(out,'assets'),{recursive:true});
- for(const asset of ['logo.svg','style.css','experience.css','experience.mjs','experience-model.mjs','motion-model.mjs','motion.mjs','particle-model.mjs','particle-renderer.mjs'])await copyFile(join(here,'assets',asset),join(out,'assets',asset));
+ for(const asset of ['logo.svg','style.css','experience.css','experience.mjs','experience-model.mjs','motion-model.mjs','motion.mjs','particle-model.mjs','particle-renderer.mjs','walkthrough-model.mjs','walkthrough.mjs'])await copyFile(join(here,'assets',asset),join(out,'assets',asset));
  for(const page of pages){const dir=join(out,page.path);await mkdir(dir,{recursive:true});await writeFile(join(dir,'index.html'),render(page,config));}
  await writeFile(join(out,'404.html'),render({path:'/404.html',title:'Page not found — TG Sandbox',description:'Return to the TG Sandbox website.',body:'<article class="doc"><p class="eyebrow">404 / NOT FOUND</p><h1>This route is outside the sandbox.</h1><p class="lede">The page you requested could not be found.</p><a class="button primary" href="/">Return home</a></article>'},{origin:'',indexable:false}));
  await writeFile(join(out,'robots.txt'),'User-agent: *\nAllow: /\n'+(config.indexable?'Sitemap: '+config.origin+'/sitemap.xml\n':''));

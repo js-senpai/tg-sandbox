@@ -7,34 +7,53 @@
 </div></section>
 <section class="relay-manifesto band"><div><span class="kicker">THE DEVELOPER TOOL WE WANT TO BUILD</span><h2>Every interaction.<br>One controlled world.</h2></div><p>TG Sandbox is designed to make the Telegram Bot API testable without real accounts or real payments. One intended local runtime, shared by Python, Node.js, Studio and agents.</p><div class="relay-stack"><span>Python</span><span>Node.js</span><span>CI</span><span>MCP</span></div></section>
 <section class="section experience band" id="product-experience" aria-labelledby="experience-title">
-  <div class="exp-heading"><div><p class="eyebrow">02 / PRODUCT EXPERIENCE</p><h2 id="experience-title">A sandbox you can<br><em>experiment with.</em></h2></div><p>A small, self-contained illustration of the planned testing workflow. Change the fixture, run it, inspect the trace.</p></div>
-  <div class="exp-shell" id="exp-lab" data-stage="0">
+<div class="exp-heading"><div><p class="eyebrow">02 / HOW IT WORKS</p><h2 id="experience-title">Your bot.<br><em>A local Bot API.</em></h2></div><p>Instead of testing against a real Telegram account, point your existing bot at an isolated local environment. Follow a single virtual conversation from code to assertion.</p></div>
+<div id="product-walkthrough" class="tour-track" data-tour-track>
+<div class="tour-copy">
+<article data-tour-step="connect"><span class="tour-chapter">01 / CONNECT</span><h3>Keep your bot.<br>Change its endpoint.</h3><p>Your Python or Node.js application would talk to a local Bot API emulator rather than the production API. The same handler code, a different test environment.</p><span class="tour-detail">Existing app → local Sandbox</span></article>
+<article data-tour-step="event"><span class="tour-chapter">02 / SIMULATE</span><h3>Make a user<br>do something.</h3><p>Create a synthetic chat and send a message in the proposed Studio. The Sandbox would deliver the resulting update to your bot, just like an incoming Bot API event.</p><span class="tour-detail">Virtual chat → update → bot handler</span></article>
+<article data-tour-step="reply"><span class="tour-chapter">03 / INSPECT</span><h3>See the response.<br>See why it happened.</h3><p>The bot sends a reply back to the local API. Inspect the virtual conversation and method trace together, without a live account or a real bot token.</p><span class="tour-detail">Handler → sendMessage → virtual chat</span></article>
+<article data-tour-step="verify"><span class="tour-chapter">04 / REPLAY</span><h3>Turn a conversation<br>into a test.</h3><p>Compare the observed reply against the expected one. Reset the synthetic state and repeat the same fixture after changing your bot code. The intended workflow can also be driven by tests or coding agents.</p><span class="tour-detail">Expected = observed · replayable fixture</span></article>
+</div>
+<figure class="tour-scene" data-tour-scene data-tour-state="verify">
+<div class="tour-top"><span class="tour-brand"><img src="/assets/logo.svg" width="24" height="24" alt=""> <strong>Local environment</strong></span><span class="tour-badge"><i></i> Illustrative sequence</span></div>
+<div class="tour-progress" aria-hidden="true"><i></i></div>
+<div class="tour-flow" aria-label="Proposed local bot architecture">
+<div class="tour-node" data-node="app"><span class="tour-node-icon" aria-hidden="true">&gt;_</span><div><b>Your bot</b><small>Python / Node.js</small></div></div>
+<div class="tour-edge" aria-hidden="true"><i></i></div>
+<div class="tour-node tour-core" data-node="sandbox"><img src="/assets/logo.svg" width="30" height="30" alt=""><div><b>TG Sandbox</b><small>Local Bot API</small></div></div>
+<div class="tour-edge" aria-hidden="true"><i></i></div>
+<div class="tour-node" data-node="studio"><span class="tour-node-icon" aria-hidden="true">▤</span><div><b>Studio</b><small>Virtual user</small></div></div>
+</div>
+<div class="tour-workspace">
+<div class="tour-editor"><div class="tour-pane-title"><span>01 / APP CONFIG</span><span>CONCEPT</span></div><pre><code><span class="tour-comment"># illustrative settings</span>
+<span class="tour-code-label">BOT_API</span> =
+  <span class="tour-old">api.telegram.org</span>
+  <span class="tour-local">127.0.0.1:8080</span>
+
+<span class="tour-code-label">TOKEN</span> =
+  <span class="tour-local">synthetic-token</span></code></pre><div class="tour-editor-note"><span class="tour-local-light"></span> Loopback only · example port</div><div class="tour-handler" data-tour-reveal="2"><span class="tour-pane-title">BOT HANDLER / EXAMPLE</span><pre><code><span class="tour-comment"># conceptual, not SDK code</span>
+on_message("/start")
+  reply("Welcome!")</code></pre></div></div>
+<div class="tour-chat"><div class="tour-pane-title"><span>02 / VIRTUAL CHAT</span><span>FIXTURE 01</span></div><div class="tour-chat-head"><span class="tour-avatar">S</span><div><b>Support bot</b><small>Synthetic conversation</small></div></div><div class="tour-conversation"><div class="tour-chat-empty">A clean chat, ready for a virtual event.</div><div class="tour-bubble tour-user" data-tour-reveal="1">/start <small>00:00</small></div><div class="tour-bubble tour-reply" data-tour-reveal="2">Welcome! <small>00:01</small></div></div><div class="tour-chat-foot">Virtual user · no account connected</div></div>
+<div class="tour-inspector"><div class="tour-pane-title"><span>03 / API TRACE</span><span data-tour-count>03 EVENTS</span></div><ol class="tour-events"><li data-tour-reveal="0"><span>01</span><div><b>Local endpoint</b><small>Configured for test</small></div></li><li data-tour-reveal="1"><span>02</span><div><b>getUpdates</b><small>message: /start</small></div></li><li data-tour-reveal="2"><span>03</span><div><b>sendMessage</b><small>text: Welcome!</small></div></li></ol><div class="tour-waiting">Waiting for the next synthetic event.</div><div class="tour-assertion" data-tour-reveal="3"><span class="tour-check">✓</span><div><b>Expected match</b><small>Expected “Welcome!”<br>Observed “Welcome!”</small></div></div></div>
+</div>
+<div class="tour-bottom"><div><span class="tour-stage-number" data-tour-number>04</span><span data-tour-label>ASSERT &amp; REPLAY</span></div><span>PRE-ALPHA CONCEPT · NO LIVE API</span></div>
+<figcaption>Illustrative sequence, not an executed integration test. The proposed runtime, Studio and SDKs are not yet released.</figcaption>
+</figure>
+</div>
+<div class="tour-manual-heading"><p class="eyebrow">OPTIONAL / TRY IT YOURSELF</p><h3>What if the reply is blocked?</h3><p>The browser-only simulation below lets you inspect other example outcomes.</p></div>
+<div class="exp-shell" id="exp-lab" data-stage="0">
     <div class="exp-top"><div><img src="/assets/logo.svg" width="32" height="32" alt=""><strong>Sandbox<span> / Experience</span></strong></div><span class="exp-mode"><i></i> Browser-only simulation</span></div>
     <div class="exp-controls"><div><label for="exp-scenario">SCENARIO / 01</label><select id="exp-scenario" disabled><option value="callback">Callback flow</option><option value="permission">Business rights</option><option value="retry">Delivery retry</option></select></div><label class="exp-toggle"><input id="exp-rights" type="checkbox" disabled><span>Allow business reply</span></label><div class="exp-actions"><button id="exp-run" type="button" disabled>Run scenario <span aria-hidden="true">↗</span></button><button id="exp-reset" type="button" disabled>Reset</button></div></div>
     <div class="exp-stage">
-      <div class="exp-visual"><div class="exp-view-header"><span>EVENT TOPOLOGY</span><span>FIXTURE / SYNTHETIC</span></div>
-        <svg class="exp-map" viewBox="0 0 600 360" role="img" aria-label="Signal map: a synthetic event travels from the virtual user through the sandbox fixture to the reply and expected outcome">
-          <defs><pattern id="exp-grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M24 0H0V24" fill="none" stroke="#213449" stroke-width=".6"/></pattern><linearGradient id="exp-plane" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#234967"/><stop offset="1" stop-color="#101d32"/></linearGradient><filter id="exp-glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="4" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-          <rect width="600" height="360" fill="url(#exp-grid)" opacity=".55"/>
-          <path d="M300 40 482 130 482 230 300 320 118 230 118 130Z" fill="#0b1524" stroke="#405a76" stroke-dasharray="4 6"/>
-          <path d="M300 66 452 142 300 218 148 142Z M148 142V218L300 294 452 218V142 M300 218V294" fill="none" stroke="#416484" stroke-width="1.2"/>
-          <g class="exp-core"><path d="M300 98 400 148 300 198 200 148Z" fill="url(#exp-plane)" stroke="#70c8f3" stroke-width="1.5"/><path d="M200 148V190L300 240 400 190V148L300 198Z" fill="#162d48" stroke="#497fa7"/><path d="M300 198V240" stroke="#497fa7"/><path d="M300 114 370 149 300 184 230 149Z" fill="#101c30" stroke="#86b7e5"/><path d="M300 128 340 148 300 168 260 148Z" fill="#70e3dc" opacity=".22" stroke="#70e3dc"/><circle cx="300" cy="148" r="6" fill="#70e3dc" filter="url(#exp-glow)"/></g>
-          <path class="exp-wire" d="M76 180H150L226 142M374 158L450 196H524M300 240V302H400" fill="none" stroke="#537b9c" stroke-width="2"/>
-          <path class="exp-signal signal-one" d="M76 180H150L226 142" fill="none" stroke="#70e3dc" stroke-width="3"/>
-          <path class="exp-signal signal-two" d="M374 158L450 196H524" fill="none" stroke="#8ac4ff" stroke-width="3"/>
-          <path class="exp-signal signal-three" d="M300 240V302H400" fill="none" stroke="#70e3dc" stroke-width="3"/>
-          <g fill="#101c30" stroke="#7599be" stroke-width="1.5"><rect x="32" y="158" width="44" height="44" rx="5"/><rect x="524" y="174" width="44" height="44" rx="5"/><rect x="400" y="280" width="44" height="44" rx="5"/></g>
-          <g fill="none" stroke="#e0efff" stroke-width="2"><circle cx="54" cy="174" r="5"/><path d="M44 190Q54 179 64 190M536 187H556V201H542L536 206ZM412 302L419 309 433 295"/></g>
-          <g fill="#b6cce2" font-size="10" font-family="monospace"><text x="32" y="145">INPUT</text><text x="524" y="162">REPLY</text><text x="400" y="271">ASSERT</text><text x="300" y="257" text-anchor="middle">FIXTURE CORE</text></g>
-        </svg>
-        <ol class="exp-phases" aria-label="Simulation stages"><li data-phase="1">01 <span>Input</span></li><li data-phase="2">02 <span>Fixture</span></li><li data-phase="3">03 <span>Reply</span></li><li data-phase="4">04 <span>Assert</span></li></ol>
-      </div>
-      <div class="exp-inspector"><div class="exp-view-header"><span>EVENT INSPECTOR</span><span id="exp-count">00 / 04</span></div><div class="exp-message"><span>VIRTUAL USER</span><p id="exp-input">View my order</p></div><ol id="exp-trace" class="exp-trace" aria-label="Example event log"><li class="exp-placeholder">Run a scenario to populate the synthetic trace.</li></ol><div class="exp-message exp-reply"><span>EXAMPLE RESPONSE</span><p id="exp-reply">Awaiting scenario</p></div></div>
+      <div class="exp-visual manual-guide"><span class="eyebrow">SCENARIO CONTROLS</span><h3>Explore a different outcome.</h3><p>Change the example fixture to see how a callback, restricted business reply or transient failure changes the trace.</p><ol class="exp-phases" aria-label="Simulation stages"><li data-phase="1">01 <span>Input</span></li><li data-phase="2">02 <span>Fixture</span></li><li data-phase="3">03 <span>Reply</span></li><li data-phase="4">04 <span>Assert</span></li></ol></div><div class="exp-inspector"><div class="exp-view-header"><span>EVENT INSPECTOR</span><span id="exp-count">00 / 04</span></div><div class="exp-message"><span>VIRTUAL USER</span><p id="exp-input">View my order</p></div><ol id="exp-trace" class="exp-trace" aria-label="Example event log"><li class="exp-placeholder">Run a scenario to populate the synthetic trace.</li></ol><div class="exp-message exp-reply"><span>EXAMPLE RESPONSE</span><p id="exp-reply">Awaiting scenario</p></div></div>
     </div>
     <div class="exp-bottom"><div id="exp-result" role="status" aria-live="polite"><span class="exp-result-icon" aria-hidden="true">◈</span><div><small>EXPECTED OUTCOME</small><strong id="exp-outcome">Ready to explore</strong><p id="exp-summary">Select a fixture and run the demonstration.</p></div></div><div class="exp-boundary">NO REAL TOKENS<br>NO EXTERNAL REQUESTS<br>NO REAL TEST RESULTS</div></div>
     <noscript><p class="exp-noscript">The demonstration controls need JavaScript. The intended flow is input → fixture evaluation → example response → expected outcome. Callback, restricted business reply and transient retry are illustrative cases.</p></noscript>
   </div>
-  <div class="exp-foot"><p>No real bot or API connection. Synthetic browser-only demonstration; runtime and SDKs are not yet released.</p><a href="/#studio-tour">Explore the proposed Studio ↓</a></div>
+  
+<div class="exp-foot"><p>No real bot or API connection. Synthetic browser-only demonstration; runtime and SDKs are not yet released.</p><a href="/#studio-tour">Explore the proposed Studio ↓</a></div>
 </section>
 <section class="studio band" id="studio-tour"><div class="chapter-head"><span class="kicker"><b>03</b> / THE PROPOSED STUDIO</span><span class="kicker">INTERACTIVE CONCEPT</span></div><div class="section-intro"><h2 class="display">The interface<br>behind the signal.</h2><p>Planned browser Studio for creating synthetic accounts, inspecting messages and changing rights. Explore the concept below; no runtime is connected.</p></div>
 <div class="studio-workbench" id="capabilities"><div class="bench-top"><span><img src="/assets/logo.svg" alt="" width="24" height="24"> STUDIO / CONCEPT</span><span>ENVIRONMENT: ORDER-READY</span></div><div class="bench-body"><div class="bench-index"><p class="kicker">VIEW / SELECT</p><a href="#studio-chat">01 &nbsp; Conversations</a><a href="#studio-inspector">02 &nbsp; Inspector</a><a href="#studio-business">03 &nbsp; Business rights</a><div class="bench-isolated"><i></i> Synthetic environment</div></div><div class="bench-content">

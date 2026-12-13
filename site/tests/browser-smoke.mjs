@@ -45,6 +45,15 @@ try{
    assert.equal(state,true);await delay(760);
    assert.equal(await evaluate('document.querySelector(".story-instrument").dataset.storyStage'),chapters[i]);assert.ok(Math.abs(Number(await evaluate('document.querySelector("[data-particle-stage]").dataset.morph'))-[.12,.5,.9][i])<.035,'continuous morph position');await screenshot('02-story-'+chapters[i]);
  }
+ const tourStates=['connect','event','reply','verify','event'];
+ for(const state of tourStates){
+  await evaluate('(()=>{const el=[...document.querySelectorAll("[data-tour-step]")].find(x=>x.dataset.tourStep==='+JSON.stringify(state)+');scrollTo(0,scrollY+el.getBoundingClientRect().top-innerHeight*.46+40);return true})()');
+  await delay(400);
+  assert.equal(await evaluate('document.querySelector("[data-tour-scene]").dataset.tourState'),state);
+  if(state==='verify')assert.equal(await evaluate('document.querySelector(".tour-assertion").hasAttribute("data-tour-visible")'),true);
+  if(state==='connect')assert.equal(await evaluate('document.querySelector(".tour-reply").hasAttribute("data-tour-visible")'),false);
+  await screenshot('07-tour-'+state);
+ }
  await evaluate('document.querySelector("#exp-lab").scrollIntoView({block:"center"})');await delay(150);
  await evaluate('document.querySelector("#exp-run").click()');await delay(1800);
  assert.equal(await evaluate('document.querySelector("#exp-lab").dataset.outcome'),'matched');
@@ -58,9 +67,9 @@ try{
  await evaluate('document.querySelectorAll(".bench-index a")[2].click()');
  assert.equal(await evaluate('document.querySelector("#studio-business").open'),true);
  await evaluate('document.querySelector("#studio-tour").scrollIntoView()');await delay(250);await screenshot('05-studio');await evaluate('document.querySelector("#architecture").scrollIntoView()');await delay(250);await screenshot('06-architecture');await size(390,844,true);await open('/');await delay(1100);await noOverflow();await screenshot('04-mobile-hero');
- await size(320,720,true);await delay(150);await noOverflow();
+ await evaluate('document.querySelector("#product-walkthrough").scrollIntoView()');await delay(400);await screenshot('08-tour-mobile');await size(320,720,true);await delay(150);await noOverflow();
  await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});await open('/');
- assert.equal(await evaluate('getComputedStyle(document.querySelector(".story-instrument")).position'),'relative');assert.equal(await evaluate('document.querySelector("[data-particle-stage]").dataset.particleRenderer'),'static');
+ assert.equal(await evaluate('getComputedStyle(document.querySelector(".story-instrument")).position'),'relative');assert.equal(await evaluate('document.querySelector("[data-particle-stage]").dataset.particleRenderer'),'static');assert.equal(await evaluate('document.querySelector("[data-tour-scene]").dataset.tourState'),'verify');
  await evaluate('document.querySelector("#exp-run").click()');assert.equal(await evaluate('document.querySelector("#exp-lab").dataset.outcome'),'matched');
  for(const route of ['/docs/','/compatibility/','/roadmap/']){await open(route);await noOverflow();}
  assert.deepEqual(errors,[],'Uncaught browser exceptions');

@@ -1,3 +1,4 @@
+import './walkthrough.mjs';
 import './motion.mjs';
 import {simulate} from './experience-model.mjs';
 
