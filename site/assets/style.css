@@ -797,3 +797,26 @@ to{
   transition:none!important}
 }
 
+
+/* Traceframe wordmark and interactive, dependency-free scenario illustration. */
+.brand-wordmark{display:inline-flex;gap:.25em;align-items:baseline;white-space:nowrap;color:var(--ink)}
+.brand .brand-wordmark strong{color:#b2c5ff;font-weight:800}
+.scenario-picker{min-width:0;margin:0;padding:clamp(16px,3vw,28px);border:1px solid #385476;border-radius:20px;background:linear-gradient(145deg,#152640,#101c30)}
+.scenario-picker legend{padding:0 8px;color:var(--muted);font:12px var(--mono)}
+.scenario-picker input{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.scenario-picker label{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;margin:0 5px 10px 0;border-radius:9px;border:1px solid #436182;color:var(--ink);background:#14243a;font-size:14px;cursor:pointer}
+.scenario-picker input:checked+label{background:#b2c5ff;border-color:#b2c5ff;color:#101c30;font-weight:700}
+.scenario-picker input:focus-visible+label{outline:3px solid #70e3dc;outline-offset:4px}
+.scenario-panels{margin-top:12px}
+.scenario-panel{display:none;min-width:0;grid-template-columns:1fr 1fr;gap:clamp(18px,4vw,42px);border-top:1px solid var(--line);padding-top:26px}
+#scenario-callback:checked~.scenario-panels #panel-callback,#scenario-permission:checked~.scenario-panels #panel-permission,#scenario-retry:checked~.scenario-panels #panel-retry{display:grid}
+.scenario-copy p{color:var(--muted)}
+.scenario-copy .scenario-expected{margin-top:24px;padding:12px 15px;border-left:3px solid #70e3dc;background:#17313e;color:#c6f5f1;font-size:14px}
+.scenario-events{list-style:none;display:grid;gap:12px;padding:0;margin:0;align-content:start}
+.scenario-events li{display:flex;gap:14px;padding:15px;border:1px solid #3c597d;border-radius:12px;background:#101d30;min-width:0}
+.scenario-events li>span{flex:0 0 32px;color:#70e3dc;font:12px/1.8 var(--mono)}
+.scenario-events li p{margin:3px 0 0;color:var(--muted);font-size:14px}
+.lab-note{margin:12px 0 0}
+@media(prefers-reduced-motion:no-preference){.scenario-panel{animation:node-lift .35s ease-out both}}
+@media(max-width:700px){.scenario-panel{grid-template-columns:1fr}.scenario-picker label{font-size:13px;padding-inline:12px}}
+@media(forced-colors:active){.scenario-picker input:checked+label{outline:2px solid Highlight}.scenario-picker input:focus-visible+label{outline:3px dashed Highlight}}

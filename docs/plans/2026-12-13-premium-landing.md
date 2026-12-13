@@ -11,3 +11,5 @@ Sequence: add content/visuals and test assertions; build and run `node --test si
 Decision: CSS scroll-driven motion behind feature/media queries preserves the no-JS contract. Superdesign CLI preflight failed resolving npm registry in the execution container; direct source design is independent of Superdesign. No independent specialist available; visual QA and red/green execution pending.
 
 Progress: source redesign and static regression assertion authored on feature branch. CI and visual QA pending. No deployment or merge.
+
+Follow-up: replace logo with Traceframe, neutralize headline, document preliminary IP review, add native-radio illustrative scenario selector with static HTML and keyboard focus. Source assertions added; no release or clearance claim.

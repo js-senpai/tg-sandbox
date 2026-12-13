@@ -18,3 +18,7 @@ Use git log and CHANGELOG.md for history. Update this file with baseline/head, c
 - Branch `design/premium-landing-scroll`: blue visual refresh, expanded English presentation, CSS-only scroll-linked illustrations, responsive shared styling and regression assertion. Product implementation status is unchanged.
 - Superdesign CLI could not resolve npm registry; direct source authoring via GitHub. No visual browser test, independent QA or local red/green execution completed in the authoring environment. CI and manual cross-browser review must be checked before merge.
 - Execution plan: [premium landing](plans/2026-12-13-premium-landing.md). No production deployment.
+
+## Traceframe and scenario illustration (2026-12-13)
+- Independently authored SVG, neutral headline, non-affiliation statement, preliminary brand review and CSS-only interactive three-fixture illustration proposed in PR #3.
+- Superdesign npm preflight and Git clone blocked by DNS. Logo raster visually reviewed; full repository tests and browser QA not yet verified. Trademark clearance remains open.

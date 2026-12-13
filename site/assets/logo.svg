@@ -1,1 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title"><title id="title">TG Sandbox signal chamber</title><rect width="64" height="64" rx="14" fill="#101c30"/><path d="M32 9 53 21v22L32 55 11 43V21L24 14" fill="none" stroke="#8ac4ff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 35h9l6-11 7 12h7" fill="none" stroke="#edf4ff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="32" cy="9" r="3.8" fill="#8ac4ff"/><circle cx="48" cy="36" r="3.3" fill="#edf4ff"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">TG Sandbox — Traceframe</title>
+  <rect width="64" height="64" rx="14" fill="#101C30"/>
+  <path d="M39 13H19a6 6 0 0 0-6 6v20M25 51h20a6 6 0 0 0 6-6V25" fill="none" stroke="#B2C5FF" stroke-width="5" stroke-linecap="round"/>
+  <path d="M25 24h14v16H25" fill="none" stroke="#70E3DC" stroke-width="4" stroke-linejoin="round"/>
+  <rect x="20" y="19" width="10" height="10" rx="2" fill="#70E3DC"/>
+  <rect x="34" y="35" width="10" height="10" rx="2" fill="#70E3DC"/>
+  <rect x="20" y="35" width="10" height="10" rx="2" fill="#EDF4FF"/>
+</svg>
