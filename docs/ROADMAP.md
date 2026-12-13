@@ -239,3 +239,6 @@ All five dependency advisory jobs passed at cc3801b. Corrected BotFullInfo test 
 
 ## Audited locks and license review
 Committed audited dependency locks, locked advisory CI passed 49116195195. Full locked regression pending. Inspected initial three-host linked-module license inventories; root MIT/BSD-3-Clause plus embedded/transitive notices and a GPL testdata candidate require source selection review. Package graph evidence added. Next verify graph and bundle reviewed redistributable notices, owner review of license PR and brand, release candidate.
+
+## Native notice bundle
+Selected graph evidence passed across three targets; no testdata selected. Added fingerprint-gated third-party notice staging and archive/install verification for unpublished packages. Final standard library/embedded source review and project license approval remain open.
