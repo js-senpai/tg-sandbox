@@ -20,7 +20,7 @@ def main():
     if OUT.exists() and any(OUT.iterdir()):
         raise RuntimeError("dist/sdk is not empty; use a clean build directory")
     OUT.mkdir(parents=True, exist_ok=True)
-    goos, goarch = subprocess.check_output(["go", "env", "GOOS", "GOARCH"], text=True).splitlines()
+    goos, goarch, goversion = subprocess.check_output(["go", "env", "GOOS", "GOARCH", "GOVERSION"], text=True).splitlines()
     nodeos, nodearch = subprocess.check_output([NODE, "-p", "process.platform+' '+process.arch"], text=True).split()
     expected = {"linux":"linux", "darwin":"darwin", "windows":"win32"}
     arches = {"amd64":"x64", "arm64":"arm64"}
@@ -78,7 +78,7 @@ def main():
         run([sys.executable, "-m", "pip", "wheel", "--no-deps", "--no-build-isolation", "--wheel-dir", OUT, python_stage])
         files = sorted(p for p in OUT.iterdir() if p.is_file())
         manifest = {
-            "goos":goos,"goarch":goarch,"node_platform":nodeos,"node_arch":nodearch,
+            "goos":goos,"goarch":goarch,"go_version":goversion,"node_platform":nodeos,"node_arch":nodearch,
             "python_wheel_tag":wheel_tag, "binary_sha256":hashlib.sha256(binary.read_bytes()).hexdigest(),
             "artifacts":{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in files},
             "publication":"unpublished development artifacts"

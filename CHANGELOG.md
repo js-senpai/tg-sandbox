@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — 2026-12-13
+- Raised source/build minimum to Go 1.27.5, upgraded Python/MCP compatibility fixture dependencies following advisory failures, and recorded compiler version in package manifests (CI pending).
 - Added SQLite private-file/sidecar checks and independent dependency advisory CI (pending verification).
 - Hardened bounded HTTP JSON parsing, ambiguous authentication/origin headers and native SDK credential validation (CI pending).
 - Added offline Pages build preflight and exact static output validation; baseline responsive tests passed (new CI pending).

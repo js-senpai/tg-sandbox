@@ -199,7 +199,7 @@ sandbox.advance_business_clock(86400)
 ```
 Read-only control helpers expose eligibility, accounts, connections, chats, history, read IDs and clock. Customer edit/delete helpers inject fixture actions, not bot actions. Bot operations use the existing generic bot API call. All control calls use the selected bot scope and authenticated loopback transport; no simulation logic is duplicated in SDKs. Business remains a limited experimental slice.
 
-Business compatibility smoke scenarios target pinned grammY 1.35.0, aiogram 3.20.0.post0 and python-telegram-bot 22.4. Telegraf 4.16.3 is tested for ordinary commands only. See CI for verification status; no full-framework parity claim.
+Business compatibility smoke scenarios previously passed with grammY 1.35.0, aiogram 3.20.0.post0 and python-telegram-bot 22.4. The security candidate uses aiogram 3.34.0 with aiohttp 3.14.5; new regression evidence is pending. Telegraf 4.16.3 is tested for ordinary commands only. See CI for verification status; no full-framework parity claim.
 
 ## Global Business owner switch
 `setBusinessAccount` / `set_business_account` now updates the Business Mode flag for all memberships of an explicitly shared virtual identity. Newly attached memberships inherit the flag. Disabling revokes active connections atomically across bots; enabling never reconnects automatically. Bot eligibility, rights and selected chats remain separate. The default fixture and unlinked legacy identities remain local. Older divergent snapshots are reconciled on open by preserving enabled owner flags (without creating or reconnecting bots); back up databases before upgrading. A full subscribed queue rejects the entire revocation, as does a failed database transaction.

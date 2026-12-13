@@ -224,3 +224,6 @@ HTTP JSON ambiguity and header checks, SDK credential consistency implemented; C
 
 ## Storage and dependency security
 Private file prechecks and dependency advisory CI added; pending findings, supported compiler upgrade, lockfiles and license/brand review. No release yet.
+
+## Advisory remediation
+Updated Go toolchain and vulnerable fixture dependency pins in response to observed advisory findings. Verify all eight workflows, resolve remaining advisories without waivers, then lock dependencies and complete license/brand review.

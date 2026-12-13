@@ -40,11 +40,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/audit"
           cd "$RUNNER_TEMP/audit"
-          if [ "$FIXTURE" = mcp ]; then
-            printf '%s\n' '{"name":"mcp-audit","private":true,"dependencies":{"@modelcontextprotocol/sdk":"1.25.1"}}' > package.json
-          else
-            cp "$GITHUB_WORKSPACE/compatibility/$FIXTURE/package.json" package.json
-          fi
+          cp "$GITHUB_WORKSPACE/compatibility/$FIXTURE/package.json" package.json
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund
           npm ls --package-lock-only --all
           npm audit --audit-level=low

@@ -1,6 +1,6 @@
 # Framework compatibility slice
 
-Direct dependencies are pinned: Telegraf 4.16.3, grammY 1.35.0, aiogram 3.18.0, python-telegram-bot 21.11.1. This checks real API methods and command-handler dispatch in each framework against the same compiled Go runtime in separate local processes. Additional polling fixtures exercise actual framework-owned polling loops through source SDK adapters, two commands and a callback button with answer and clean shutdown. Full compatibility, latest releases, framework tests using installed artifacts and non-Linux framework CI remain unverified. Transitive lockfiles and OS/version matrix remain release work.
+Initial historical fixture versions: Telegraf 4.16.3, grammY 1.35.0, aiogram 3.18.0, python-telegram-bot 21.11.1. Current security candidate pins aiogram 3.34.0, aiohttp 3.14.5 and python-telegram-bot 22.4; see CI before treating the new versions as verified. This checks real API methods and command-handler dispatch in each framework against the same compiled Go runtime in separate local processes. Additional polling fixtures exercise actual framework-owned polling loops through source SDK adapters, two commands and a callback button with answer and clean shutdown. Full compatibility, latest releases, framework tests using installed artifacts and non-Linux framework CI remain unverified. Transitive lockfiles and OS/version matrix remain release work.
 
 ```sh
 go build ./cmd/sandbox

@@ -1,6 +1,6 @@
 # Local development — M0/M1
 
-This is an unreleased local runtime with optional SQLite storage. Requires Go 1.23+. From source:
+This is an unreleased local runtime with optional SQLite storage. Requires Go 1.27.5 or newer supported security-patched toolchain. From source:
 
 ```sh
 go run ./cmd/sandbox
