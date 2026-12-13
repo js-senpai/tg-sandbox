@@ -1,3 +1,4 @@
+import './motion.mjs';
 import {simulate} from './experience-model.mjs';
 
 const lab=document.getElementById('exp-lab');

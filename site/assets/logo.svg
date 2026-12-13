@@ -1,9 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
-  <title id="title">TG Sandbox — Traceframe</title>
-  <rect width="64" height="64" rx="14" fill="#101C30"/>
-  <path d="M39 13H19a6 6 0 0 0-6 6v20M25 51h20a6 6 0 0 0 6-6V25" fill="none" stroke="#B2C5FF" stroke-width="5" stroke-linecap="round"/>
-  <path d="M25 24h14v16H25" fill="none" stroke="#70E3DC" stroke-width="4" stroke-linejoin="round"/>
-  <rect x="20" y="19" width="10" height="10" rx="2" fill="#70E3DC"/>
-  <rect x="34" y="35" width="10" height="10" rx="2" fill="#70E3DC"/>
-  <rect x="20" y="35" width="10" height="10" rx="2" fill="#EDF4FF"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title"><title id="title">TG Sandbox — Foldline</title><path fill="#2148ed" d="M6 17 32 3 58 17v30L32 61 6 47V17Zm8 5v20l18 10 18-10V22L32 12 14 22Z"/><path fill="#2148ed" d="m21 25 11-6 11 6v14l-11 6-11-6V25Zm6 4v6l5 3 5-3v-6l-5-3-5 3Z"/><path fill="#f2f0e9" d="m32 3 5 3v6l-5 3-5-3V6Z"/><path fill="#2148ed" d="M29 10h6v17h-6zM29 37h6v17h-6z"/></svg>

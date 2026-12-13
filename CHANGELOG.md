@@ -15,3 +15,5 @@
 - Add interactive Studio concept, conceptual SDK comparison, scroll-linked MCP narrative, FAQ and shared navigation/404 polish.
 
 - Add browser-only interactive Product Experience with callback, permission, retry fixtures, animated event topology and trace inspector; configure static Worker branch preview.
+
+- Replace rejected visual direction with Fieldwork editorial motion design, Foldline mark, original layered SVG art, scroll-directed scenario narrative, redesigned interactive product experience and consistent documentation styling.

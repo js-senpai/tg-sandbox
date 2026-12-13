@@ -10,3 +10,5 @@ Tasks:
 - Run agent parity, static tests and build; check actual rendered content, browser interaction and mobile layout where available.
 - Publish full isolated preview using existing Worker Preview only. Existing Git build association failed; if still unavailable use direct standalone preview of the generated site, label it. No independent reviewer available; no claim of trademark clearance.
 Rollback: revert feature commits and prior isolated preview deployment; main remains unchanged.
+
+Red evidence: [49119288326](https://github.com/js-senpai/tg-sandbox/actions/runs/49119288326), 12 passed, 2 failed (new design markers and missing model), exit 1. New landing and assets authored; verify green, browser and full preview.
