@@ -115,3 +115,5 @@
 - Verified real historical v1-to-v2 upgrade and backup rollback on Linux; improved bounded lexical classification of generated-source license markers (four local tests passed; CI pending).
 
 - Unified bounded JSON parsing for serialized Bot API parameters in query/form/multipart; isolated red/green test passed, full CI pending.
+
+- Verify native npm/Python artifact and installed binary hashes against local build manifest before smoke; four local tests and previous Linux artifact passed; three-host CI pending.

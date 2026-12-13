@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+from package_integrity import binary_name, verify_artifacts, verify_installed_binary
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 ARTIFACTS = ROOT / "dist" / "sdk"
@@ -62,6 +63,8 @@ def verify_wheel_notices(wheel, expected):
 
 def main():
     manifest = json.loads((ARTIFACTS / "manifest.json").read_text(encoding="utf-8"))
+    verify_artifacts(ARTIFACTS, manifest)
+    print("Artifact and embedded runtime hashes verified", flush=True)
     expected = manifest["third_party_notice_sha256"]
     wheels = list(ARTIFACTS.glob("*.whl"))
     assert len(wheels) == 1
@@ -77,6 +80,8 @@ def main():
         tarballs = sorted(ARTIFACTS.glob("*.tgz"))
         assert len(tarballs) == 2, "Expected SDK and native runtime tarballs"
         run([NPM, "install", "--offline", "--ignore-scripts", "--no-audit", "--no-fund", *tarballs], node_dir, env)
+        runtime_dir = node_dir / "node_modules" / "@tg-sandbox" / f"runtime-{manifest['node_platform']}-{manifest['node_arch']}"
+        verify_installed_binary(runtime_dir / "bin" / binary_name(manifest), manifest)
         run([NODE, "-e", """
 const assert=require('node:assert/strict');
 const {Sandbox}=require('tg-sandbox');
@@ -99,6 +104,8 @@ const {Sandbox}=require('tg-sandbox');
         wheels = list(ARTIFACTS.glob("*.whl"))
         assert len(wheels) == 1
         run([python, "-m", "pip", "install", "--no-index", "--no-deps", wheels[0]], work, env)
+        package_dir = pathlib.Path(subprocess.check_output([str(python), "-c", "import tg_sandbox; from pathlib import Path; print(Path(tg_sandbox.__file__).parent)"], text=True).strip())
+        verify_installed_binary(package_dir / "bin" / binary_name(manifest), manifest)
         run([python, "-c", """
 from tg_sandbox import Sandbox
 for session in range(3):

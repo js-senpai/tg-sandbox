@@ -22,3 +22,5 @@ Status: pre-alpha, source development; no publication authorized. Checked items 
 
 - [x] All nine workflows green at fc0e05d (STATUS.md).
 - [ ] Serialized JSON security regression on query/form/multipart paths, new full CI pending.
+
+- [ ] Native artifact and installed executable SHA-256 consistency gate added; four local tests and prior Linux archive verification passed, three-host CI pending.
