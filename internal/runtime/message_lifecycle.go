@@ -69,7 +69,7 @@ func(s *server)mutateMessage(w http.ResponseWriter,r *http.Request,method string
  index:=s.messageIndex(chat,id)
  if index<0{fail(w,400,"Bad Request: message not found");return}
  m:=s.messages[index]
- if m.Invoice!=nil||m.SuccessfulPayment!=nil{fail(w,400,"Bad Request: payment messages cannot be mutated in this subset");return}
+ if m.Invoice!=nil||m.SuccessfulPayment!=nil||m.RefundedPayment!=nil{fail(w,400,"Bad Request: payment messages cannot be mutated in this subset");return}
  if (m.Document!=nil||len(m.Photo)>0)&&method!="deleteMessage"{fail(w,400,"Bad Request: use editMessageCaption for media captions");return}
  if method=="deleteMessage"{
   if time.Now().Unix()-m.Date>=48*60*60{fail(w,400,"Bad Request: message cannot be deleted");return}

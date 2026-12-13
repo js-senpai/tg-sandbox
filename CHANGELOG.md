@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — 2026-12-12
+- Added virtual Stars refunds, chronological transaction history and deterministic checkout expiration (CI pending).
 - Added virtual single-use Stars invoice, checkout reservation and atomic settlement (CI pending).
 - Added optional Playwright Mini App runner and real Chromium regression workflow (CI pending).
 - Added local persistent Mini App CloudStorage and browser callbacks (CI pending).

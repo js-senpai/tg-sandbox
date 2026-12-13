@@ -122,3 +122,6 @@ Optional Playwright runner, scoped bridge transports, data acknowledgement and r
 
 ## Virtual Stars checkout
 Private invoice, balance, reservation, checkout/rejection/settlement and update filtering implemented; CI pending. Next refunds, expiration, transaction history, native SDK/framework payment evidence and links; subscriptions later.
+
+## Stars refund and expiry
+Refund, transaction pagination and persisted virtual checkout clock implemented; CI pending. Next native SDK and framework scenarios, invoice links and Mini App openInvoice; subscriptions later.

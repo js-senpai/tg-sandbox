@@ -94,3 +94,6 @@ Node-only Playwright adapter creates disposable context and preloads the same br
 
 ## Virtual Stars checkout
 Per-bot snapshot holds balances, immutable invoice records, pending checkout IDs, merchant total. Reservation derived from pending invoices; preflight funds, recipient, filter and queue limits under partition mutex; settlement changes balances, invoice state, receipt and update in one checkpoint transaction. No provider integration, real payments or expiry. Existing snapshot fields zero-value compatible; validation after account restoration. Payment messages cannot be edited/deleted in initial subset.
+
+## Payment ledger and time
+Immutable successful/refunded service receipts form chronological ledger, validated against invoice records after account restoration. Refund changes record and both balances plus receipt/queue in one checkpoint. Virtual clock persists in existing payment snapshot; explicit advance expires reservations atomically without deleting historical updates. No real-time scheduling. Zero deadline retained for old pending until first advance.

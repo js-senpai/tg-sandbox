@@ -5,6 +5,7 @@ import (
  "fmt"
  "net/http"
  "strings"
+ "time"
  "unicode/utf8"
 )
 
@@ -38,12 +39,14 @@ type InvoiceRecord struct{
  Payload string `json:"payload"`
  Status string `json:"status"`
  QueryID string `json:"query_id,omitempty"`
+ Deadline int64 `json:"deadline,omitempty"`
 }
 type PaymentState struct{
  Balances map[int64]int64 `json:"balances,omitempty"`
  Invoices map[int64]InvoiceRecord `json:"invoices,omitempty"`
  MerchantBalance int64 `json:"merchant_balance,omitempty"`
  NextQuery int64 `json:"next_query,omitempty"`
+ Clock int64 `json:"clock,omitempty"`
 }
 func clonePayments(p PaymentState)PaymentState{
  out:=p;out.Balances=make(map[int64]int64,len(p.Balances));out.Invoices=make(map[int64]InvoiceRecord,len(p.Invoices))
@@ -61,7 +64,7 @@ func(s *server)reservedStars(uid int64)int64{
 }
 func(s *server)validPayments()bool{
  p:=s.payments
- if len(p.Invoices)>maxPaymentRecords||p.NextQuery<0||p.MerchantBalance<0||p.MerchantBalance>maxStars{return false}
+ if len(p.Invoices)>maxPaymentRecords||p.NextQuery<0||p.Clock<0||p.Clock>253402300789||p.MerchantBalance<0||p.MerchantBalance>maxStars{return false}
  var paid int64
  queries:=map[string]bool{}
  for uid,v:=range p.Balances{if _,ok:=s.accounts[uid];!ok||v<0||v>maxStars||s.reservedStars(uid)>v{return false}}
@@ -69,15 +72,15 @@ func(s *server)validPayments()bool{
   if _,ok:=s.accounts[r.UserID];!ok||id<1||!validInvoice(r.Invoice,r.Payload){return false}
   index:=s.messageIndex(r.UserID,id);if index<0||s.messages[index].Invoice==nil||*s.messages[index].Invoice!=r.Invoice{return false}
   switch r.Status{
-  case "open":if r.QueryID!=""{return false}
-  case "pending","paid":
+  case "open":if r.QueryID!=""||r.Deadline!=0{return false}
+  case "pending","paid","refunded":
    if r.QueryID==""||queries[r.QueryID]{return false};queries[r.QueryID]=true
-   if r.Status=="pending"&&s.reservedStars(r.UserID)>p.Balances[r.UserID]{return false}
+   if r.Status=="pending"{if s.reservedStars(r.UserID)>p.Balances[r.UserID]||r.Deadline!=0&&(p.Clock==0||r.Deadline<=p.Clock||r.Deadline-p.Clock>10){return false}}else if r.Deadline!=0{return false}
    if r.Status=="paid"{paid+=r.Invoice.TotalAmount}
   default:return false
   }
  }
- return paid==p.MerchantBalance
+ return paid==p.MerchantBalance&&s.validPaymentReceipts()
 }
 func(s *server)paymentBotMethod(w http.ResponseWriter,r *http.Request,method string){
  p,err:=params(w,r)
@@ -85,6 +88,8 @@ func(s *server)paymentBotMethod(w http.ResponseWriter,r *http.Request,method str
  switch method{
  case "sendInvoice":s.sendInvoice(w,p)
  case "answerPreCheckoutQuery":s.answerPreCheckout(w,p)
+ case "refundStarPayment":s.refundStarPayment(w,p)
+ case "getStarTransactions":s.starTransactions(w,p)
  case "getMyStarBalance":
   if len(p)!=0{fail(w,400,"Bad Request: unsupported balance parameters");return}
   s.mu.Lock();defer s.mu.Unlock();send(w,200,map[string]int64{"amount":s.payments.MerchantBalance},"")
@@ -119,6 +124,7 @@ func(s *server)sendInvoice(w http.ResponseWriter,p map[string]any){
  send(w,200,m,"")
 }
 func(s *server)controlPayments(w http.ResponseWriter,r *http.Request){
+ if r.URL.Path=="/sandbox/v1/payments/clock"{s.controlPaymentClock(w,r);return}
  if r.URL.Path=="/sandbox/v1/payments/balance"{
   var uid,balance int64
   if r.Method=="GET"{
@@ -152,9 +158,10 @@ func(s *server)controlPayments(w http.ResponseWriter,r *http.Request){
  if !account.Started||account.Blocked||s.payments.Balances[p.UserID]-s.reservedStars(p.UserID)<record.Invoice.TotalAmount{fail(w,403,"Forbidden: insufficient virtual balance or unavailable user");return}
  if len(s.updates)>=10000||s.payments.NextQuery>=1<<53-1{fail(w,429,"Sandbox checkout capacity reached");return}
  before:=s.checkpoint()
+ if s.payments.Clock==0{s.payments.Clock=time.Now().Unix()}
  s.payments.NextQuery++
  q:=PreCheckoutQuery{ID:fmt.Sprintf("sandbox-checkout-%d-%d",s.bot.ID,s.payments.NextQuery),From:account.User,Currency:"XTR",TotalAmount:record.Invoice.TotalAmount,InvoicePayload:record.Payload}
- record.Status="pending";record.QueryID=q.ID;s.payments.Invoices[p.MessageID]=record
+ record.Status="pending";record.QueryID=q.ID;record.Deadline=s.payments.Clock+10;s.payments.Invoices[p.MessageID]=record
  s.enqueue(Update{PreCheckoutQuery:&q})
  if !s.commitState(w,before){return}
  send(w,200,q,"")
@@ -170,7 +177,7 @@ func(s *server)answerPreCheckout(w http.ResponseWriter,p map[string]any){
  for k,r:=range s.payments.Invoices{if r.QueryID==id&&r.Status=="pending"{mid=k;record=r;break}}
  if mid==0{fail(w,400,"Bad Request: checkout query is not pending");return}
  if !approve{
-  before:=s.checkpoint();record.Status="open";record.QueryID="";s.payments.Invoices[mid]=record
+  before:=s.checkpoint();record.Status="open";record.QueryID="";record.Deadline=0;s.payments.Invoices[mid]=record
   if !s.commitState(w,before){return};send(w,200,true,"");return
  }
  account:=s.accounts[record.UserID];amount:=record.Invoice.TotalAmount
@@ -178,9 +185,9 @@ func(s *server)answerPreCheckout(w http.ResponseWriter,p map[string]any){
  if s.payments.MerchantBalance>maxStars-amount||len(s.messages)>=10000||s.messageUpdates&&len(s.updates)>=10000{fail(w,429,"Sandbox payment capacity reached");return}
  before:=s.checkpoint()
  s.payments.Balances[record.UserID]-=amount;s.payments.MerchantBalance+=amount
- record.Status="paid";s.payments.Invoices[mid]=record
+ record.Status="paid";record.Deadline=0;s.payments.Invoices[mid]=record
  payment:=SuccessfulPayment{Currency:"XTR",TotalAmount:amount,InvoicePayload:record.Payload,TelegramPaymentChargeID:fmt.Sprintf("sandbox-charge-%d-%d",s.bot.ID,mid),ProviderPaymentChargeID:""}
- m:=s.addMessage(account.User,account.chat(),"");m.SuccessfulPayment=&payment;s.messages[len(s.messages)-1]=m
+ m:=s.addMessage(account.User,account.chat(),"");m.SuccessfulPayment=&payment;if s.payments.Clock>0{m.Date=s.payments.Clock};s.messages[len(s.messages)-1]=m
  if s.messageUpdates{s.enqueue(Update{Message:&m})}
  if !s.commitState(w,before){return}
  send(w,200,true,"")

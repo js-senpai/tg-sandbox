@@ -10,6 +10,7 @@ export interface Message {
  sender_chat?: Chat;
  web_app_data?: {data:string;button_text:string};
  invoice?: {title:string;description:string;start_parameter:string;currency:'XTR';total_amount:number};
+ refunded_payment?: {currency:'XTR';total_amount:number;invoice_payload:string;telegram_payment_charge_id:string;provider_payment_charge_id?:string};
  successful_payment?: {currency:'XTR';total_amount:number;invoice_payload:string;telegram_payment_charge_id:string;provider_payment_charge_id:string};
  chat: Chat;
  date: number;
