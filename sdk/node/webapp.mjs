@@ -39,11 +39,11 @@ export function installWebApp(manifest,{target=globalThis.window,onSendData,onSt
  const maxHeight=manifest.viewport_height;
  let height=maxHeight,width=manifest.viewport_width,stableHeight=height,expanded=false,ready=false,closed=false,disposed=false,sending=false;
  const handlers=new Map();
- const style=target.document?.documentElement?.style;
+ const style=()=>target.document?.documentElement?.style;
  const cssKeys=new Set();
- function css(key,value){style?.setProperty(key,value);cssKeys.add(key)}
+ function css(key,value){style()?.setProperty(key,value);cssKeys.add(key)}
  function syncCSS(){
-  for(const key of [...cssKeys])if(key.startsWith('--tg-theme-')&&!Object.keys(theme).some(k=>'--tg-theme-'+k.replaceAll('_','-')===key)){style?.removeProperty(key);cssKeys.delete(key)}
+  for(const key of [...cssKeys])if(key.startsWith('--tg-theme-')&&!Object.keys(theme).some(k=>'--tg-theme-'+k.replaceAll('_','-')===key)){style()?.removeProperty(key);cssKeys.delete(key)}
   for(const [key,value] of Object.entries(theme))css('--tg-theme-'+key.replaceAll('_','-'),value);
   css('--tg-viewport-height',height+'px');css('--tg-viewport-stable-height',stableHeight+'px');
  }
@@ -135,12 +135,15 @@ export function installWebApp(manifest,{target=globalThis.window,onSendData,onSt
  const namespace=Object.freeze({WebApp:app});
  Object.defineProperty(target,'Telegram',{value:namespace,configurable:true});
  syncCSS();
+ // Preload scripts can run before the document element exists.
+ const syncAfterLoad=()=>{if(!disposed)syncCSS()};
+ if(!style())target.document?.addEventListener?.('DOMContentLoaded',syncAfterLoad,{once:true});
  return Object.freeze({
   state:()=>({ready,closed,expanded,viewportHeight:height,viewportWidth:width,viewportStableHeight:stableHeight,mainButton:{text,isVisible:visible,isActive:enabled,isProgressVisible:progress},backButton:{isVisible:backVisible}}),
   setTheme(next,params){active();const checked=themeParams(next,params);scheme=next;theme=checked;syncCSS();emit('themeChanged')},
   setViewport:viewport,
   clickMainButton(){active();if(visible&&enabled&&(!progress||progressAllowsClick))emit('mainButtonClicked')},
   clickBackButton(){active();if(backVisible)emit('backButtonClicked')},
-  dispose(){if(disposed)return;disposed=true;closed=true;handlers.clear();for(const key of cssKeys)style?.removeProperty(key);if(target.Telegram===namespace)delete target.Telegram}
+  dispose(){if(disposed)return;disposed=true;closed=true;target.document?.removeEventListener?.('DOMContentLoaded',syncAfterLoad);handlers.clear();for(const key of cssKeys)style()?.removeProperty(key);if(target.Telegram===namespace)delete target.Telegram}
  });
 }

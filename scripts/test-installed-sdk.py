@@ -36,6 +36,7 @@ const {Sandbox}=require('tg-sandbox');
   const esm=await import('tg-sandbox');
   assert.equal(esm.Sandbox,Sandbox);
   assert.equal(typeof (await import('tg-sandbox/webapp')).installWebApp,'function');
+  assert.equal(typeof (await import('tg-sandbox/browser')).launchMiniAppBrowser,'function');
 }finally{await s.stop()}})().catch(e=>{console.error(e.message);process.exitCode=1});
 """], node_dir, env)
         print("Installed npm SDK: bundled runtime, CJS/ESM, command roundtrip passed", flush=True)

@@ -15,6 +15,10 @@
     "./webapp": {
       "types": "./webapp.d.ts",
       "import": "./webapp.mjs"
+    },
+    "./browser": {
+      "types": "./browser.d.ts",
+      "import": "./browser.mjs"
     }
   },
   "engines": {
@@ -26,7 +30,9 @@
     "index.d.ts",
     "README.md",
     "webapp.mjs",
-    "webapp.d.ts"
+    "webapp.d.ts",
+    "browser.mjs",
+    "browser.d.ts"
   ],
   "scripts": {
     "test": "node --test test/*.test.cjs"

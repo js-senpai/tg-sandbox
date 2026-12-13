@@ -116,3 +116,6 @@ App-side ESM, device state, theme and viewport events, buttons and explicit send
 
 ## CloudStorage
 Persistent local CloudStorage operations and browser callback facade implemented; CI pending. Next isolated browser runner and real browser evidence, then payments. DeviceStorage/SecureStorage deferred.
+
+## Browser runner
+Optional Playwright runner, scoped bridge transports, data acknowledgement and real Chromium test workflow implemented; CI pending. Next virtual payment state machine. Studio browser UX and independent security review remain outstanding.

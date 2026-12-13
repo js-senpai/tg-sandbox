@@ -88,3 +88,6 @@ Browser-only ESM subpath installs in exact manifest URL without replacing a pree
 
 ## Mini App CloudStorage
 Per-partition user-key maps persisted in existing snapshots with deep copy and validation after account restoration. Byte and key quotas preflight under partition mutex; read-only operations do not mutate private contact. Browser facade passes operation-only requests to explicit host callback; trusted host binds identity and URL. No external cloud and no automatic browser network access.
+
+## Optional browser orchestration
+Node-only Playwright adapter creates disposable context and preloads the same browser bridge source at the exact top-level launch URL. Separate origin from runtime; page receives manifest and narrow operation-only bindings, trusted host holds SDK and fixes scope. One data submission, explicit flush acknowledgement, bounded storage calls. Intercepted HTTP routing uses no-redirect fetch and rejects redirect responses; blocks service workers/WebSockets. Not a security boundary against malicious pages, browser internals or same-origin backend egress. Caller owns browser and must use trusted fixtures in isolated test environment.
