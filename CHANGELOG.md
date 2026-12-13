@@ -119,3 +119,5 @@
 - Verify native npm/Python artifact and installed binary hashes against local build manifest before smoke; four local tests and previous Linux artifact passed; three-host CI pending.
 
 - Consolidated verified RC1 readiness evidence and corrected stale development/SDK/compatibility/security documentation; public release blockers remain open.
+
+- Record verified ffb61fe CI and three-platform linked-code provenance review; add read-only DWARF inspection helper. No license gate closed.

@@ -26,3 +26,6 @@ Status: pre-alpha, source development; no publication authorized. Checked items 
 - [x] Native artifact and installed executable SHA-256 consistency gate passed on all three hosts at f451864 (49139019588).
 - [x] All nine workflows green at f451864; [RC1 readiness](RC1-READINESS.md) records exact evidence and remaining blockers.
 - [ ] Freeze final candidate after remaining release gates; verify its own CI/artifacts. Do not publish earlier artifacts.
+
+- [x] All nine workflows green at ffb61fe; verified three native binaries against build manifests and examined selected-source DWARF records.
+- [ ] Resolve actual applicable redistribution obligations using linked-code evidence; see docs/plans/2026-12-13-linked-code-provenance.md. Do not treat zero line records as clearance.

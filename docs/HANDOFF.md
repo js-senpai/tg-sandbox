@@ -26,10 +26,12 @@ Latest fully green baseline fc0e05d: all nine workflows passed (IDs in STATUS.md
 
 Latest fully green baseline f451864: all nine workflows passed (also 340e210). Verified actual runtime JSON tests, three-host package integrity/install steps, and locked native framework jobs. Consolidated evidence and blockers in docs/RC1-READINESS.md; corrected stale docs, no behavior change. Documentation commit CI pending.
 
+Latest fully green baseline ffb61fe: all nine workflows passed. Three actual native artifacts hash-verified and inspected offline. Four marker-bearing libc files have zero DWARF line records (positive capi controls); Windows SQLite has 196013 records elsewhere, no records near its six markers. This is not proof of absence of protected contributions or legal clearance. Exact reproduction and decisions in docs/plans/2026-12-13-linked-code-provenance.md. New helper/docs CI pending.
+
 Next action in order:
-1. Read docs/RC1-READINESS.md and inspect current HEAD CI. Do not repeat completed technical gates except final candidate regression.
-2. Resolve applicable modernc generated-source redistribution obligations; owner approval of license PR #2 and original Relay Gate name/mark still required. Independent review remains unavailable; do not imply certification. If blocked, document exactly what is missing rather than expanding feature scope.
-3. Freeze final candidate only after remaining gates, verify its own nine workflows/artifacts. No public release, deploy or main merge without explicit authorization. Preserve current architecture, SDK pins and design.
+1. Check current HEAD CI, retain verified runtime. Resolve the actual license obligations with exact upstream provenance and qualified independent review; do not repeat marker classification or treat line counts as clearance. If unavailable, present owner with explicit release options (retain private development, separately approved paired dependency update or persistence alternative). No unilateral changes.
+2. Owner review of Apache-2.0 PR #2 and Relay Gate mark/name; independent security/accessibility review remains open. Avoid inventing further feature work.
+3. Freeze and verify final candidate after these gates. No public release, deployment, tag or main merge without explicit authorization.
 
 ## Do not restart
 No new runtime, alternative SDK, alternate architecture, redesign, new branding, replacement of existing security gates, or unrelated dependency upgrade. Never overwrite another agent's work. If on another branch, inspect this integration branch and port only the scoped changes; stop before duplicate implementation. Update this handoff and checklist with verified commit and CI IDs before ending work.
