@@ -1,9 +1,47 @@
 # Brand & design — Signal Chamber / Blue
 
-The owner requested Telegram-inspired blue for both landing and local Studio on 2026-12-12. Preserve the original geometric signal chamber mark; do not use Telegram's official paper plane or imply affiliation.
+## Identity
+TG Sandbox is an independent local developer environment, not an official Telegram product.
+The owner requested blue Studio and landing surfaces. Signal Chamber is our original
+geometric identity: an open hexagonal enclosure represents a controlled sandbox, and an
+internal pulse represents bot traffic. Retain this motif across the project; no paper plane,
+official Telegram logo, company mark or affiliation implication. The mark is authored SVG
+geometry, not a copied brand asset. No trademark clearance is claimed.
 
-Design tokens: deep ink #112841, paper #F2F8FF, primary #116FBA (accessible action blue), signal #229ED9, sky #D7EDFF, highlight #9EDBFF, muted #49647E. White surfaces, blue chat bubbles, dark navy developer inspector. System sans and monospace. Use consistent hierarchy, focus styles, keyboard support, mobile stacking and reduced motion. Avoid generic gradients and fake functionality.
+The primary mark is a 64-unit square with rounded ink container, open cyan chamber and
+paper-colored signal. Use the exact supplied SVG for favicons and app marks at 16–64 px.
+Use at least 8 px clear space at 40 px. Do not rotate, stretch, recolor arbitrarily,
+add gradients, or place it inside a Telegram-like circular icon. The wordmark uses plain
+text **TG Sandbox** (Studio suffix only in the local product). Keep the independent-project
+disclaimer on public pages.
 
-Landing: editorial headline, visual chat/inspector concept, numbered capabilities, static crawlable docs. Mark mockups and future capabilities honestly. Studio: three-panel account/chat/inspector layout, local control authentication, explicit empty/error states, actual runtime messages. Business/Premium controls are unavailable until state and permission semantics are implemented. Studio is a local surface only, not part of Cloudflare deployment.
+## Shared tokens
+The identical `brand.css` copies in `site/assets/` and `internal/runtime/studio/`
+are a deliberate dependency-free distribution boundary, guarded by byte-parity tests.
+Use semantic aliases in surface-specific styles; do not duplicate new brand values.
+- Ink #112841, paper #F2F8FF, surface #FFFFFF.
+- Primary action #116FBA, signal #229ED9, mark #62C7FF, sky #D7EDFF, highlight #9EDBFF.
+- Muted #49647E, line #CADBEA.
+- Success #176B46, warning #805200, danger #B42336. Pair status colors with words/icons.
+- System sans, monospace only for IDs, logs, payload fixtures and code. No external fonts.
+- Spacing 4/8/12/16/24/32 px; radius 8/12/18 px; restrained shadows.
+Primary text, muted text and white-on-primary meet the 4.5:1 normal-text target on their
+intended backgrounds (automated contrast checks). Signal and highlight are accents, not
+body text on white.
 
-Public pages retain canonical metadata, noindex previews, robots, sitemap and llms.txt. Social raster and deployed audit pending. Browser visual verification must be recorded, not inferred from source.
+## Studio next
+Preserve all actual runtime controls and tests. Replace the long stacked debug page
+with a consistent workspace shell: chat, automation, inspector, bot configuration,
+Business, Mini App and Stars. Make bot/user scope and connection state immediately visible.
+Use accessible navigation, real form labels, empty states, error text, keyboard support,
+responsive layout and reduced motion. Keep all secrets memory-only; no iframe or remote
+assets. No fake metrics, disabled feature claims or imitation of official client branding.
+
+## Public site next
+Editorial headline, real Studio screenshots only after verification, source-backed
+capabilities and semantic English documentation. No fake install command or public
+release claim. Preserve canonical metadata, preview noindex, robots, sitemap and llms.txt.
+Public site never includes live control API. Social image and deployment audit remain open.
+
+This foundation refines the pre-existing mark and establishes shared tokens; final
+layout, accessibility and visual browser review are not complete.

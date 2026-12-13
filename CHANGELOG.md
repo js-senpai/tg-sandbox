@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — 2026-12-13
+- Refined the original Signal Chamber identity and added shared brand tokens and asset-parity checks (CI pending).
 - Added explicit Studio disconnect, session cleanup and canonical route ID checks (CI pending).
 - Added Studio virtual Stars workspace with balance, checkout, receipt history, subscription and clock controls (CI pending).
 - Added Studio Mini App test console with scoped launch, CloudStorage and sendData fixtures (CI pending).

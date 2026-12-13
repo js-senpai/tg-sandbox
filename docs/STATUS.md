@@ -298,3 +298,6 @@ Persistent nonresolving https://tg-sandbox.invalid/invoice/{bot}-{sequence} temp
 
 ## Studio disconnect browser regression
 - Head 2e4b157 browser reached disconnect after all previous functional checkpoints, then failed on `locator.isDisabled()` for a nested fieldset (line 283). Playwright's disabled semantics for a fieldset locator are not used as a proxy for its DOM disabled property. Assert the property directly and independently assert that an actual nested action button is disabled, both after disconnect and reconnect. This preserves the behavioral assertion; CI confirmation pending.
+
+## Signal Chamber brand foundation (CI pending)
+- Refined the existing original geometric mark, added identical SVG/token assets for public site and embedded Studio, and switched base palette/type aliases to shared variables. Added brand asset parity and contrast tests. No official Telegram logo, external fonts, trademark-clearance claim or publication. Existing functional layout unchanged. Browser disconnect assertion corrected in 85634158b3fcc6e676e068047c53167c34b8e2b7; verification pending. Next responsive Studio workspace redesign and verified screenshots. Independent QA unavailable.

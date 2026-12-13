@@ -177,7 +177,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter,r *http.Request) {
  if r.URL.Path=="/"&&r.Method=="GET"{http.Redirect(w,r,"/studio/",http.StatusSeeOther);return}
  if r.Method=="GET" {
   var name,typ string
-  switch r.URL.Path {case "/studio/":name="index.html";typ="text/html; charset=utf-8";case "/studio/app.js":name="app.js";typ="text/javascript; charset=utf-8";case "/studio/style.css":name="style.css";typ="text/css; charset=utf-8";case "/studio/logo.svg":name="logo.svg";typ="image/svg+xml"}
+  switch r.URL.Path {case "/studio/":name="index.html";typ="text/html; charset=utf-8";case "/studio/app.js":name="app.js";typ="text/javascript; charset=utf-8";case "/studio/brand.css":name="brand.css";typ="text/css; charset=utf-8";case "/studio/style.css":name="style.css";typ="text/css; charset=utf-8";case "/studio/logo.svg":name="logo.svg";typ="image/svg+xml"}
   if name!=""{b,err:=assets.ReadFile("studio/"+name);if err!=nil{fail(w,500,"Studio asset unavailable");return};w.Header().Set("Content-Type",typ);_,_=w.Write(b);return}
  }
  if strings.HasPrefix(r.URL.Path,"/sandbox/v1/"){

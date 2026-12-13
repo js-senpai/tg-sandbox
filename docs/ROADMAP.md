@@ -203,3 +203,6 @@ Virtual customer balance, checkout, receipts, subscription and payment clock con
 
 ## Studio stabilization
 Session cleanup, reconnect and canonical route ID guards added. Verify complete Studio/Stars browser checks before final visual system.
+
+## Brand foundation
+Refined Signal Chamber mark and shared palette/type/spacing tokens delivered in both surfaces. CI pending. Next Studio layout and accessibility, then landing and verified screenshots.
