@@ -1,7 +1,6 @@
 package runtime
 
 import (
- "encoding/json"
  "fmt"
  "net/http"
  "strings"
@@ -40,6 +39,7 @@ type InvoiceRecord struct{
  Status string `json:"status"`
  QueryID string `json:"query_id,omitempty"`
  Deadline int64 `json:"deadline,omitempty"`
+ Link string `json:"link,omitempty"`
 }
 type PaymentState struct{
  Balances map[int64]int64 `json:"balances,omitempty"`
@@ -47,10 +47,13 @@ type PaymentState struct{
  MerchantBalance int64 `json:"merchant_balance,omitempty"`
  NextQuery int64 `json:"next_query,omitempty"`
  Clock int64 `json:"clock,omitempty"`
+ Links map[string]InvoiceTemplate `json:"links,omitempty"`
+ NextLink int64 `json:"next_link,omitempty"`
 }
 func clonePayments(p PaymentState)PaymentState{
  out:=p;out.Balances=make(map[int64]int64,len(p.Balances));out.Invoices=make(map[int64]InvoiceRecord,len(p.Invoices))
  for k,v:=range p.Balances{out.Balances[k]=v};for k,v:=range p.Invoices{out.Invoices[k]=v}
+ out.Links=make(map[string]InvoiceTemplate,len(p.Links));for k,v:=range p.Links{out.Links[k]=v}
  return out
 }
 func paymentText(v string,max int)bool{return utf8.ValidString(v)&&strings.TrimSpace(v)!=""&&utf8.RuneCountInString(v)<=max}
@@ -80,13 +83,14 @@ func(s *server)validPayments()bool{
   default:return false
   }
  }
- return paid==p.MerchantBalance&&s.validPaymentReceipts()
+ return paid==p.MerchantBalance&&s.validPaymentReceipts()&&s.validInvoiceLinks()
 }
 func(s *server)paymentBotMethod(w http.ResponseWriter,r *http.Request,method string){
  p,err:=params(w,r)
  if err!=nil{fail(w,400,"Bad Request: invalid payment parameters");return}
  switch method{
  case "sendInvoice":s.sendInvoice(w,p)
+ case "createInvoiceLink":s.createInvoiceLink(w,p)
  case "answerPreCheckoutQuery":s.answerPreCheckout(w,p)
  case "refundStarPayment":s.refundStarPayment(w,p)
  case "getStarTransactions":s.starTransactions(w,p)
@@ -98,18 +102,8 @@ func(s *server)paymentBotMethod(w http.ResponseWriter,r *http.Request,method str
 func(s *server)sendInvoice(w http.ResponseWriter,p map[string]any){
  for k:=range p{switch k{case "chat_id","title","description","payload","currency","prices","provider_token","start_parameter":default:fail(w,400,"Bad Request: unsupported invoice parameter");return}}
  uid,ok:=intParam(p,"chat_id",0)
- title,_:=p["title"].(string);description,_:=p["description"].(string);payload,_:=p["payload"].(string);currency,_:=p["currency"].(string)
- provider,hasProvider:=p["provider_token"];if hasProvider&&provider!=""{fail(w,400,"Bad Request: external payment providers are unsupported");return}
- start:="";if v,exists:=p["start_parameter"];exists{var valid bool;start,valid=v.(string);if !valid{fail(w,400,"Bad Request: invalid start parameter");return}}
- prices:=p["prices"]
- if v,ok:=prices.(string);ok{d:=json.NewDecoder(strings.NewReader(v));d.UseNumber();if d.Decode(&prices)!=nil||!json.Valid([]byte(v)){fail(w,400,"Bad Request: invalid prices");return}}
- list,valid:=prices.([]any)
- if !ok||uid<1||!valid||len(list)!=1{fail(w,400,"Bad Request: only private single-price Stars invoices are supported");return}
- price,valid:=list[0].(map[string]any)
- amount,amountOK:=intParam(price,"amount",0)
- label,_:=price["label"].(string)
- invoice:=Invoice{Title:title,Description:description,StartParameter:start,Currency:currency,TotalAmount:amount}
- if !valid||len(price)!=2||!amountOK||!paymentText(label,128)||!validInvoice(invoice,payload){fail(w,400,"Bad Request: invalid Stars invoice");return}
+ invoice,payload,valid:=parseStarsTemplate(p)
+ if !ok||uid<1||!valid{fail(w,400,"Bad Request: invalid Stars invoice");return}
  s.mu.Lock();defer s.mu.Unlock()
  account,exists:=s.accounts[uid]
  if !exists{fail(w,400,"Bad Request: chat not found");return}
@@ -124,6 +118,7 @@ func(s *server)sendInvoice(w http.ResponseWriter,p map[string]any){
  send(w,200,m,"")
 }
 func(s *server)controlPayments(w http.ResponseWriter,r *http.Request){
+ if r.URL.Path=="/sandbox/v1/payments/link-checkout"||r.URL.Path=="/sandbox/v1/payments/link-status"{s.controlInvoiceLink(w,r);return}
  if r.URL.Path=="/sandbox/v1/payments/clock"{s.controlPaymentClock(w,r);return}
  if r.URL.Path=="/sandbox/v1/payments/balance"{
   var uid,balance int64

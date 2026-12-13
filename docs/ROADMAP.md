@@ -128,3 +128,6 @@ Refund, transaction pagination and persisted virtual checkout clock implemented;
 
 ## Native payment SDK
 Matched native helpers and four real framework Stars scenarios added; CI pending. Next local invoice links, Mini App openInvoice and recurring subscription fixtures.
+
+## Invoice links
+Synthetic persistent invoice links, atomic checkout/status, native SDK and explicit WebApp openInvoice host facade implemented; CI pending. Next wire trusted browser runner and actual Chromium payment scenario, then subscriptions.

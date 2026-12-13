@@ -123,6 +123,9 @@ export class Sandbox {
  starsBalance(userId:number):Promise<StarsBalance>;
  setStarsBalance(userId:number,balance:number):Promise<StarsBalance>;
  sendStarsInvoice(userId:number,options:StarsInvoiceOptions):Promise<Message>;
+ createStarsInvoiceLink(options:Omit<StarsInvoiceOptions,'startParameter'>):Promise<string>;
+ checkoutInvoiceLink(userId:number,link:string,appUrl?:string):Promise<{message_id:number;pre_checkout_query:StarsPreCheckout}>;
+ invoiceLinkStatus(userId:number,messageId:number,queryId:string,appUrl?:string):Promise<{status:'pending'|'paid'|'failed'}>;
  checkoutInvoice(userId:number,messageId:number):Promise<StarsPreCheckout>;
  answerPreCheckout(id:string,ok:boolean,errorMessage?:string):Promise<boolean>;
  myStarBalance():Promise<{amount:number}>;

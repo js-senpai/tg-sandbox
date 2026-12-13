@@ -1,6 +1,6 @@
 // Dependency-free, explicitly installed local test bridge. No implicit fetch,
 // automatic navigation, Telegram SDK import, or real platform signature check.
-const events=new Set(['themeChanged','viewportChanged','mainButtonClicked','backButtonClicked']);
+const events=new Set(['themeChanged','viewportChanged','mainButtonClicked','backButtonClicked','invoiceClosed']);
 const platforms=new Set(['web','ios','android','tdesktop','macos']);
 const color=/^#[0-9a-fA-F]{6}$/;
 const dimension=n=>Number.isSafeInteger(n)&&n>=1&&n<=4096;
@@ -29,11 +29,13 @@ function unsafeData(raw){
  return Object.freeze(out);
 }
 
-export function installWebApp(manifest,{target=globalThis.window,onSendData,onStorage}={}){
+export function installWebApp(manifest,{target=globalThis.window,onSendData,onStorage,onInvoice}={}){
  if(!target||!manifest||localURL(manifest.url)!==target.location?.href||'Telegram' in target)throw Error('Mini App target is not an authorized empty local context');
  if(!platforms.has(manifest.platform)||!dimension(manifest.viewport_height)||!dimension(manifest.viewport_width))throw Error('Invalid Mini App device');
  if(onSendData!==undefined&&typeof onSendData!=='function')throw Error('Invalid Mini App data handler');
  if(onStorage!==undefined&&typeof onStorage!=='function')throw Error('Invalid Mini App storage handler');
+ if(onInvoice!==undefined&&typeof onInvoice!=='function')throw Error('Invalid invoice handler');
+ let invoiceOpen=false;
  const initData=manifest.init_data,initDataUnsafe=unsafeData(initData),platform=manifest.platform;
  let scheme=manifest.color_scheme,theme=themeParams(scheme,manifest.theme_params);
  const maxHeight=manifest.viewport_height;
@@ -125,6 +127,17 @@ export function installWebApp(manifest,{target=globalThis.window,onSendData,onSt
   ready(){active();ready=true},
   expand(){active();expanded=true;viewport(maxHeight,width,true)},
   close(){if(!disposed)closed=true},
+  openInvoice(link,callback){
+   active();
+   if(typeof link!=='string'||!/^https:\/\/tg-sandbox\.invalid\/invoice\/[1-9][0-9]{0,15}-[1-9][0-9]{0,15}$/.test(link)||link.trim()!==link)throw Error('Invalid local invoice link');
+   if(invoiceOpen||callback!==undefined&&typeof callback!=='function')throw Error('Invoice already open or invalid callback');
+   if(!onInvoice)throw Error('No local invoice handler');
+   invoiceOpen=true;
+   Promise.resolve().then(()=>onInvoice(link)).then(status=>['paid','failed','cancelled','pending'].includes(status)?status:'failed',()=> 'failed').then(status=>{
+    invoiceOpen=false;
+    if(!closed&&!disposed){emit('invoiceClosed',{url:link,status});callback?.(status)}
+   });
+  },
   sendData(value){
    active();if(sending||typeof value!=='string'||!value||new TextEncoder().encode(value).length>4096)throw Error('Invalid Web App data');
    if(!onSendData)throw Error('No local Web App data handler');

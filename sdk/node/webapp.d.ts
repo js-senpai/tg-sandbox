@@ -7,4 +7,4 @@ export interface WebAppHost {
  clickBackButton():void;
  dispose():void;
 }
-export function installWebApp(manifest:MiniAppLaunch,options?:{target?:Window;onSendData?:(data:string)=>void;onStorage?:(operation:CloudStorageOperation)=>CloudStorageResult|Promise<CloudStorageResult>}):WebAppHost;
+export function installWebApp(manifest:MiniAppLaunch,options?:{target?:Window;onSendData?:(data:string)=>void;onStorage?:(operation:CloudStorageOperation)=>CloudStorageResult|Promise<CloudStorageResult>;onInvoice?:(link:string)=>'paid'|'failed'|'cancelled'|'pending'|Promise<'paid'|'failed'|'cancelled'|'pending'>}):WebAppHost;

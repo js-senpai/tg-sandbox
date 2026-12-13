@@ -97,3 +97,6 @@ Per-bot snapshot holds balances, immutable invoice records, pending checkout IDs
 
 ## Payment ledger and time
 Immutable successful/refunded service receipts form chronological ledger, validated against invoice records after account restoration. Refund changes record and both balances plus receipt/queue in one checkpoint. Virtual clock persists in existing payment snapshot; explicit advance expires reservations atomically without deleting historical updates. No real-time scheduling. Zero deadline retained for old pending until first advance.
+
+## Invoice link boundary
+Nonresolving reserved-domain template identifiers are per-bot and persisted. Link checkout validates balance/contact/filter/capacity before materializing one invoice per user/link and enqueuing reservation in a single transaction. Retry reuses the immutable invoice. Status compares selected user/message/query to current attempt; not proof of payment or authentication. Explicit bridge onInvoice callback accepts synthetic links only. No URL fetch or real payments.

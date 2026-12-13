@@ -551,6 +551,21 @@ class Sandbox:
             fields["start_parameter"] = start_parameter
         return self.bot_api("sendInvoice", **fields)
 
+    def create_stars_invoice_link(self, *, title, description, payload, label, amount):
+        return self.bot_api("createInvoiceLink", title=title, description=description, payload=payload, currency="XTR", provider_token="", prices=[{"label": label, "amount": amount}])
+
+    def checkout_invoice_link(self, user_id, link, app_url=None):
+        fields = {"user_id": _positive_id(user_id), "link": link}
+        if app_url is not None:
+            fields["app_url"] = app_url
+        return self._payments("link-checkout", fields)
+
+    def invoice_link_status(self, user_id, message_id, query_id, app_url=None):
+        fields = {"user_id": _positive_id(user_id), "message_id": _positive_id(message_id), "query_id": query_id}
+        if app_url is not None:
+            fields["app_url"] = app_url
+        return self._payments("link-status", fields)
+
     def checkout_invoice(self, user_id, message_id):
         return self._payments("checkout", {"user_id": _positive_id(user_id), "message_id": _positive_id(message_id)})
 

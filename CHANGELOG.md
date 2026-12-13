@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — 2026-12-12
+- Added synthetic local invoice links, scoped checkout/status and explicit WebApp invoice callback (CI pending).
 - Added matched Stars SDK helpers and native framework payment scenarios (CI pending).
 - Added virtual Stars refunds, chronological transaction history and deterministic checkout expiration (CI pending).
 - Added virtual single-use Stars invoice, checkout reservation and atomic settlement (CI pending).

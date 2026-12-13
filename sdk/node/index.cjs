@@ -177,6 +177,9 @@ class Sandbox {
  async starsBalance(userId){return this.#payments('balance?user_id='+positiveId(userId))}
  async setStarsBalance(userId,balance){if(!Number.isSafeInteger(balance)||balance<0||balance>1000000000)throw Error('Invalid Stars balance');return this.#payments('balance',{user_id:positiveId(userId),balance})}
  async sendStarsInvoice(userId,{title,description,payload,label,amount,startParameter}={}){return this.botApi('sendInvoice',{chat_id:positiveId(userId),title,description,payload,currency:'XTR',provider_token:'',prices:[{label,amount}],start_parameter:startParameter})}
+ async createStarsInvoiceLink({title,description,payload,label,amount}={}){return this.botApi('createInvoiceLink',{title,description,payload,currency:'XTR',provider_token:'',prices:[{label,amount}]})}
+ async checkoutInvoiceLink(userId,link,appUrl){return this.#payments('link-checkout',{user_id:positiveId(userId),link,app_url:appUrl})}
+ async invoiceLinkStatus(userId,messageId,queryId,appUrl){return this.#payments('link-status',{user_id:positiveId(userId),message_id:positiveId(messageId),query_id:queryId,app_url:appUrl})}
  async checkoutInvoice(userId,messageId){return this.#payments('checkout',{user_id:positiveId(userId),message_id:positiveId(messageId)})}
  async answerPreCheckout(id,ok,errorMessage){if(typeof id!=='string'||!id)throw Error('Invalid checkout ID');return this.botApi('answerPreCheckoutQuery',{pre_checkout_query_id:id,ok:enabledFlag(ok),error_message:errorMessage})}
  async myStarBalance(){return this.botApi('getMyStarBalance')}
