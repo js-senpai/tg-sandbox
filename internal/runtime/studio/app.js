@@ -8,15 +8,15 @@ const activeChat=()=>workspaceGroup||workspaceUser;
 const activity=[];
 function record(text){activity.unshift(new Date().toLocaleTimeString()+'  '+text);$('activity').textContent=activity.slice(0,12).join('\n');}
 function status(text){$('status').textContent=text;}
-function connected(value){isConnected=value;$('connection').textContent=value?'Local runtime connected':'Disconnected';$('message').disabled=!value||toolsBusy||chatSending||!workspaceUser;$('send').disabled=!value||toolsBusy||chatSending||!workspaceUser;$('workspace-controls').disabled=!value||toolsBusy||chatSending;$('trace-controls').disabled=!value||toolsBusy||chatSending;$('automation-controls').disabled=!value||toolsBusy||chatSending;$('scenario-run').disabled=!value||toolsBusy||chatSending;$('connect').querySelector?.('button')?.toggleAttribute('disabled',toolsBusy);}
-const controlRoutes=new Set(['messages','bots','users','groups','groups/privacy','callbacks','keyboards','scenarios/run','scenarios/validate','snapshots','faults','api-traces']);
+function connected(value){isConnected=value;$('connection').textContent=value?'Local runtime connected':'Disconnected';$('message').disabled=!value||toolsBusy||chatSending||!workspaceUser;$('send').disabled=!value||toolsBusy||chatSending||!workspaceUser;$('workspace-controls').disabled=!value||toolsBusy||chatSending;$('trace-controls').disabled=!value||toolsBusy||chatSending;$('profile-controls').disabled=!value||toolsBusy||chatSending;$('automation-controls').disabled=!value||toolsBusy||chatSending;$('scenario-run').disabled=!value||toolsBusy||chatSending;$('connect').querySelector?.('button')?.toggleAttribute('disabled',toolsBusy);}
+const controlRoutes=new Set(['messages','bots','users','groups','groups/privacy','callbacks','keyboards','scenarios/run','scenarios/validate','snapshots','faults','api-traces','bot-profile']);
 const safeID=value=>/^[1-9][0-9]*$/.test(String(value))&&Number.isSafeInteger(Number(value));
 const safeGroupID=value=>/^-[1-9][0-9]*$/.test(String(value))&&Number.isSafeInteger(Number(value));
 async function api(method,body,path='messages',scope='',raw=false,chat=''){
  const accountRoute=/^users\/([1-9][0-9]*)\/(settings|attach)$/.exec(path);
  const groupRoute=/^groups\/(-[1-9][0-9]*)(?:\/(members|messages|attach))?$/.exec(path);
  const dynamic=(accountRoute&&safeID(accountRoute[1]))||(groupRoute&&safeGroupID(groupRoute[1]));
- if((!controlRoutes.has(path)&&!dynamic)||scope&&(!safeID(scope)||!(dynamic||['messages','users','groups','groups/privacy','callbacks','keyboards','scenarios/run','scenarios/validate','faults','api-traces'].includes(path)))||chat&&(method!=='GET'||!((path==='messages'&&(safeID(chat)||safeGroupID(chat)))||(path==='keyboards'&&safeID(chat)))))throw Error('Invalid local control route');
+ if((!controlRoutes.has(path)&&!dynamic)||scope&&(!safeID(scope)||!(dynamic||['messages','users','groups','groups/privacy','callbacks','keyboards','scenarios/run','scenarios/validate','faults','api-traces','bot-profile'].includes(path)))||chat&&(method!=='GET'||!((path==='messages'&&(safeID(chat)||safeGroupID(chat)))||(path==='keyboards'&&safeID(chat)))))throw Error('Invalid local control route');
  const url='/sandbox/v1/'+(scope?'bots/'+scope+'/':'')+path+(chat?'?chat_id='+chat:'');
  const res=await fetch(url,{method,headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},credentials:'same-origin',redirect:'error',...(body!==undefined?{body:raw?body:JSON.stringify(body)}:{})});
  if(!res.ok)throw Error('Request failed (HTTP '+res.status+')');
@@ -136,6 +136,9 @@ async function loadBots(){
  select.value=botID;
  workspaceBot=fillBotSelect('workspace-bot',workspaceBot);
  traceBot=fillBotSelect('trace-bot',traceBot);
+ const previousProfileBot=$('profile-bot').value;
+ const nextProfileBot=fillBotSelect('profile-bot',previousProfileBot);
+ if(nextProfileBot!==previousProfileBot)invalidateProfile();
  fillBotSelect('attach-source-bot',$('attach-source-bot').value,workspaceBot);
 }
 async function loadSnapshots(){
@@ -181,7 +184,7 @@ function snapshotAction(action){
  if(action==='delete'&&!confirm('Delete checkpoint '+name+'?'))return;
  return withTools('snapshot-status',async()=>{
   await api('POST',{action,name},'snapshots');
-  if(action==='restore'){lastSnapshot='';historyGeneration++;await loadAccounts();await loadGroups();await loadWorkspaceHistory();await loadFaults();setText('scenario-result','Environment restored. Reset external client offsets before replay.')}
+  if(action==='restore'){invalidateProfile();lastSnapshot='';historyGeneration++;await loadAccounts();await loadGroups();await loadWorkspaceHistory();await loadFaults();setText('scenario-result','Environment restored. Reset external client offsets before replay.')}
   await loadSnapshots();setText('snapshot-status',({create:'Created',restore:'Restored',delete:'Deleted'})[action]+' '+name);record('Snapshot '+action+' accepted');
  });
 }
@@ -424,5 +427,53 @@ $('trace-refresh').addEventListener('click',()=>withTools('trace-summary',loadTr
 $('trace-clear').addEventListener('click',()=>{
  if(!isConnected||toolsBusy||chatSending||!confirm('Clear request metadata for the selected bot?'))return;
  return withTools('trace-summary',async()=>{await api('POST',{clear:true},'api-traces',traceBot);await loadTraces()});
+});
+let loadedProfile='';
+function profileSelection(){
+ const bot=$('profile-bot').value,language_code=$('profile-language').value.trim(),scope=$('profile-scope').value;
+ if(!safeID(bot)||!(/^([a-z]{2})?$/.test(language_code))||!['default','all_private_chats'].includes(scope))throw Error('Invalid bot, language or scope');
+ return {bot,language_code,scope};
+}
+function invalidateProfile(){
+ loadedProfile='';
+ for(const id of ['profile-save','profile-command-save','profile-command-delete'])$(id).disabled=true;
+ for(const id of ['profile-name','profile-description','profile-short','profile-commands'])$(id).value='';
+ setText('profile-effective','Not loaded.');
+ setText('profile-status','Load settings for the selected bot, language and scope.');
+}
+function showProfile(view,selection){
+ $('profile-name').value=view.name;$('profile-description').value=view.description;$('profile-short').value=view.short_description;
+ $('profile-commands').value=JSON.stringify(view.commands,null,2);
+ setText('profile-effective',JSON.stringify({name:view.effective_name,description:view.effective_description,short_description:view.effective_short_description},null,2));
+ loadedProfile=JSON.stringify(selection);
+ for(const id of ['profile-save','profile-command-save','profile-command-delete'])$(id).disabled=false;
+}
+function profileAction(action,fields={}){
+ return withTools('profile-status',async()=>{
+  const selection=profileSelection();
+  if(action!=='read'&&loadedProfile!==JSON.stringify(selection))throw Error('Load settings first');
+  const {bot,language_code,scope}=selection;
+  const view=await api('POST',{action,language_code,scope,...fields},'bot-profile',bot);
+  showProfile(view,selection);
+  if(action==='profile'){await loadBots();showAccount()}
+  setText('profile-status',({read:'Settings loaded',profile:'Profile saved',commands:'Commands saved',delete_commands:'Commands deleted'})[action]);
+ });
+}
+$('profile-bot').addEventListener('change',invalidateProfile);
+$('profile-language').addEventListener('input',invalidateProfile);
+$('profile-scope').addEventListener('change',invalidateProfile);
+$('profile-load').addEventListener('click',()=>profileAction('read'));
+$('profile-form').addEventListener('submit',e=>{
+ e.preventDefault();void profileAction('profile',{name:$('profile-name').value,description:$('profile-description').value,short_description:$('profile-short').value});
+});
+$('profile-command-form').addEventListener('submit',e=>{
+ e.preventDefault();
+ let commands;try{commands=JSON.parse($('profile-commands').value)}catch{setText('profile-status','Invalid command JSON');return}
+ if(!Array.isArray(commands)){setText('profile-status','Commands must be an array');return}
+ void profileAction('commands',{commands});
+});
+$('profile-command-delete').addEventListener('click',()=>{
+ if(!isConnected||toolsBusy||chatSending||!confirm('Delete this exact command list?'))return;
+ void profileAction('delete_commands');
 });
 setInterval(refresh,800);

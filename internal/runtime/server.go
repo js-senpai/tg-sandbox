@@ -183,6 +183,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter,r *http.Request) {
  if strings.HasPrefix(r.URL.Path,"/sandbox/v1/"){
   if !equal(r.Header.Get("Authorization"),"Bearer "+s.key)||s.key==""{fail(w,401,"Unauthorized");return}
   if s.registry!=nil&&(r.URL.Path=="/sandbox/v1/bots"||strings.HasPrefix(r.URL.Path,"/sandbox/v1/bots/")){s.controlBots(w,r);return}
+  if r.URL.Path=="/sandbox/v1/bot-profile"{s.controlBotProfile(w,r);return}
   if r.URL.Path=="/sandbox/v1/api-traces"{s.controlAPITraces(w,r);return}
   if r.URL.Path=="/sandbox/v1/faults"{s.controlFaults(w,r);return}
   if r.URL.Path=="/sandbox/v1/snapshots"{s.controlSnapshots(w,r);return}

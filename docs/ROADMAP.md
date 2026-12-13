@@ -188,3 +188,6 @@ Group/channel management and private keyboard interaction implemented, CI pendin
 
 ## API inspector
 Metadata-only bounded request journal and Studio filters implemented; CI pending. No raw payload viewer or outbound delivery tracing. Next profile and advanced feature controls.
+
+## Studio bot configuration
+Localized profile and command management implemented; CI pending. Next resolve browser regression before Business/Mini App/Stars controls.

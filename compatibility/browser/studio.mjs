@@ -88,6 +88,20 @@ try{
  await page.waitForFunction(()=>document.querySelector('#account-status').textContent.includes('Bot created'));
  assert.ok((await sandbox.listBots()).some(b=>b.username==='new_studio_fixture_bot'));
  assert.ok(!(await page.locator('body').innerText()).includes(sandbox.token));
+ console.log('Studio checkpoint: bot configuration');
+ await page.locator('#profile-bot').selectOption(String(child.botId));
+ await page.locator('#profile-language').fill('uk');
+ await page.locator('#profile-load').click();
+ await page.waitForFunction(()=>document.querySelector('#profile-status').textContent.includes('Settings loaded'));
+ await page.locator('#profile-name').fill('Локальний бот');
+ await page.locator('#profile-description').fill('Local description');
+ await page.locator('#profile-save').click();
+ await page.waitForFunction(()=>document.querySelector('#profile-status').textContent.includes('Profile saved'));
+ assert.equal((await child.botApi('getMyName',{language_code:'uk'})).name,'Локальний бот');
+ await page.locator('#profile-commands').fill(JSON.stringify([{command:'start',description:'Start'}]));
+ await page.locator('#profile-command-save').click();
+ await page.waitForFunction(()=>document.querySelector('#profile-status').textContent.includes('Commands saved'));
+ assert.deepEqual(await child.botApi('getMyCommands',{language_code:'uk'}),[{command:'start',description:'Start'}]);
  console.log('Studio checkpoint: groups and channels');
  // Groups, channels and private keyboards use the selected workspace bot.
  await page.locator('#workspace-user').selectOption(String(account.user.id));
