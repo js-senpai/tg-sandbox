@@ -58,6 +58,25 @@ def copy_candidates(source, dest, *, recursive=False):
         records.append({"file": rel.as_posix(), "sha256": hashlib.sha256(out.read_bytes()).hexdigest(), "bytes": size})
     return records
 
+def package_graph(raw):
+    """Project go list -deps output without machine-specific source paths."""
+    decoder = json.JSONDecoder()
+    result = []
+    while raw.strip():
+        obj, end = decoder.raw_decode(raw.lstrip())
+        raw = raw.lstrip()[end:]
+        module = obj.get("Module") or {}
+        files = sorted({name for field in ("GoFiles", "CgoFiles", "CFiles", "CXXFiles",
+                       "MFiles", "HFiles", "FFiles", "SFiles", "SwigFiles",
+                       "SwigCXXFiles", "SysoFiles", "EmbedFiles")
+                        for name in obj.get(field, [])})
+        result.append({"import_path": obj["ImportPath"], "module": module.get("Path"),
+                       "version": module.get("Version"), "standard": bool(obj.get("Standard")),
+                       "selected_files": files})
+    if not result:
+        raise ValueError("empty package graph")
+    return sorted(result, key=lambda row: row["import_path"])
+
 def collect(binary, dest):
     dest = Path(dest)
     if dest.exists():
@@ -70,6 +89,17 @@ def collect(binary, dest):
                  "compiler": go("env", "GOVERSION", env=env).strip(),
                  "build_info": info.splitlines()[1:],
                  "modules": []}
+    # Match the packaged pure-Go build flags. This records selected package
+    # files, not a proof of the provenance of every translated C fragment.
+    graph_env = dict(env, CGO_ENABLED="0")
+    graph = package_graph(go("list", "-deps", "-json", "./cmd/sandbox", env=graph_env))
+    (dest / "package-graph.json").write_text(json.dumps(graph, indent=2) + "\n", encoding="utf-8")
+    inventory["package_count"] = len(graph)
+    inventory["testdata_selected"] = [
+        {"import_path": row["import_path"], "file": filename}
+        for row in graph for filename in row["selected_files"]
+        if "testdata" in row["import_path"].split("/") or "testdata" in filename.replace("\\", "/").split("/")
+    ]
     goroot = Path(go("env", "GOROOT", env=env).strip())
     inventory["go_toolchain"] = copy_candidates(goroot, dest / "go-toolchain")
     if not any(row["file"] == "LICENSE" for row in inventory["go_toolchain"]):

@@ -16,6 +16,15 @@ class InventoryTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 inventory.dependencies(info)
 
+    def test_package_graph_selected_files_only(self):
+        raw = '{"ImportPath":"example.org/p","Dir":"/private","GoFiles":["p.go"],"TestGoFiles":["p_test.go"],"EmbedFiles":["testdata/a.txt"],"Module":{"Path":"example.org","Version":"v1.0.0"}}\n{"ImportPath":"fmt","Standard":true,"GoFiles":["print.go"]}'
+        rows = inventory.package_graph(raw)
+        self.assertEqual(rows[0], {"import_path": "example.org/p", "module": "example.org",
+                                  "version": "v1.0.0", "standard": False,
+                                  "selected_files": ["p.go", "testdata/a.txt"]})
+        self.assertEqual(rows[1]["import_path"], "fmt")
+        self.assertNotIn("/private", str(rows))
+
     def test_candidates_are_exact_bytes(self):
         with tempfile.TemporaryDirectory() as temp:
             source = Path(temp) / "src"

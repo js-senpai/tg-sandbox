@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — 2026-12-13
+- Adopted exact audited fixture locks, locked advisory CI passed, and added package graph evidence for native license review; no publication or license clearance.
 - Added verified audited-lock handoff and linked native module license inventory review artifacts (CI pending).
 - Added required unsupported-role permission flags to chat membership responses, corrected BotFullInfo test typing and added audited dependency lock capture (CI pending).
 - Updated getMe to the BotFullInfo capability projection and the Go advisory scanner to v1.11.0 after post-upgrade CI failures (verification pending).

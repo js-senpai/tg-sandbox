@@ -236,3 +236,6 @@ All five dependency advisory jobs passed at cc3801b. Corrected BotFullInfo test 
 
 ## Reproducibility and license inventory
 5323883 all eight CI workflows passed. Reviewed exact audited lock candidates; one-time verified read-only transfer pending, then locked CI install. Collect candidate notices for actual linked native modules across packaging hosts, review and bundle approved notices before public distribution. License PR #2 remains unmerged.
+
+## Audited locks and license review
+Committed audited dependency locks, locked advisory CI passed 49116195195. Full locked regression pending. Inspected initial three-host linked-module license inventories; root MIT/BSD-3-Clause plus embedded/transitive notices and a GPL testdata candidate require source selection review. Package graph evidence added. Next verify graph and bundle reviewed redistributable notices, owner review of license PR and brand, release candidate.
