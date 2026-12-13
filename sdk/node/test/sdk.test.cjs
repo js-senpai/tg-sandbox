@@ -367,3 +367,29 @@ test('Stars SDK funds, expiry, settlement, refunds and scope',async()=>{
   }finally{await child.stop()}
  }finally{await root.stop()}
 });
+
+test('Stars subscriptions SDK cancellation, re-enable and insufficient funds',async()=>{
+ const root=await Sandbox.start({binary});
+ try{
+  const uid=100001, options={title:'Membership',description:'Local',payload:'sdk-monthly',label:'Month',amount:10,subscriptionPeriod:2592000};
+  await assert.rejects(root.createStarsInvoiceLink({...options,subscriptionPeriod:1}),/subscription period/i);
+  await root.setStarsBalance(uid,25);
+  const link=await root.createStarsInvoiceLink(options);
+  const {pre_checkout_query:q}=await root.checkoutInvoiceLink(uid,link);
+  await root.answerPreCheckout(q.id,true);
+  const receipt=(await root.messages(uid)).at(-1).successful_payment;
+  assert.equal(receipt.is_first_recurring,true);
+  const charge=receipt.telegram_payment_charge_id;
+  assert.equal((await root.starSubscription(uid,charge)).auto_renew,true);
+  await root.editUserStarSubscription(uid,charge,true);
+  await assert.rejects(root.setStarSubscriptionAutoRenew(uid,charge,true),/HTTP 409/);
+  await root.editUserStarSubscription(uid,charge,false);
+  assert.equal((await root.starSubscription(uid,charge)).auto_renew,false);
+  await root.setStarSubscriptionAutoRenew(uid,charge,true);
+  assert.equal((await root.advancePaymentClock(2592000)).renewed_subscriptions,1);
+  assert.equal((await root.advancePaymentClock(2592000)).ended_subscriptions,1);
+  assert.equal((await root.starSubscription(uid,charge)).ended,true);
+  assert.equal((await root.starsBalance(uid)).balance,5);
+  await assert.rejects(root.setStarSubscriptionAutoRenew(uid,charge,true),/HTTP 409/);
+ }finally{await root.stop()}
+});

@@ -382,6 +382,34 @@ class SandboxTests(unittest.TestCase):
                 self.assertEqual(root.star_transactions(offset=1, limit=1)["transactions"][0]["receiver"]["user"]["id"], uid)
                 self.assertGreater(root.payment_clock()["unix_time"], 0)
 
+
+    def test_stars_subscription_sdk(self):
+        with Sandbox.start(BINARY) as root:
+            uid = 100001
+            fields = dict(title="Membership", description="Local", payload="sdk-monthly", label="Month", amount=10)
+            with self.assertRaisesRegex(ValueError, "subscription period"):
+                root.create_stars_invoice_link(**fields, subscription_period=1)
+            root.set_stars_balance(uid, 25)
+            link = root.create_stars_invoice_link(**fields, subscription_period=2592000)
+            q = root.checkout_invoice_link(uid, link)["pre_checkout_query"]
+            root.answer_pre_checkout(q["id"], True)
+            receipt = root.messages(uid)[-1]["successful_payment"]
+            self.assertTrue(receipt["is_first_recurring"])
+            charge = receipt["telegram_payment_charge_id"]
+            self.assertTrue(root.star_subscription(uid, charge)["auto_renew"])
+            root.edit_user_star_subscription(uid, charge, True)
+            with self.assertRaisesRegex(RuntimeError, "HTTP 409"):
+                root.set_star_subscription_auto_renew(uid, charge, True)
+            root.edit_user_star_subscription(uid, charge, False)
+            self.assertFalse(root.star_subscription(uid, charge)["auto_renew"])
+            root.set_star_subscription_auto_renew(uid, charge, True)
+            self.assertEqual(root.advance_payment_clock(2592000)["renewed_subscriptions"], 1)
+            self.assertEqual(root.advance_payment_clock(2592000)["ended_subscriptions"], 1)
+            self.assertTrue(root.star_subscription(uid, charge)["ended"])
+            self.assertEqual(root.stars_balance(uid)["balance"], 5)
+            with self.assertRaisesRegex(RuntimeError, "HTTP 409"):
+                root.set_star_subscription_auto_renew(uid, charge, True)
+
     def test_missing_binary(self):
         with self.assertRaises(OSError):
             Sandbox.start(BINARY + ".missing")
