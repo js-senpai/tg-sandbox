@@ -98,3 +98,6 @@ Matched group control helpers and types implemented; CI pending. Next native fra
 
 ## Channel foundation
 Shared text channels, subscriber/admin distinction, publish/edit/delete rights and channel post events implemented; CI pending. Next verify SDK/framework evidence and extend channel administration, then Mini Apps.
+
+## Chat administration
+Chat title/description, leaveChat, explicit change-info rights and channel promotion implemented; CI pending. Next channel native framework evidence, then Mini Apps and payment fixtures.

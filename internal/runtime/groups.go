@@ -23,6 +23,7 @@ type VirtualGroup struct {
  OwnerID int64 `json:"owner_id"`
  Members map[int64]GroupMembership `json:"members"`
  MessagesDisabled bool `json:"messages_disabled,omitempty"`
+ Description string `json:"description,omitempty"`
 }
 func cloneGroups(in map[int64]VirtualGroup)map[int64]VirtualGroup{
  out:=make(map[int64]VirtualGroup,len(in))
@@ -42,7 +43,7 @@ func(s *server)validGroups()bool{
  if s.nextGroup<0||s.nextGroup>maxGroups||len(s.groups)>maxGroups{return false}
  local:=map[int64]bool{}
  for id,g:=range s.groups{
-  if id!=g.Chat.ID||!validGroupTitle(g.Chat.Title)||g.Chat.FirstName!=""||g.Chat.Username!=""||(g.Chat.Type!="group"&&g.Chat.Type!="supergroup"&&g.Chat.Type!="channel"){return false}
+  if id!=g.Chat.ID||!validGroupDescription(g.Description)||!validGroupTitle(g.Chat.Title)||g.Chat.FirstName!=""||g.Chat.Username!=""||(g.Chat.Type!="group"&&g.Chat.Type!="supergroup"&&g.Chat.Type!="channel"){return false}
   origin,seq:=groupOrigin(g.Chat)
   if origin<1||seq<1||seq>maxGroups||len(g.Members)>maxAccounts+maxBots{return false}
   if origin==s.bot.ID{if seq>s.nextGroup||local[seq]{return false};local[seq]=true}
@@ -132,7 +133,7 @@ func(s *server)groupMemberWire(id int64,m GroupMembership,kind string)map[string
  if status=="administrator"{
   result["is_anonymous"]=false;result["can_be_edited"]=m.PromotedBy==s.bot.ID;result["can_manage_chat"]=true
   for _,name:=range []string{"can_delete_messages","can_manage_video_chats","can_restrict_members","can_promote_members","can_change_info","can_invite_users","can_post_stories","can_edit_stories","can_delete_stories","can_pin_messages","can_manage_topics"}{result[name]=false}
-  result["can_delete_messages"]=m.Rights.CanDeleteMessages;result["can_restrict_members"]=m.Rights.CanRestrictMembers;result["can_promote_members"]=m.Rights.CanPromoteMembers
+  result["can_delete_messages"]=m.Rights.CanDeleteMessages;result["can_restrict_members"]=m.Rights.CanRestrictMembers;result["can_promote_members"]=m.Rights.CanPromoteMembers;result["can_change_info"]=m.Rights.CanChangeInfo
   if kind=="channel"{result["can_post_messages"]=m.Rights.CanPostMessages;result["can_edit_messages"]=m.Rights.CanEditMessages}
  }
  if status=="kicked"{result["until_date"]=int64(0)}
@@ -155,7 +156,10 @@ func(s *server)groupQuery(w http.ResponseWriter,r *http.Request,method string){
  if !memberPresent(g.Members[s.bot.ID]){fail(w,403,"Forbidden: bot is not a group member");return}
  switch method{
  case "getChat":
-  if g.Chat.Type=="channel"{send(w,200,g.Chat,"")}else{send(w,200,map[string]any{"id":g.Chat.ID,"type":g.Chat.Type,"title":g.Chat.Title,"permissions":groupPermissions(!g.MessagesDisabled)},"")}
+  result:=map[string]any{"id":g.Chat.ID,"type":g.Chat.Type,"title":g.Chat.Title}
+  if g.Description!=""{result["description"]=g.Description}
+  if g.Chat.Type!="channel"{result["permissions"]=groupPermissions(!g.MessagesDisabled)}
+  send(w,200,result,"")
  case "getChatMemberCount":
   n:=0;for _,m:=range g.Members{if memberPresent(m){n++}};send(w,200,n,"")
  case "getChatMember":

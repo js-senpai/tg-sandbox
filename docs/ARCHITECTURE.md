@@ -73,3 +73,6 @@ Shared edit/delete preflight under registry and ordered partition locks, copy-on
 
 ## Channel text projection
 Channel chat type shares the high-negative ID namespace with supergroups (unique origin sequence); shared replica locking, history and membership reused. Wire JSON omits value-typed sender for channel posts and includes sender_chat. No author provenance retained in this subset; edit/delete requires explicit rights. Per-bot channel_post/edited_channel_post delivery filters independent of ordinary messages and group privacy; snapshot rollback applies across all linked projections.
+
+## Shared chat metadata
+Current title and description are shared replica state, committed under registry/ordered locks with root revision guard. Historical messages and queued updates remain immutable. Leave is a membership transition (not replica deletion), keeping histories consistent and honoring independent subscriptions. New rights use zero-value-compatible snapshot fields; no schema migration.

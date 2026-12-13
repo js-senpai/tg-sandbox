@@ -23,9 +23,9 @@ export interface Message {
 }
 export interface User { id: number; is_bot: boolean; first_name: string; username?: string; language_code?: string; is_premium?: boolean; }
 export interface Chat { id: number; type: string; first_name?: string; title?: string; username?: string; }
-export interface GroupAdminRights { can_post_messages?: boolean; can_edit_messages?: boolean; can_restrict_members?: boolean; can_promote_members?: boolean; can_delete_messages?: boolean; }
+export interface GroupAdminRights { can_change_info?: boolean; can_post_messages?: boolean; can_edit_messages?: boolean; can_restrict_members?: boolean; can_promote_members?: boolean; can_delete_messages?: boolean; }
 export interface GroupMembership { status: 'creator' | 'administrator' | 'member' | 'left' | 'restricted' | 'kicked'; can_send_messages: boolean; rights?: GroupAdminRights; promoted_by?: number; }
-export interface VirtualGroup { chat: Chat & {type: 'group' | 'supergroup' | 'channel'; title: string}; owner_id: number; members: Record<string, GroupMembership>; messages_disabled?: boolean; }
+export interface VirtualGroup { chat: Chat & {type: 'group' | 'supergroup' | 'channel'; title: string}; owner_id: number; members: Record<string, GroupMembership>; messages_disabled?: boolean; description?: string; }
 export interface Document { file_id: string; file_unique_id: string; file_name: string; mime_type: string; file_size: number; }
 export interface PhotoSize { file_id: string; file_unique_id: string; width: number; height: number; file_size: number; }
 export interface MediaUpload { type: 'photo' | 'document'; bytes: Uint8Array; filename: string; caption?: string; }
