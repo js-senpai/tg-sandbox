@@ -167,3 +167,6 @@ Bot-scoped temporary HTTP failure and cancellable delay rules implemented; CI pe
 
 ## Finite rate limits
 Scripted 429 and native fault controls implemented; CI pending. Time-window algorithm and raw transport failures remain separate. Next MCP tooling after regression checks.
+
+## Local MCP adapter v1
+Source-only stdio command and 12 bounded tools implemented; CI pending. Official client interoperability, scoped bot support, packaging and host setup remain to verify.

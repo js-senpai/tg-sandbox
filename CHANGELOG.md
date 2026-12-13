@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — 2026-12-13
+- Added source-only local MCP stdio adapter and 12 bounded control tools (CI pending).
 - Added finite 429 retry_after simulation, native fault SDK and framework retry scenarios (CI pending).
 - Added finite local Bot API 500/503 and delay injection; corrected multi-bot snapshot test setup (CI pending).
 - Added portable scenario JSON validation and native SDK import/export (CI pending).

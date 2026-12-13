@@ -33,6 +33,4 @@ Functionality first (owner direction 2026-12-12): build and verify core protocol
 - `python -m unittest discover -s sdk/python/tests -v` — native Python SDK (set TG_SANDBOX_BINARY and PYTHONPATH=sdk/python)
 - `python scripts/package-sdk.py` — stage unpublished native artifacts (requires pinned build tools; see docs/SDK.md)
 - `python scripts/test-installed-sdk.py` — offline install smoke for staged artifacts
-
-
-
+- `go build ./cmd/sandbox-mcp` — experimental local MCP stdio adapter; see docs/MCP.md. Do not expose credentials or claim host compatibility before verification.
