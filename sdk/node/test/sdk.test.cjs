@@ -446,3 +446,19 @@ test('snapshot SDK restores scenario baseline, queues and balances',async()=>{
   try{await assert.rejects(child.listSnapshots(),/HTTP 404/);await root.createSnapshot('multi');await child.sendMessage('child later');await root.restoreSnapshot('multi');assert.deepEqual(await child.messages(),[])}finally{await child.stop()}
  }finally{await root.stop()}
 });
+
+test('scenario JSON import/export is validated and does not execute',async()=>{
+ const root=await Sandbox.start({binary});
+ try{
+  const plan={version:1,steps:[{op:'send_message',user_id:100001,text:'Привет 👋'},{op:'expect_message',user_id:100001,text:'missing',timeout_ms:0}]};
+  assert.deepEqual(await root.validateScenario(plan),plan);
+  const json=await root.exportScenario(plan);
+  assert.deepEqual(JSON.parse(json),plan);
+  assert.deepEqual(await root.importScenario(json),plan);
+  assert.deepEqual(await root.messages(),[]);
+  for(const bad of ['{','{"version":2,"steps":[]}',json+'{}',' '.repeat(65537)+json])await assert.rejects(root.importScenario(bad),/HTTP 400|scenario document/i);
+  await assert.rejects(root.exportScenario({...plan,steps:[{op:'fetch',url:'https://example.com'}]}),/HTTP 400/);
+  const report=await root.runScenario(await root.importScenario(json));
+  assert.equal(report.passed,false);assert.equal((await root.messages())[0].text,'Привет 👋');
+ }finally{await root.stop()}
+});

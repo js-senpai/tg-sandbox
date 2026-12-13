@@ -478,6 +478,26 @@ class SandboxTests(unittest.TestCase):
                 root.restore_snapshot("multi")
                 self.assertEqual(child.messages(), [])
 
+
+    def test_scenario_json_portability(self):
+        with Sandbox.start(BINARY) as root:
+            plan = {"version": 1, "steps": [
+                {"op": "send_message", "user_id": 100001, "text": "Привет 👋"},
+                {"op": "expect_message", "user_id": 100001, "text": "missing", "timeout_ms": 0},
+            ]}
+            self.assertEqual(root.validate_scenario(plan), plan)
+            document = root.export_scenario(plan)
+            self.assertEqual(json.loads(document), plan)
+            self.assertEqual(root.import_scenario(document), plan)
+            self.assertEqual(root.messages(), [])
+            for bad in ("{", '{"version":2,"steps":[]}', document + "{}", " " * 65537 + document):
+                with self.assertRaisesRegex((RuntimeError, ValueError), "HTTP 400|scenario document"):
+                    root.import_scenario(bad)
+            with self.assertRaisesRegex(RuntimeError, "HTTP 400"):
+                root.export_scenario({"version": 1, "steps": [{"op": "fetch", "url": "https://example.com"}]})
+            self.assertFalse(root.run_scenario(root.import_scenario(document))["passed"])
+            self.assertEqual(root.messages()[0]["text"], "Привет 👋")
+
     def test_missing_binary(self):
         with self.assertRaises(OSError):
             Sandbox.start(BINARY + ".missing")

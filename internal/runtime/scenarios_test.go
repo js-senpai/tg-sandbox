@@ -64,3 +64,25 @@ func TestScenarioBusyAndReplyKeyboard(t *testing.T){
  if code!=200||res["result"].(map[string]any)["passed"]!=true{t.Fatal(code,res)}
  if len(h.updates)!=1||h.updates[0].Message.Text!="Yes"||!h.keyboards[100001].Hidden{t.Fatal("reply keyboard action")}
 }
+
+func TestScenarioPortableValidation(t *testing.T){
+ h:=New("123456:local_test",controlKey).(*server)
+ path:="/sandbox/v1/scenarios/validate"
+ body:=`{"steps":[{"text":"/start","user_id":100001,"op":"send_message"},{"op":"expect_message","user_id":100001,"text":"Hello","timeout_ms":0}],"version":1}`
+ if code,_:=call(t,h,"POST",path,body,"");code!=401{t.Fatal(code)}
+ code,res:=call(t,h,"POST",path,body,controlKey)
+ if code!=200{t.Fatal(code,res)}
+ plan:=res["result"].(map[string]any);steps:=plan["steps"].([]any)
+ if plan["version"]!=float64(1)||len(steps)!=2||len(steps[0].(map[string]any))!=3||steps[1].(map[string]any)["timeout_ms"]!=float64(0){t.Fatal(plan)}
+ for _,bad:=range []string{
+  `{"version":2,"steps":[]}`,
+  `{"version":1,"steps":[{"op":"send_message","user_id":9007199254740992,"text":"bad"}]}`,
+  `{"version":1,"steps":[{"op":"send_message","user_id":100001,"text":"bad","url":"https://example.com"}]}`,
+  `{"version":1,"steps":[{"op":"click_inline","row":0,"column":0}]}`,
+  body+"{}",strings.Repeat(" ",65537)+body,
+ }{if code,_:=call(t,h,"POST",path,bad,controlKey);code!=400{t.Fatal("invalid plan accepted",code)}}
+ if code,_:=call(t,h,"GET",path,"",controlKey);code!=405{t.Fatal(code)}
+ child,_:=addBot(t,h,"Portable","portable_scenario_bot")
+ if code,_:=call(t,h,"POST","/sandbox/v1/bots/"+strconv.FormatInt(child,10)+"/scenarios/validate",body,controlKey);code!=200{t.Fatal(code)}
+ if len(h.messages)!=0||len(h.updates)!=0||len(h.registry.bots[child].messages)!=0{t.Fatal("validation mutated state")}
+}
