@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — 2026-12-13
+- Added optional read-only MCP mode and strict protocol/transport checks (CI pending).
 - Added scoped MCP tools, credential-free bot creation, official client fixture and host setup templates (CI pending).
 - Added source-only local MCP stdio adapter and 12 bounded control tools (CI pending).
 - Added finite 429 retry_after simulation, native fault SDK and framework retry scenarios (CI pending).

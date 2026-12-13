@@ -256,3 +256,6 @@ Persistent nonresolving https://tg-sandbox.invalid/invoice/{bot}-{sequence} temp
 
 ## MCP multi-bot tools and official client fixture (CI pending)
 - Added optional bot_id to seven existing tools, bots_list and bot_create with explicit public profile projection, root-only environment snapshots. 14 tools total. Added official TypeScript SDK v1.25.1 stdio subprocess fixture and separate CI workflow (exact top-level dependency, transitive dependencies not locked; test-only). Added private host configuration templates and agent workflow; not installed or tested in individual hosts. Test-first b68a160e012907baab6fe9f03b703d66ebab773a; RED not observed before implementation. Independent QA unavailable. Next verify CI, protocol security and actual host compatibility.
+
+## MCP protocol and read-only mode (CI pending)
+- Added optional fail-closed read-only environment mode (six non-mutating tools, enforced at listing and invocation), recursive duplicate-key/depth checks, strict initialization/params, redirect and response-size tests. No new dependencies. Rate-limit runtime and native frameworks previously passed; current MCP workflows still pending. Test-first 1b7ee00e3eca5d17bcdf72b6d6adca2c5d6b8b2d; RED not observed before implementation. Independent QA unavailable. Read-only is adapter policy, not a separate runtime credential. Next verify CI before Studio.

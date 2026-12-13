@@ -22,14 +22,14 @@ const maxRequest=65536
 const maxResponse=256<<10
 var localRoot=regexp.MustCompile(`^http://127\.0\.0\.1:([1-9][0-9]{0,4})$`)
 type object=map[string]any
-type client struct{root,key string;http *http.Client}
+type client struct{root,key string;http *http.Client;readOnly bool}
 func newClient(root,key string)(*client,error){
  m:=localRoot.FindStringSubmatch(root)
  if m==nil||key==""||len(key)>256{return nil,errors.New("invalid local sandbox configuration")}
  port,_:=strconv.Atoi(m[1]);if port>65535{return nil,errors.New("invalid local sandbox configuration")}
  for _,r:=range key{if r<33||r>126{return nil,errors.New("invalid local sandbox configuration")}}
  transport:=&http.Transport{Proxy:nil,DialContext:(&net.Dialer{Timeout:3*time.Second}).DialContext,DisableKeepAlives:true}
- return &client{root,key,&http.Client{Transport:transport,Timeout:20*time.Second,CheckRedirect:func(*http.Request,[]*http.Request)error{return http.ErrUseLastResponse}}},nil
+ return &client{root:root,key:key,http:&http.Client{Transport:transport,Timeout:20*time.Second,CheckRedirect:func(*http.Request,[]*http.Request)error{return http.ErrUseLastResponse}}},nil
 }
 func(c *client)request(path string,body json.RawMessage)(json.RawMessage,error){
  method:="GET";if body!=nil{method="POST"}
@@ -109,7 +109,66 @@ func scopedTool(name string)bool{
  switch name{case "messages_list","message_send","scenario_validate","scenario_run","fault_list","fault_set","fault_clear":return true}
  return false
 }
-func knownTool(name string)bool{for _,t:=range toolsList(){if t.Name==name{return true}};return false}
+func readOnlyTool(name string)bool{
+ switch name{case "health","bots_list","messages_list","scenario_validate","snapshot_list","fault_list":return true}
+ return false
+}
+func(c *client)availableTools()[]tool{
+ list:=toolsList()
+ if !c.readOnly{return list}
+ result:=make([]tool,0,6)
+ for _,t:=range list{if readOnlyTool(t.Name){result=append(result,t)}}
+ return result
+}
+func(c *client)knownTool(name string)bool{for _,t:=range c.availableTools(){if t.Name==name{return true}};return false}
+// Reject duplicate keys recursively before decoding into Go structs/maps.
+// Limit nesting independently of the byte cap.
+func uniqueJSON(raw []byte)bool{
+ d:=json.NewDecoder(bytes.NewReader(raw));d.UseNumber()
+ var walk func(int)bool
+ walk=func(depth int)bool{
+  if depth>32{return false}
+  tok,err:=d.Token();if err!=nil{return false}
+  switch tok{
+  case json.Delim('{'):
+   seen:=map[string]bool{}
+   for d.More(){
+    key,err:=d.Token();if err!=nil{return false}
+    k,ok:=key.(string);if !ok||seen[k]{return false};seen[k]=true
+    if !walk(depth+1){return false}
+   }
+   end,err:=d.Token();return err==nil&&end==json.Delim('}')
+  case json.Delim('['):
+   for d.More(){if !walk(depth+1){return false}}
+   end,err:=d.Token();return err==nil&&end==json.Delim(']')
+  default:return true
+  }
+ }
+ if !walk(0){return false}
+ _,err:=d.Token();return err==io.EOF
+}
+func decodeObject(raw json.RawMessage)(map[string]json.RawMessage,bool){
+ var obj map[string]json.RawMessage
+ if !uniqueJSON(raw)||json.Unmarshal(raw,&obj)!=nil||obj==nil{return nil,false}
+ return obj,true
+}
+func rpcParams(raw json.RawMessage,allowed ...string)bool{
+ if len(raw)==0{return true}
+ p,ok:=decodeObject(raw)
+ if !ok||!keysAllowed(p,append(allowed,"_meta")...){return false}
+ if meta,ok:=p["_meta"];ok{if _,valid:=decodeObject(meta);!valid{return false}}
+ return true
+}
+func validInitialize(raw json.RawMessage)bool{
+ if !rpcParams(raw,"protocolVersion","capabilities","clientInfo"){return false}
+ p,ok:=decodeObject(raw);if !ok{return false}
+ var version string
+ if json.Unmarshal(p["protocolVersion"],&version)!=nil||version==""{return false}
+ if _,ok:=decodeObject(p["capabilities"]);!ok{return false}
+ info,ok:=decodeObject(p["clientInfo"]);if !ok{return false}
+ var name,clientVersion string
+ return json.Unmarshal(info["name"],&name)==nil&&name!=""&&json.Unmarshal(info["version"],&clientVersion)==nil&&clientVersion!=""
+}
 func keysAllowed(args map[string]json.RawMessage,allowed ...string)bool{
  for k:=range args{found:=false;for _,v:=range allowed{if k==v{found=true;break}};if !found{return false}}
  return true
@@ -122,8 +181,9 @@ type publicBot struct{
 }
 func(c *client)invoke(name string,raw json.RawMessage)(json.RawMessage,error){
  if len(raw)==0{raw=json.RawMessage("{}")}
- var args map[string]json.RawMessage
- if len(raw)>maxRequest||json.Unmarshal(raw,&args)!=nil||args==nil{return nil,errors.New("invalid tool arguments")}
+ if !c.knownTool(name){return nil,errors.New("tool unavailable")}
+ args,valid:=decodeObject(raw)
+ if len(raw)>maxRequest||!valid{return nil,errors.New("invalid tool arguments")}
  base:="/sandbox/v1/"
  invalid:=errors.New("invalid tool arguments")
  if v,ok:=args["bot_id"];ok{
@@ -202,22 +262,21 @@ func serve(in io.Reader,out io.Writer,c *client)error{
   line:=scanner.Bytes();var r rpcRequest
   var response object
   if !json.Valid(line){response=rpcError(nil,-32700,"Parse error")
-  }else if json.Unmarshal(line,&r)!=nil||r.JSONRPC!="2.0"||r.Method==""||!validID(r.ID){response=rpcError(nil,-32600,"Invalid Request")
+  }else if frame,ok:=decodeObject(line);!ok||!keysAllowed(frame,"jsonrpc","id","method","params")||json.Unmarshal(line,&r)!=nil||r.JSONRPC!="2.0"||r.Method==""||!validID(r.ID){response=rpcError(nil,-32600,"Invalid Request")
   }else if len(r.ID)==0{
-   if r.Method=="notifications/initialized"&&initialized{ready=true}
+   if r.Method=="notifications/initialized"&&initialized&&rpcParams(r.Params){ready=true}
    continue
   }else if r.Method=="initialize"{
-   var p struct{ProtocolVersion string `json:"protocolVersion"`}
-   if initialized||json.Unmarshal(r.Params,&p)!=nil||p.ProtocolVersion==""{response=rpcError(r.ID,-32602,"Invalid initialization")
+   if initialized||!validInitialize(r.Params){response=rpcError(r.ID,-32602,"Invalid initialization")
    }else{initialized=true;response=rpcResult(r.ID,object{"protocolVersion":protocolVersion,"capabilities":object{"tools":object{}},"serverInfo":object{"name":"tg-sandbox","version":"0.0.0-alpha.0"}})}
-  }else if r.Method=="ping"{response=rpcResult(r.ID,object{})
+  }else if r.Method=="ping"{if !rpcParams(r.Params){response=rpcError(r.ID,-32602,"Invalid params")}else{response=rpcResult(r.ID,object{})}
   }else if !ready{response=rpcError(r.ID,-32002,"Server not initialized")
   }else{
    switch r.Method{
-   case "tools/list":response=rpcResult(r.ID,object{"tools":toolsList()})
+   case "tools/list":if !rpcParams(r.Params){response=rpcError(r.ID,-32602,"Invalid params")}else{response=rpcResult(r.ID,object{"tools":c.availableTools()})}
    case "tools/call":
     var p struct{Name string `json:"name"`;Arguments json.RawMessage `json:"arguments"`}
-    if json.Unmarshal(r.Params,&p)!=nil||!knownTool(p.Name){response=rpcError(r.ID,-32602,"Invalid tool name")
+    if !rpcParams(r.Params,"name","arguments")||json.Unmarshal(r.Params,&p)!=nil||!c.knownTool(p.Name){response=rpcError(r.ID,-32602,"Invalid tool name")
     }else{
      result,err:=c.invoke(p.Name,p.Arguments)
      if err!=nil{response=rpcResult(r.ID,toolResult(err.Error(),true))}else{response=rpcResult(r.ID,toolResult(string(result),false))}
@@ -232,5 +291,6 @@ func serve(in io.Reader,out io.Writer,c *client)error{
 func main(){
  c,err:=newClient(os.Getenv("TG_SANDBOX_API_ROOT"),os.Getenv("TG_SANDBOX_CONTROL_KEY"))
  if err!=nil{fmt.Fprintln(os.Stderr,"TG Sandbox MCP: invalid local configuration");os.Exit(1)}
+ switch os.Getenv("TG_SANDBOX_MCP_READ_ONLY"){case "","0":case "1":c.readOnly=true;default:fmt.Fprintln(os.Stderr,"TG Sandbox MCP: invalid read-only configuration");os.Exit(1)}
  if err=serve(os.Stdin,os.Stdout,c);err!=nil{fmt.Fprintln(os.Stderr,"TG Sandbox MCP: stdio transport failed");os.Exit(1)}
 }

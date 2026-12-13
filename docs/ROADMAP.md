@@ -173,3 +173,6 @@ Source-only stdio command and 12 bounded tools implemented; CI pending. Official
 
 ## MCP multi-bot tools
 Scoped tools and official client fixture added; CI pending. Host templates are not compatibility certification. Next verify interoperability and expand Studio functional surfaces.
+
+## MCP hardening
+Read-only mode and protocol/transport negative tests implemented; CI pending. Actual host compatibility and independent security review remain open.
