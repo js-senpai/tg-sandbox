@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — 2026-12-13
+- Verified all eight integrated workflows and added selected standard-library / modernc source provenance evidence collection (new CI pending).
 - Fixed integrated documentation code overflow and strict native wheel notice archive path handling (CI pending).
 - Integrated owner Relay landing, documentation portal and scroll-driven presentation with full runtime/SDK history in a dedicated branch; retained SEO/preflight and security gates (CI pending).
 - Established canonical integration handoff and release checklist to prevent duplicated work across branches.

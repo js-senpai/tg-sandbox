@@ -248,3 +248,6 @@ Follow HANDOFF.md and RELEASE-CHECKLIST.md on integration/relay-release. No dupl
 
 ## Canonical continuation
 Relay public design and full functional runtime integrated in integration/relay-release (710deb0, 902c323). Read HANDOFF.md and RELEASE-CHECKLIST.md; next verify integration CI, fix pre-existing wheel notices, license/provenance and RC1. Do not restart on stale branches.
+
+## Integrated regression verified
+All eight workflows green at 70aa3f9. Native archive/install notices and Relay motion/no-JS browser checks passed. Next selected standard library and generated-source provenance review, additional notice bundle if applicable, owner legal/brand gate and RC1. Do not restart earlier work.
