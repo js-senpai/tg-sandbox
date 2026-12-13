@@ -27,7 +27,7 @@ Owner scope decision (2026-12-13): keep one proportionate license/brand checklis
 
 - [x] Native artifact and installed executable SHA-256 consistency gate passed on all three hosts at f451864 (49139019588).
 - [x] All nine workflows green at f451864; [RC1 readiness](RC1-READINESS.md) records exact evidence and remaining blockers.
-- [ ] Freeze an unpublished technical candidate after technical gates; verify its own CI/artifacts. Public distribution is separately gated below.
+- [x] Freeze and verify unpublished technical candidate e2744cf: all nine workflows and exact three-platform native archives passed. See [candidate record](RC1-CANDIDATE.md). Independent review and public distribution gates remain open.
 
 - [x] All nine workflows green at ffb61fe; verified three native binaries against build manifests and examined selected-source DWARF records.
 - [x] Linked-code evidence collected; preserved in docs/plans/2026-12-13-linked-code-provenance.md. Zero line records are not clearance.
@@ -43,4 +43,6 @@ Owner scope decision (2026-12-13): keep one proportionate license/brand checklis
 - [x] Relay Studio browser regression passed on b3ad395 (49147884805); 14 real desktop/mobile screenshots inspected in contact sheets. Keyboard/mobile follow-up on 86e46bb remains pending its own browser verification.
 
 - [x] Relay Studio keyboard/mobile follow-up and all nine CI categories passed at 41dddb4 (STATUS.md).
-- [ ] Verify URL/form UTF-8 boundary regression and final integrated candidate CI; isolated parser tests passed, HTTP integration pending.
+- [x] URL/form UTF-8 boundary and no-mutation HTTP integration tests passed on e2744cf (runtime 49148878085).
+
+- [x] Candidate release notes and exact artifact hashes recorded in [RC1-CANDIDATE.md](RC1-CANDIDATE.md); internal RC1 designation, alpha package metadata unchanged.

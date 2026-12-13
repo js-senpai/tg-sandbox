@@ -1,5 +1,7 @@
 # RC1 readiness — verified development baseline
 
+**Current technical RC1:** [frozen candidate e2744cf](RC1-CANDIDATE.md), all nine workflows and three-platform artifact checks passed. The earlier baseline evidence below is historical. Public release remains blocked; no independent review or publication authorized.
+
 Updated 2026-12-13. Candidate evidence refers to source commit `f4518647d55ac27f03dee7d82ef1a735d1c41286` on `integration/relay-release`. This is **not a published RC1, legal clearance, security certification or authorization to distribute**. The evidence does not automatically apply to a later commit. The technical regression suite is green; public redistribution remains blocked.
 
 ## Verified technical gates
@@ -33,7 +35,7 @@ Owner scope decision (2026-12-13): keep one proportionate license/brand checklis
 | Generated modernc dependency provenance and redistribution | Open | Determine applicable obligations for the pinned selected code; include all required notices/source/conditions or choose a separately reviewed technical alternative. Comment classification alone is insufficient. |
 | Project license and brand | Owner decision | Review PR #2 and reconcile approved license with source and packaging; confirm original Relay Gate mark/name. No trademark clearance is claimed. |
 | Independent review | Open | Independent review of runtime and browser trust boundaries and accessibility, with findings triaged; current CI does not substitute for this review. |
-| Final candidate verification | Pending (technical work may proceed) | Freeze a specific unpublished candidate commit, rerun nine workflows, verify exact artifact hashes and release notes. Do not silently promote an earlier build. |
+| Final candidate verification | Technical candidate verified | e2744cf, nine passing workflows, exact archive/native hashes and internal release notes in RC1-CANDIDATE.md. Any new code/metadata requires a fresh candidate. |
 | Publication and deployment | Not authorized | Explicit owner approval before public npm/PyPI/GitHub release, production deployment or protected-branch merge. |
 
 ## Supported scope

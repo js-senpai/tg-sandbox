@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — 2026-12-13
+- Freeze internal technical RC1 source e2744cf with all nine CI categories and three-platform exact artifact checks passing; record release notes and hashes. No version change or publication.
 - Reject invalid UTF-8 in decoded Bot API query/form keys and values before mutation; preserve valid Unicode and duplicate-parameter handling (integration CI pending).
 - Refine Relay Studio keyboard navigation, skip-link visibility, mobile header and API Inspector keyboard scrolling; align workspace numbering (CI pending).
 - Align actual local Studio with the desktop Relay landing's dark visual system and existing identical Relay Gate mark; preserve all seven workspaces and local APIs. Add contrast and browser theme regression checks (CI pending).
