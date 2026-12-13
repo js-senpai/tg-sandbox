@@ -1,7 +1,6 @@
 package runtime
 
 import (
- "encoding/json"
  "net/http"
  "regexp"
  "strings"
@@ -52,7 +51,7 @@ func cloneCommandLists(in map[string][]BotCommand)map[string][]BotCommand{
 func commandJSON(v any)(any,bool){
  if raw,ok:=v.(string);ok{
   var decoded any
-  if json.Unmarshal([]byte(raw),&decoded)!=nil{return nil,false}
+  if !decodeJSONParam(raw,&decoded){return nil,false}
   return decoded,true
  }
  return v,true

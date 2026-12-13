@@ -3,7 +3,6 @@ package runtime
 import (
  "encoding/json"
  "net/http"
- "strings"
  "sort"
 )
 
@@ -27,9 +26,8 @@ func(s *server)businessRecent(c BusinessConnection,chat int64)bool{
 }
 func businessIDs(v any)([]int64,bool){
  if str,ok:=v.(string);ok{
-  d:=json.NewDecoder(strings.NewReader(str));d.UseNumber()
   var values []any
-  if d.Decode(&values)!=nil||!json.Valid([]byte(str)){return nil,false}
+  if !decodeJSONParam(str,&values){return nil,false}
   v=values
  }
  a,ok:=v.([]any)

@@ -11,6 +11,7 @@ import (
 )
 
 const maxJSONDepth=32
+const maxJSONBytes=65536
 
 // Canonicalize each Unicode simple-fold class, matching encoding/json's
 // case-insensitive struct field matching. Reject ambiguous spellings even in
@@ -45,15 +46,24 @@ func scanJSONValue(d *json.Decoder,depth int)bool{
  }
 }
 
-// Read the full bounded body once, reject invalid UTF-8, excessive nesting,
-// duplicate keys (including escaped spellings) and trailing values before
-// decoding to the existing wire type. This is not a general JSON schema engine.
+// Read the full bounded body once, then use the same policy as JSON-valued
+// query, form and multipart fields. This is not a general JSON schema engine.
 func decodeBoundedJSON(w http.ResponseWriter,r *http.Request,out any,strict bool)bool{
- r.Body=http.MaxBytesReader(w,r.Body,65536)
- raw,err:=io.ReadAll(r.Body);if err!=nil||!utf8.Valid(raw){return false}
+ r.Body=http.MaxBytesReader(w,r.Body,maxJSONBytes)
+ raw,err:=io.ReadAll(r.Body);if err!=nil{return false}
+ return decodeJSONBytes(raw,out,strict)
+}
+
+func decodeJSONParam(raw string,out any)bool{
+ if len(raw)>maxJSONBytes{return false}
+ return decodeJSONBytes([]byte(raw),out,false)
+}
+
+func decodeJSONBytes(raw []byte,out any,strict bool)bool{
+ if len(raw)>maxJSONBytes||!utf8.Valid(raw){return false}
  scan:=json.NewDecoder(bytes.NewReader(raw));scan.UseNumber()
  if !scanJSONValue(scan,0){return false}
- if _,err=scan.Token();err!=io.EOF{return false}
+ if _,err:=scan.Token();err!=io.EOF{return false}
  d:=json.NewDecoder(bytes.NewReader(raw));if strict{d.DisallowUnknownFields()}else{d.UseNumber()}
  return d.Decode(out)==nil
 }

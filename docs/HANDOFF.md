@@ -20,10 +20,12 @@ Latest fully green baseline cddab67: all eight workflows succeeded (IDs in STATU
 
 Latest fully green baseline c0a5efa: all nine workflows succeeded, including real v1 -> v2 migration and backup-based rollback on Linux (49131176957, verified log). Windows SQLite context still lacks six GNU-marker classifications. Improved collector now reports lexical marker categories (line/block comment, literal, code or unclassified) without exporting literal values or code; local red/green four tests, new CI and actual context review pending.
 
+Latest fully green baseline fc0e05d: all nine workflows passed (IDs in STATUS.md). Three classification artifacts reviewed; all 30 marker positions in five selected files are comments, including six Windows SQLite block comments. Two contexts partial; actual applicable redistribution obligations remain unresolved. Closed the known serialized-JSON parser policy gap in six paths; isolated red/green passed, full integration CI pending.
+
 Next action in order:
-1. Inspect nine workflows, especially packaging and new selected-license-context.json classification on all three hosts. Resolve actual upstream source provenance and applicable notices/conditions, not merely marker locations. No clearance assumption.
-2. Review remaining security/release gates and documentation against actual implementation, complete owner license/brand review (Relay Gate and Apache-2.0 PR #2 separate) and independent QA where available. RC1 final packaging, smoke and security checks. No publish, deploy or main merge.
-3. Preserve current runtime, SDK, dependency pins and Relay design.
+1. Inspect nine workflows for serialized JSON hardening; confirm real framework form/multipart regression, no state changes on rejected requests, fix failures without weakening assertions.
+2. Resolve upstream modernc notice/provenance obligations separately; owner license/brand review (Relay Gate and Apache-2.0 PR #2 separate) and independent review remain open.
+3. Final security/release gate and RC1 preparation. No publish, deploy or main merge; preserve runtime behavior, SDK dependency pins and Relay design.
 
 ## Do not restart
 No new runtime, alternative SDK, alternate architecture, redesign, new branding, replacement of existing security gates, or unrelated dependency upgrade. Never overwrite another agent's work. If on another branch, inspect this integration branch and port only the scoped changes; stop before duplicate implementation. Update this handoff and checklist with verified commit and CI IDs before ending work.

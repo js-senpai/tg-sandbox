@@ -113,3 +113,5 @@
 - Added two-real-binary database migration and backup-based rollback CI gate; reviewed selected license context artifacts, with modernc redistribution provenance still unresolved (new upgrade workflow pending).
 
 - Verified real historical v1-to-v2 upgrade and backup rollback on Linux; improved bounded lexical classification of generated-source license markers (four local tests passed; CI pending).
+
+- Unified bounded JSON parsing for serialized Bot API parameters in query/form/multipart; isolated red/green test passed, full CI pending.

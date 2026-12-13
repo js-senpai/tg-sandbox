@@ -1,7 +1,6 @@
 package runtime
 
 import (
- "encoding/json"
  "fmt"
  "net/http"
  "strings"
@@ -32,7 +31,7 @@ type CallbackState struct {
 // parseInlineKeyboard accepts only callback buttons for this slice; all other
 // button types are rejected rather than silently mis-simulated.
 func parseInlineKeyboard(v any)(*InlineKeyboard,bool){
- if str,ok:=v.(string);ok{if json.Unmarshal([]byte(str),&v)!=nil{return nil,false}}
+ if str,ok:=v.(string);ok{if !decodeJSONParam(str,&v){return nil,false}}
  obj,ok:=v.(map[string]any);if !ok||len(obj)!=1{return nil,false}
  rows,ok:=obj["inline_keyboard"].([]any);if !ok||len(rows)==0||len(rows)>100{return nil,false}
  out:=&InlineKeyboard{Rows:make([][]InlineButton,0,len(rows))}

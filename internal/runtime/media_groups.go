@@ -1,7 +1,6 @@
 package runtime
 
 import (
- "encoding/json"
  "errors"
  "fmt"
  "io"
@@ -68,7 +67,7 @@ func validMultipartMethod(r *http.Request,p map[string]any,method string,incomin
 type groupItem struct{kind,ref,caption string;uploaded *StoredDocument}
 
 func(s *server)prepareMediaGroup(v any,files map[string]mediaAttachment,incoming bool)([]groupItem,error){
- if str,ok:=v.(string);ok{if json.Unmarshal([]byte(str),&v)!=nil{return nil,errors.New("invalid media JSON")}}
+ if str,ok:=v.(string);ok{if !decodeJSONParam(str,&v){return nil,errors.New("invalid media JSON")}}
  array,ok:=v.([]any)
  if !ok||len(array)<2||len(array)>maxMediaGroup{return nil,errors.New("media group must contain 2-10 items")}
  items:=make([]groupItem,0,len(array))

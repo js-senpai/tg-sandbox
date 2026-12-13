@@ -1,9 +1,6 @@
 package runtime
 
 import (
- "encoding/json"
- "io"
- "strings"
  "net/http"
  "reflect"
  "time"
@@ -17,8 +14,7 @@ func(s *server)messageIndex(chatID,messageID int64)int{
 func objectParam(v any)(map[string]any,bool){
  if str,ok:=v.(string);ok{
   var m map[string]any
-  decoder:=json.NewDecoder(strings.NewReader(str));decoder.UseNumber()
-  if decoder.Decode(&m)!=nil||m==nil||decoder.Decode(new(any))!=io.EOF{return nil,false}
+  if !decodeJSONParam(str,&m)||m==nil{return nil,false}
   return m,true
  }
  m,ok:=v.(map[string]any);return m,ok&&m!=nil

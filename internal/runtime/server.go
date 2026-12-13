@@ -317,7 +317,7 @@ func boolParam(p map[string]any,k string)(bool,bool){
 }
 // allowed_updates is sticky; existing queued events are not retroactively filtered.
 func allowedKinds(v any)(message,callback,business,businessMessage,editedBusiness,deletedBusiness,chatMember,myChatMember,editedMessage,channelPost,editedChannelPost,preCheckout,valid bool){
- if str,ok:=v.(string);ok{if json.Unmarshal([]byte(str),&v)!=nil{return false,false,false,false,false,false,false,false,false,false,false,false,false}}
+ if str,ok:=v.(string);ok{if !decodeJSONParam(str,&v){return false,false,false,false,false,false,false,false,false,false,false,false,false}}
  a,ok:=v.([]any);if !ok{return false,false,false,false,false,false,false,false,false,false,false,false,false}
  if len(a)==0{return true,true,true,true,true,true,false,true,true,true,true,true,true}
  for _,item:=range a{kind,ok:=item.(string);if !ok||kind==""{return false,false,false,false,false,false,false,false,false,false,false,false,false};switch kind{case "message":message=true;case "callback_query":callback=true;case "business_connection":business=true;case "business_message":businessMessage=true;case "edited_business_message":editedBusiness=true;case "deleted_business_messages":deletedBusiness=true;case "chat_member":chatMember=true;case "my_chat_member":myChatMember=true;case "edited_message":editedMessage=true;case "channel_post":channelPost=true;case "edited_channel_post":editedChannelPost=true;case "pre_checkout_query":preCheckout=true}}
