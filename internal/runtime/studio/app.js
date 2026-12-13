@@ -35,13 +35,14 @@ function render(messages){
  lastSnapshot=snapshot;if(nearBottom)$('messages').scrollTop=$('messages').scrollHeight;
 }
 async function refresh(){
- if(!key||busy||toolsBusy)return;busy=true;
- try{const gen=historyGeneration;const m=await api('GET',undefined,'messages',workspaceBot,false,workspaceUser);if(gen===historyGeneration&&!toolsBusy){render(m);connected(true);status('Connected · '+m.length+' messages');}}
- catch(e){if(!toolsBusy){status(e.message);connected(false);key='';record('Connection lost');}}
+ if(!key||busy||toolsBusy||chatSending)return;busy=true;
+ const gen=historyGeneration;
+ try{const m=await api('GET',undefined,'messages',workspaceBot,false,workspaceUser);if(gen===historyGeneration&&!toolsBusy){render(m);connected(true);status('Connected · '+m.length+' messages');}}
+ catch(e){if(gen===historyGeneration&&!toolsBusy&&!chatSending){status(e.message);connected(false);key='';record('Connection lost');}}
  finally{busy=false;}
 }
 $('connect').addEventListener('submit',async e=>{
- e.preventDefault();if(busy||toolsBusy)return;
+ e.preventDefault();if(busy||toolsBusy||chatSending)return;
  key=$('key').value;$('key').value='';busy=true;connected(false);
  try{
   await loadBots();await loadAccounts();await loadWorkspaceHistory();await loadSnapshots();await loadFaults();
@@ -49,9 +50,9 @@ $('connect').addEventListener('submit',async e=>{
  }catch(err){key='';connected(false);status(err.message);$('automation-status').textContent='Connection failed.'}
  finally{busy=false}
 });
-$('composer').addEventListener('submit',async e=>{e.preventDefault();if(busy||toolsBusy||!key)return;const text=$('message').value;if(!text.trim())return;busy=true;chatSending=true;connected(true);$('send').disabled=true;
+$('composer').addEventListener('submit',async e=>{e.preventDefault();if(chatSending||toolsBusy||!isConnected||!key)return;const text=$('message').value;if(!text.trim())return;historyGeneration++;chatSending=true;connected(true);$('send').disabled=true;
  try{await api('POST',{text,user_id:Number(workspaceUser)},'messages',workspaceBot);$('message').value='';record('POST /messages · accepted');}catch(err){status(err.message);record('POST /messages · failed');}
- finally{busy=false;chatSending=false;connected(!!key);}
+ finally{chatSending=false;connected(!!key);}
  await refresh();
 });
 // Automation uses fixed same-origin endpoints and text-only rendering.
