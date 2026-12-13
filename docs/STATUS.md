@@ -26,3 +26,5 @@ Use git log and CHANGELOG.md for history. Update this file with baseline/head, c
 ## Product storytelling iteration — 2026-12-13
 - Proposed native-disclosure Studio tour, illustrative Python/Node.js integration comparison, MCP control-flow scene and FAQ. Shared navigation and 404 updated. No runtime or SDK implementation implied.
 - Added static regression checks in `site/tests/product-tour.test.mjs`. CI results and browser QA to be verified; no independent review or local test run claimed.
+
+Verification: test-first commit `c3e7254` [red CI](https://github.com/js-senpai/tg-sandbox/actions/runs/49114093408): 6 passed, 3 failed (new assertions), exit 1. Implementation `d8a7347` [green CI](https://github.com/js-senpai/tg-sandbox/actions/runs/49114252561): `node scripts/check-agents.mjs` exit 0; `node --test site/tests/*.test.mjs` 9 passed, 0 failed, exit 0; `node site/build.mjs` exit 0, 4 pages, default noindex. Visual/browser and independent accessibility review remain pending. No release or merge.
