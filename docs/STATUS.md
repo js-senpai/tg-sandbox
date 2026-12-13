@@ -55,3 +55,5 @@ Replaced the rejected product block with a four-step local Bot API story: config
 
 ## Product walkthrough refinement
 Removed owner-rejected manual scenario panel and duplicate controls. Negative fixtures are briefly described within replay chapter; existing deterministic fixture model retained and tested, not exposed as a second demo. Red CI 49122618411: 17 passed, 1 expected failure. Final green, browser and preview verification pending. No independent review or production changes.
+
+Final removal commit `072d25e`: [CI 49122709069](https://github.com/js-senpai/tg-sandbox/actions/runs/49122709069) succeeded. Agent parity, 18/18 Node tests, four-page default-noindex build and Chrome smoke all exited 0. Browser confirmed WebGL, four reversible walkthrough stages, absence of duplicate lab, reduced motion, SDK/Studio controls and 1440/390/320 widths. Direct isolated preview [6e44a282](https://6e44a282-tg-sandbox.freelancelab-com-ua.workers.dev/) deployment confirmed by Cloudflare API, not automatic Git build. External HTTP and independent visual review remain unverified; no production deployment or main merge.
