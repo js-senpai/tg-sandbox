@@ -1,0 +1,2 @@
+# Recurring Stars framework dispatch
+Baseline caeaa6e5fab5b5cd9000e7c859c6aa7aa9fab7d0. Add real pinned framework first and renewal receipt handlers, verify recurring flags, exact expiry, charge uniqueness, cancellation and acknowledgement. Use trusted harness for link creation, time and cancellation; do not claim native wrappers for those. Existing one-time payment scenarios remain intact. No runtime changes. Acceptance: both framework matrix jobs pass, other CI unaffected. Independent QA unavailable, verification pending. Rollback by reverting this fixture slice.

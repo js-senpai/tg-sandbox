@@ -153,8 +153,8 @@ for(const kind of cases){
   console.log(kind+': native channel post/edit dispatch, posting rights, metadata, deletion and departure verified');
   await api('/bot'+token+'/getUpdates',{allowed_updates:['message','pre_checkout_query']});
   await api('/sandbox/v1/payments/balance',{user_id:100001,balance:100},true);
-  async function paymentPhase(phase,charge=''){
-   fixture=spawn(cmd,args,{env:{...process.env,TG_TEST_API_ROOT:root,TG_TEST_BOT_TOKEN:token,TG_TEST_PAYMENT:phase,TG_TEST_PAYMENT_CHARGE:charge},stdio:['ignore','pipe','pipe']});
+  async function paymentPhase(phase,charge='',expiry=''){
+   fixture=spawn(cmd,args,{env:{...process.env,TG_TEST_API_ROOT:root,TG_TEST_BOT_TOKEN:token,TG_TEST_PAYMENT:phase,TG_TEST_PAYMENT_CHARGE:charge,TG_TEST_SUBSCRIPTION_EXPIRY:String(expiry)},stdio:['ignore','pipe','pipe']});
    let log='';fixture.stdout.on('data',s=>{log+=s});fixture.stderr.on('data',s=>{log+=s});
    const timer=setTimeout(()=>fixture.kill('SIGKILL'),30000);
    let code;try{[code]=await once(fixture,'exit')}finally{clearTimeout(timer)}
@@ -179,6 +179,27 @@ for(const kind of cases){
   assert.equal((await api('/bot'+token+'/getMyStarBalance',{})).amount,0);
   assert.deepEqual(await api('/bot'+token+'/getUpdates',{}),[]);
   console.log(kind+': native Stars invoice, checkout, receipt, refund and acknowledgement verified');
+  // Invoice creation and cancellation are driven by the trusted harness.
+  // The real framework must dispatch and deserialize both recurring receipts.
+  const link=await api('/bot'+token+'/createInvoiceLink',{title:'Monthly',description:'Local subscription',payload:'framework-monthly',currency:'XTR',subscription_period:2592000,prices:[{label:'Month',amount:10}]});
+  const checkout=await api('/sandbox/v1/payments/link-checkout',{user_id:100001,link},true);
+  assert.ok(checkout.pre_checkout_query.id);
+  const start=(await api('/sandbox/v1/payments/clock',null,true)).unix_time;
+  await paymentPhase('subscription-first','',start+2592000);
+  const first=(await api('/sandbox/v1/messages?chat_id=100001',null,true)).at(-1).successful_payment;
+  assert.equal(first.is_first_recurring,true);
+  assert.equal((await api('/sandbox/v1/payments/balance?user_id=100001',null,true)).balance,90);
+  const advanced=await api('/sandbox/v1/payments/clock',{advance_seconds:2592000},true);
+  assert.equal(advanced.renewed_subscriptions,1);
+  await paymentPhase('subscription-renewal','',start+2*2592000);
+  const renewal=(await api('/sandbox/v1/messages?chat_id=100001',null,true)).at(-1).successful_payment;
+  assert.notEqual(renewal.telegram_payment_charge_id,first.telegram_payment_charge_id);
+  assert.equal((await api('/sandbox/v1/payments/balance?user_id=100001',null,true)).balance,80);
+  await api('/bot'+token+'/editUserStarSubscription',{user_id:100001,telegram_payment_charge_id:first.telegram_payment_charge_id,is_canceled:true});
+  assert.equal((await api('/sandbox/v1/payments/clock',{advance_seconds:2592000},true)).ended_subscriptions,1);
+  assert.equal((await api('/bot'+token+'/getMyStarBalance',{})).amount,20);
+  assert.deepEqual(await api('/bot'+token+'/getUpdates',{}),[]);
+  console.log(kind+': recurring Stars first and renewal receipt dispatch, exact expiry, cancellation and acknowledgement verified');
  }finally{
   if(fixture?.exitCode===null&&fixture?.signalCode===null)fixture.kill('SIGKILL');
   child.kill('SIGTERM');

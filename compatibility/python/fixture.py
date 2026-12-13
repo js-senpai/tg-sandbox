@@ -338,15 +338,33 @@ async def channel_fixture(kind):
 async def payment_fixture(kind):
     phase = os.environ["TG_TEST_PAYMENT"]
     handled = []
+    recurring = phase in ("subscription-first", "subscription-renewal")
+    first = phase == "subscription-first"
 
     async def receive(bot, update):
         if update.pre_checkout_query:
+            if recurring:
+                assert first
+                q = update.pre_checkout_query
+                assert q.invoice_payload == "framework-monthly" and q.total_amount == 10 and q.currency == "XTR"
+                await bot.answer_pre_checkout_query(q.id, True)
+                handled.append("checkout")
+                return
             q = update.pre_checkout_query
             assert q.invoice_payload == "framework-order" and q.total_amount == 25
             await bot.answer_pre_checkout_query(q.id, True)
             handled.append("checkout")
         elif update.message and update.message.successful_payment:
             p = update.message.successful_payment
+            if recurring:
+                assert update.message.chat.id == 100001
+                assert p.total_amount == 10 and p.currency == "XTR" and p.invoice_payload == "framework-monthly"
+                assert p.is_recurring is True and bool(p.is_first_recurring) == first
+                expiry = p.subscription_expiration_date
+                # aiogram and PTB deserialize Unix dates into datetime objects.
+                assert int(expiry.timestamp() if hasattr(expiry, "timestamp") else expiry) == int(os.environ["TG_TEST_SUBSCRIPTION_EXPIRY"])
+                handled.append("receipt")
+                return
             assert p.total_amount == 25
             # The pinned aiogram release lacks get_my_star_balance.
             # The harness verifies the settled balance before the refund phase.
@@ -360,7 +378,9 @@ async def payment_fixture(kind):
             m = await bot.send_invoice(chat_id=100001, title="Framework item", description="Local only", payload="framework-order", currency="XTR", provider_token="", prices=[price])
             assert m.invoice.currency == "XTR"
             return
-        if phase == "refund":
+        if recurring:
+            expected = ["checkout", "receipt"] if first else ["receipt"]
+        elif phase == "refund":
             await bot.refund_star_payment(user_id=100001, telegram_payment_charge_id=os.environ["TG_TEST_PAYMENT_CHARGE"])
             expected = ["refunded"]
         else:

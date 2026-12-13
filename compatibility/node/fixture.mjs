@@ -22,7 +22,42 @@ if(process.env.TG_TEST_PAYMENT){
   bot=new Bot(token,{client:{apiRoot:root}});await bot.init();
   call=(method,p)=>bot.api.raw[method](p);
  }else throw Error('Unknown fixture');
- if(phase==='invoice'){
+ if(phase==='subscription-first'||phase==='subscription-renewal'){
+  const first=phase==='subscription-first';
+  const handled=[];
+  bot.on('pre_checkout_query',async ctx=>{
+   assert.equal(first,true,'renewal must not require checkout');
+   const q=ctx.update.pre_checkout_query;
+   assert.equal(q.invoice_payload,'framework-monthly');
+   assert.equal(q.currency,'XTR');
+   assert.equal(q.total_amount,10);
+   await call('answerPreCheckoutQuery',{pre_checkout_query_id:q.id,ok:true});
+   handled.push('checkout');
+  });
+  bot.on('message',async ctx=>{
+   const m=ctx.update.message,p=m.successful_payment;
+   assert.ok(p);
+   assert.equal(m.chat.id,100001);
+   assert.equal(p.invoice_payload,'framework-monthly');
+   assert.equal(p.currency,'XTR');
+   assert.equal(p.total_amount,10);
+   assert.equal(p.is_recurring,true);
+   assert.equal(Boolean(p.is_first_recurring),first);
+   assert.equal(p.subscription_expiration_date,Number(process.env.TG_TEST_SUBSCRIPTION_EXPIRY));
+   assert.equal((await call('getMyStarBalance',{})).amount,first?10:20);
+   handled.push('receipt');
+  });
+  let offset=0;
+  const expected=first?['checkout','receipt']:['receipt'];
+  for(const _ of expected){
+   const updates=await call('getUpdates',{offset,timeout:1,allowed_updates:['message','pre_checkout_query']});
+   assert.equal(updates.length,1);
+   await bot.handleUpdate(updates[0]);
+   offset=updates[0].update_id+1;
+  }
+  assert.deepEqual(handled,expected);
+  assert.deepEqual(await call('getUpdates',{offset,timeout:0}),[]);
+ }else if(phase==='invoice'){
   const m=await call('sendInvoice',params);
   assert.equal(m.invoice.currency,'XTR');
  }else{

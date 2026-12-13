@@ -38,5 +38,5 @@ Test suite for each: getMe/init, polling and webhook where supported, command, c
 
 SDK interfaces must be lazy-loaded/optional; never require all frameworks. Document adapter-specific behavior and any unsupported global configuration. Verify sources at pinned versions: https://docs.aiogram.dev/ ; https://docs.python-telegram-bot.org/ ; https://grammy.dev/ ; https://telegraf.js.org/ ; https://gramio.dev/ ; https://pytba.readthedocs.io/ .
 
-
-
+## Recurring Stars fixture — pending CI
+Four pinned frameworks now have an executable recurring-payment scenario. The harness creates a synthetic subscription link and controls virtual time/cancellation; each framework receives the real checkout, approves it, dispatches initial and renewal successful_payment and acknowledges offsets. The fixture asserts typed recurring flags and expiry in Python, raw fields through native handlers in Node, balance and distinct charges. Does not verify native wrappers for createInvoiceLink/editUserStarSubscription, all supported versions or upstream parity. CI pending.

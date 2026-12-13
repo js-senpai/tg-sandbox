@@ -140,3 +140,6 @@ Link subscription, virtual-clock renewal, cancellation, local user re-enable, re
 
 ## Native subscription SDK
 Matched Node/Python APIs and subscription edge-case tests implemented; CI pending. Next actual pinned-framework recurring payment dispatch and capability evidence, then expanded automation/scenarios.
+
+## Native recurring receipt dispatch
+Executable recurring-payment scenarios for all four pinned frameworks added; CI pending. Next verify, then deterministic scenario engine and snapshots.
