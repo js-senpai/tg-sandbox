@@ -3,16 +3,20 @@ const $=id=>document.getElementById(id);
 let key='',busy=false,chatSending=false,toolsBusy=false,isConnected=false,lastSnapshot='';
 let steps=[];
 let botID='',workspaceBot='',workspaceUser='',botProfiles=[],accounts=[];
-let historyGeneration=0;
+let historyGeneration=0,workspaceGroup='',groups=[],replySignature='';
+const activeChat=()=>workspaceGroup||workspaceUser;
 const activity=[];
 function record(text){activity.unshift(new Date().toLocaleTimeString()+'  '+text);$('activity').textContent=activity.slice(0,12).join('\n');}
 function status(text){$('status').textContent=text;}
 function connected(value){isConnected=value;$('connection').textContent=value?'Local runtime connected':'Disconnected';$('message').disabled=!value||toolsBusy||chatSending||!workspaceUser;$('send').disabled=!value||toolsBusy||chatSending||!workspaceUser;$('workspace-controls').disabled=!value||toolsBusy||chatSending;$('automation-controls').disabled=!value||toolsBusy||chatSending;$('scenario-run').disabled=!value||toolsBusy||chatSending;$('connect').querySelector?.('button')?.toggleAttribute('disabled',toolsBusy);}
-const controlRoutes=new Set(['messages','bots','users','scenarios/run','scenarios/validate','snapshots','faults']);
+const controlRoutes=new Set(['messages','bots','users','groups','groups/privacy','callbacks','keyboards','scenarios/run','scenarios/validate','snapshots','faults']);
 const safeID=value=>/^[1-9][0-9]*$/.test(String(value))&&Number.isSafeInteger(Number(value));
+const safeGroupID=value=>/^-[1-9][0-9]*$/.test(String(value))&&Number.isSafeInteger(Number(value));
 async function api(method,body,path='messages',scope='',raw=false,chat=''){
  const accountRoute=/^users\/([1-9][0-9]*)\/(settings|attach)$/.exec(path);
- if((!controlRoutes.has(path)&&!(accountRoute&&safeID(accountRoute[1])))||scope&&(!safeID(scope)||!(['messages','users','scenarios/run','scenarios/validate','faults'].includes(path)||accountRoute))||chat&&(method!=='GET'||path!=='messages'||!safeID(chat)))throw Error('Invalid local control route');
+ const groupRoute=/^groups\/(-[1-9][0-9]*)(?:\/(members|messages|attach))?$/.exec(path);
+ const dynamic=(accountRoute&&safeID(accountRoute[1]))||(groupRoute&&safeGroupID(groupRoute[1]));
+ if((!controlRoutes.has(path)&&!dynamic)||scope&&(!safeID(scope)||!(dynamic||['messages','users','groups','groups/privacy','callbacks','keyboards','scenarios/run','scenarios/validate','faults'].includes(path)))||chat&&(method!=='GET'||!((path==='messages'&&(safeID(chat)||safeGroupID(chat)))||(path==='keyboards'&&safeID(chat)))))throw Error('Invalid local control route');
  const url='/sandbox/v1/'+(scope?'bots/'+scope+'/':'')+path+(chat?'?chat_id='+chat:'');
  const res=await fetch(url,{method,headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},credentials:'same-origin',redirect:'error',...(body!==undefined?{body:raw?body:JSON.stringify(body)}:{})});
  if(!res.ok)throw Error('Request failed (HTTP '+res.status+')');
@@ -30,14 +34,18 @@ function render(messages){
   el.textContent=content;
   const meta=document.createElement('small');
   const sender=msg.from?.first_name??msg.sender_chat?.title??msg.chat?.title??'Unknown sender';
-  meta.textContent=sender+' · '+new Date(msg.date*1000).toLocaleTimeString();el.append(meta);$('messages').append(el);
+  meta.textContent=sender+' · '+new Date(msg.date*1000).toLocaleTimeString();el.append(meta);
+  if(msg.chat?.type==='private'&&msg.from?.is_bot&&Array.isArray(msg.reply_markup?.inline_keyboard)&&String(msg.chat.id)===workspaceUser&&!workspaceGroup){
+   appendKeyboard(el,msg.reply_markup.inline_keyboard,(cell)=>cell.text,(row,column)=>interact('callbacks',{message_id:msg.message_id,row,column}));
+  }
+  $('messages').append(el);
  }
  lastSnapshot=snapshot;if(nearBottom)$('messages').scrollTop=$('messages').scrollHeight;
 }
 async function refresh(){
  if(!key||busy||toolsBusy||chatSending)return;busy=true;
  const gen=historyGeneration;
- try{const m=await api('GET',undefined,'messages',workspaceBot,false,workspaceUser);if(gen===historyGeneration&&!toolsBusy){render(m);connected(true);status('Connected · '+m.length+' messages');}}
+ try{const m=await api('GET',undefined,'messages',workspaceBot,false,activeChat());const keyboard=workspaceGroup?null:await api('GET',undefined,'keyboards',workspaceBot,false,workspaceUser);if(gen===historyGeneration&&!toolsBusy&&!chatSending){render(m);renderReply(keyboard);connected(true);status('Connected · '+m.length+' messages');}}
  catch(e){if(gen===historyGeneration&&!toolsBusy&&!chatSending){status(e.message);connected(false);key='';record('Connection lost');}}
  finally{busy=false;}
 }
@@ -45,13 +53,13 @@ $('connect').addEventListener('submit',async e=>{
  e.preventDefault();if(busy||toolsBusy||chatSending)return;
  key=$('key').value;$('key').value='';busy=true;connected(false);
  try{
-  await loadBots();await loadAccounts();await loadWorkspaceHistory();await loadSnapshots();await loadFaults();
+  await loadBots();await loadAccounts();await loadGroups();await loadWorkspaceHistory();await loadSnapshots();await loadFaults();
   connected(true);status('Connected');setText('account-status','Workspace ready');$('automation-status').textContent='Ready · local control API';record('Control API connected');
  }catch(err){key='';connected(false);status(err.message);$('automation-status').textContent='Connection failed.'}
  finally{busy=false}
 });
 $('composer').addEventListener('submit',async e=>{e.preventDefault();if(chatSending||toolsBusy||!isConnected||!key)return;const text=$('message').value;if(!text.trim())return;historyGeneration++;chatSending=true;connected(true);$('send').disabled=true;
- try{await api('POST',{text,user_id:Number(workspaceUser)},'messages',workspaceBot);$('message').value='';record('POST /messages · accepted');}catch(err){status(err.message);record('POST /messages · failed');}
+ try{await api('POST',{text,user_id:Number(workspaceUser)},workspaceGroup?'groups/'+workspaceGroup+'/messages':'messages',workspaceBot);$('message').value='';record('Message accepted');}catch(err){status(err.message);record('POST /messages · failed');}
  finally{chatSending=false;connected(!!key);}
  await refresh();
 });
@@ -109,7 +117,7 @@ $('step-form').addEventListener('submit',e=>{
 async function withTools(output,action){
  if(!isConnected||toolsBusy||chatSending)return;
  // Background history polling is read-only. No parallel UI mutations.
- toolsBusy=true;connected(true);setText(output,'Working…');
+ toolsBusy=true;historyGeneration++;connected(true);setText(output,'Working…');
  try{await action()}
  catch(err){setText(output,err.message);record('Automation request failed')}
  finally{toolsBusy=false;connected(!!key);await refresh()}
@@ -143,7 +151,7 @@ $('automation-bot').addEventListener('change',()=>{
  setText('fault-list','Loading rules…');
  void withTools('automation-status',async()=>{await loadFaults();setText('automation-status','Target bot '+botID)});
 });
-$('bots-refresh').addEventListener('click',()=>withTools('automation-status',async()=>{await loadBots();await loadAccounts();await loadWorkspaceHistory();await loadFaults();setText('automation-status','Bot list refreshed')}));
+$('bots-refresh').addEventListener('click',()=>withTools('automation-status',async()=>{await loadBots();await loadAccounts();await loadGroups();await loadWorkspaceHistory();await loadFaults();setText('automation-status','Bot list refreshed')}));
 $('scenario-clear').addEventListener('click',()=>{if(!isConnected||toolsBusy)return;steps=[];renderSteps();setText('scenario-result','Steps cleared.')});
 $('scenario-validate').addEventListener('click',()=>withTools('scenario-result',async()=>{
  await api('POST',currentPlan(),'scenarios/validate',botID);setText('scenario-result','Valid scenario · '+steps.length+' steps');
@@ -171,7 +179,7 @@ function snapshotAction(action){
  if(action==='delete'&&!confirm('Delete checkpoint '+name+'?'))return;
  return withTools('snapshot-status',async()=>{
   await api('POST',{action,name},'snapshots');
-  if(action==='restore'){lastSnapshot='';historyGeneration++;await loadAccounts();await loadWorkspaceHistory();await loadFaults();setText('scenario-result','Environment restored. Reset external client offsets before replay.')}
+  if(action==='restore'){lastSnapshot='';historyGeneration++;await loadAccounts();await loadGroups();await loadWorkspaceHistory();await loadFaults();setText('scenario-result','Environment restored. Reset external client offsets before replay.')}
   await loadSnapshots();setText('snapshot-status',({create:'Created',restore:'Restored',delete:'Deleted'})[action]+' '+name);record('Snapshot '+action+' accepted');
  });
 }
@@ -206,8 +214,9 @@ function fillBotSelect(id,previous,exclude=''){
 function showAccount(){
  const account=accounts.find(a=>String(a.user.id)===workspaceUser);
  const bot=botProfiles.find(b=>String(b.id)===workspaceBot);
- setText('chat-title',bot?.first_name??'Sandbox Bot');
- setText('chat-scope',account?'Private chat · '+account.user.first_name+' · '+workspaceUser:'No chat selected');
+ const group=groups.find(g=>String(g.chat.id)===workspaceGroup);
+ setText('chat-title',group?.chat.title??bot?.first_name??'Sandbox Bot');
+ setText('chat-scope',group?group.chat.type+' · '+group.chat.id+' · sender: '+(account?.user.first_name??'None'):account?'Private chat · '+account.user.first_name+' · '+workspaceUser:'No chat selected');
  $('user-premium').checked=!!account?.user.is_premium;
  $('user-blocked').checked=!!account?.blocked;
  setText('account-summary',account?(account.started?'Started':'Not started')+' · '+(account.shared_identity?'Shared identity':'Local identity')+' · '+(account.blocked?'Blocked':'Not blocked'):'No account selected.');
@@ -223,26 +232,26 @@ async function loadAccounts(preferred=workspaceUser){
  select.value=workspaceUser;showAccount();
 }
 async function loadWorkspaceHistory(){
- historyGeneration++;lastSnapshot='';$('messages').replaceChildren();
- if(workspaceUser)render(await api('GET',undefined,'messages',workspaceBot,false,workspaceUser));
+ historyGeneration++;lastSnapshot='';$('messages').replaceChildren();replySignature='';renderReply(null);setText('interaction-status','');
+ if(activeChat()){render(await api('GET',undefined,'messages',workspaceBot,false,activeChat()));if(!workspaceGroup&&workspaceUser)renderReply(await api('GET',undefined,'keyboards',workspaceBot,false,workspaceUser));}
 }
 $('workspace-bot').addEventListener('change',()=>{
  const next=$('workspace-bot').value;
  if(!isConnected||toolsBusy||chatSending)return;
  void withTools('account-status',async()=>{
-  workspaceBot=next;workspaceUser='';historyGeneration++;$('messages').replaceChildren();
+  workspaceBot=next;workspaceUser='';workspaceGroup='';groups=[];historyGeneration++;$('messages').replaceChildren();
   fillBotSelect('attach-source-bot','',workspaceBot);
-  await loadAccounts();await loadWorkspaceHistory();setText('account-status','Chat bot selected');
+  await loadAccounts();await loadGroups();await loadWorkspaceHistory();setText('account-status','Chat bot selected');
  });
 });
 $('workspace-user').addEventListener('change',()=>{
  const next=$('workspace-user').value;
  if(!isConnected||toolsBusy||chatSending)return;
  void withTools('account-status',async()=>{
-  workspaceUser=next;showAccount();await loadWorkspaceHistory();setText('account-status','Private chat selected');
+  workspaceUser=next;showAccount();await loadWorkspaceHistory();setText('account-status',workspaceGroup?'Sender selected':'Private chat selected');
  });
 });
-$('accounts-refresh').addEventListener('click',()=>withTools('account-status',async()=>{await loadBots();await loadAccounts();await loadWorkspaceHistory();await loadFaults();setText('account-status','Accounts refreshed')}));
+$('accounts-refresh').addEventListener('click',()=>withTools('account-status',async()=>{await loadBots();await loadAccounts();await loadGroups();await loadWorkspaceHistory();await loadFaults();setText('account-status','Accounts refreshed')}));
 $('user-form').addEventListener('submit',e=>{
  e.preventDefault();void withTools('account-status',async()=>{
   const first_name=$('user-name').value.trim(),username=$('user-username').value.trim(),language_code=$('user-language').value.trim();
@@ -275,7 +284,105 @@ $('bot-form').addEventListener('submit',e=>{
   // Discard credential-bearing response; use only the safe GET bot list.
   await api('POST',{first_name,username},'bots');
   $('bot-name').value='';$('bot-username').value='';
-  await loadBots();await loadAccounts();setText('account-status','Bot created');
+  await loadBots();await loadAccounts();await loadGroups();setText('account-status','Bot created');
  });
 });
+function showGroup(){
+ const g=groups.find(item=>String(item.chat.id)===workspaceGroup);
+ $('group-management').hidden=!g;
+ $('channel-rights').hidden=g?.chat.type!=='channel';
+ setText('group-members',g?Object.entries(g.members).map(([id,m])=>{
+  const profile=accounts.find(a=>String(a.user.id)===id)?.user??botProfiles.find(b=>String(b.id)===id);
+  return (profile?.first_name??id)+' · '+id+' · '+m.status+(m.can_send_messages?' · send allowed':' · send denied');
+ }).join('\n'):'');
+ showAccount();
+}
+async function loadGroups(){
+ groups=await api('GET',undefined,'groups',workspaceBot);
+ const select=$('workspace-group');select.replaceChildren();
+ const privateOption=document.createElement('option');privateOption.value='';privateOption.textContent='Private chat';select.append(privateOption);
+ for(const g of groups){
+  if(!safeGroupID(g.chat.id))continue;
+  const option=document.createElement('option');option.value=String(g.chat.id);option.textContent=g.chat.title+' · '+g.chat.type;select.append(option);
+ }
+ if(!groups.some(g=>String(g.chat.id)===workspaceGroup))workspaceGroup='';
+ select.value=workspaceGroup;
+ fillBotSelect('group-target-bot',$('group-target-bot').value,workspaceBot);
+ $('group-privacy').checked=!!(await api('GET',undefined,'groups/privacy',workspaceBot)).enabled;
+ showGroup();
+}
+$('workspace-group').addEventListener('change',()=>{
+ const next=$('workspace-group').value;
+ void withTools('group-status',async()=>{
+  workspaceGroup=next;showGroup();await loadWorkspaceHistory();setText('group-status','Conversation selected');
+ });
+});
+$('group-form').addEventListener('submit',e=>{
+ e.preventDefault();void withTools('group-status',async()=>{
+  const title=$('group-title').value.trim(),type=$('group-type').value;
+  if(!title||!safeID(workspaceUser)||!['group','supergroup','channel'].includes(type))throw Error('Select an owner and enter a valid title');
+  await api('POST',{title,type,owner_id:Number(workspaceUser)},'groups',workspaceBot);
+  $('group-title').value='';await loadGroups();setText('group-status','Group created');
+ });
+});
+$('group-member-role').addEventListener('change',()=>{
+ const role=$('group-member-role').value;
+ $('group-rights').hidden=role!=='administrator';
+ $('group-member-send').checked=role!=='left';
+});
+$('group-member-form').addEventListener('submit',e=>{
+ e.preventDefault();void withTools('group-status',async()=>{
+  if(!safeGroupID(workspaceGroup))throw Error('Select a group or channel');
+  const user_id=numberField('group-member-id',1,Number.MAX_SAFE_INTEGER),status=$('group-member-role').value;
+  const body={user_id,status,can_send_messages:status==='administrator'||(status==='member'&&$('group-member-send').checked)};
+  if(status==='administrator'){
+   body.rights={can_change_info:$('right-change').checked,can_delete_messages:$('right-delete').checked,can_restrict_members:$('right-restrict').checked,can_promote_members:$('right-promote').checked};
+   if(groups.find(g=>String(g.chat.id)===workspaceGroup)?.chat.type==='channel'){
+    body.rights.can_post_messages=$('right-post').checked;body.rights.can_edit_messages=$('right-edit').checked;
+   }
+  }
+  await api('POST',body,'groups/'+workspaceGroup+'/members',workspaceBot);
+  await loadGroups();setText('group-status','Membership saved');
+ });
+});
+$('group-attach-form').addEventListener('submit',e=>{
+ e.preventDefault();void withTools('group-status',async()=>{
+  const bot=$('group-target-bot').value;
+  if(!safeGroupID(workspaceGroup)||!safeID(bot)||bot===workspaceBot)throw Error('Select a group and another bot');
+  await api('POST',{bot_id:Number(bot)},'groups/'+workspaceGroup+'/attach',workspaceBot);
+  await loadGroups();setText('group-status','Group attached');
+ });
+});
+$('group-privacy-form').addEventListener('submit',e=>{
+ e.preventDefault();void withTools('group-status',async()=>{
+  await api('POST',{enabled:$('group-privacy').checked},'groups/privacy',workspaceBot);
+  await loadGroups();setText('group-status','Privacy saved');
+ });
+});
+function appendKeyboard(container,rows,label,action){
+ for(const [row,cells] of rows.entries()){
+  const line=document.createElement('div');line.className='keyboard-row';
+  for(const [column,cell] of cells.entries()){
+   const button=document.createElement('button');button.type='button';button.textContent=label(cell);button.className='secondary';
+   button.addEventListener('click',()=>action(row,column));line.append(button);
+  }
+  container.append(line);
+ }
+}
+function renderReply(keyboard){
+ const visible=!workspaceGroup&&keyboard&&!keyboard.hidden&&Array.isArray(keyboard.keyboard);
+ const signature=JSON.stringify(visible?keyboard:null);
+ if(replySignature===signature)return;
+ replySignature=signature;
+ const panel=$('reply-keyboard');panel.replaceChildren();panel.hidden=!visible;
+ if(visible)appendKeyboard(panel,keyboard.keyboard,cell=>cell,(row,column)=>interact('keyboards',{chat_id:Number(workspaceUser),row,column}));
+}
+function interact(path,body){
+ if(workspaceGroup||!safeID(workspaceUser))return;
+ return withTools('interaction-status',async()=>{
+  const result=await api('POST',body,path,workspaceBot);
+  const text=path==='callbacks'?'Callback '+result.id+' queued':'Reply button pressed';
+  await loadWorkspaceHistory();setText('interaction-status',text);record(text);
+ });
+}
 setInterval(refresh,800);

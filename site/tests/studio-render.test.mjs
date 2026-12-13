@@ -41,3 +41,13 @@ test('Studio uses only fixed local routes and forwards JSON import bytes unchang
  assert.equal(requests[0].options.body,context.rawFixture);
  assert.equal(requests[0].options.redirect,'error');
 });
+
+test('Studio accepts signed group IDs but rejects arbitrary dynamic routes',async()=>{
+ const {context,requests}=studio();
+ await vm.runInContext("api('GET',undefined,'messages','123456',false,'-1000123456001')",context);
+ await vm.runInContext("api('POST',{user_id:100001,text:'x'},'groups/-1000123456001/messages','123456')",context);
+ await assert.rejects(vm.runInContext("api('GET',undefined,'keyboards','123456',false,'-1000123456001')",context),/Invalid local control route/);
+ await assert.rejects(vm.runInContext("api('POST',{},'groups/-1/../bots','123456')",context),/Invalid local control route/);
+ assert.equal(requests[0].url,'/sandbox/v1/bots/123456/messages?chat_id=-1000123456001');
+ assert.equal(requests[1].url,'/sandbox/v1/bots/123456/groups/-1000123456001/messages');
+});

@@ -182,3 +182,6 @@ Visual step builder, JSON scenario portability, snapshot manager and scoped faul
 
 ## Studio account management
 Private chat bot/user selection, create and attach synthetic accounts, Premium/block settings and bot creation implemented. CI pending. Next group/channel management, keyboards and inspector.
+
+## Studio groups and keyboards
+Group/channel management and private keyboard interaction implemented, CI pending. Next API inspector and Business/Mini App controls.

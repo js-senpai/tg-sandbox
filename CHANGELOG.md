@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — 2026-12-13
+- Added Studio group/channel management, shared chat attachment and private keyboard controls (CI pending).
 - Added Studio multi-bot private chats, user creation/attachment and account settings (CI pending).
 - Added Studio scenario builder, snapshot manager and scoped fault controls with a real browser fixture (CI pending).
 - Added optional read-only MCP mode and strict protocol/transport checks (CI pending).
