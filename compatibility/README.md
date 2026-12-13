@@ -25,3 +25,6 @@ The native polling fixtures additionally exercise /lifecycle: framework-native r
 
 ## Channel scenario (CI pending)
 Pinned Telegraf, grammY, aiogram and python-telegram-bot exercise actual channel_post and edited_channel_post dispatch, sender_chat-only payloads, admin membership lookup, native posting/editing/deletion, title/description changes, acknowledgement, and leaveChat. Harness checks current shared state, history and no delivery after departure. Privacy enabled during channel test. No claims for media channels, complete ChatFullInfo or full Telegram parity.
+
+## Stars payment scenario (CI pending)
+Four pinned framework clients create an invoice, handle pre_checkout_query, acknowledge successful_payment, request a full refund, receive refunded_payment and acknowledge the queue. Harness checks both balances and charge identity. Telegraf generic native callApi and grammY raw API exercise newer methods without claiming convenience-wrapper support. No actual payments.

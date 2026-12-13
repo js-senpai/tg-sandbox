@@ -534,6 +534,51 @@ class Sandbox:
         fields = {"user_id": _positive_id(user_id), "url": url, "auth_date": auth_date, "start_param": start_param, "platform": platform, "color_scheme": color_scheme, "viewport_height": viewport_height, "viewport_width": viewport_width}
         return self._mini_app("launch", {k: v for k, v in fields.items() if v is not None})
 
+    def _payments(self, path, body=None):
+        return self._request(self._control("/payments/" + path), body, self.config["control_key"])
+
+    def stars_balance(self, user_id):
+        return self._payments("balance?user_id=" + str(_positive_id(user_id)))
+
+    def set_stars_balance(self, user_id, balance):
+        if type(balance) is not int or not 0 <= balance <= 1000000000:
+            raise ValueError("Invalid Stars balance")
+        return self._payments("balance", {"user_id": _positive_id(user_id), "balance": balance})
+
+    def send_stars_invoice(self, user_id, *, title, description, payload, label, amount, start_parameter=None):
+        fields = {"chat_id": _positive_id(user_id), "title": title, "description": description, "payload": payload, "currency": "XTR", "provider_token": "", "prices": [{"label": label, "amount": amount}]}
+        if start_parameter is not None:
+            fields["start_parameter"] = start_parameter
+        return self.bot_api("sendInvoice", **fields)
+
+    def checkout_invoice(self, user_id, message_id):
+        return self._payments("checkout", {"user_id": _positive_id(user_id), "message_id": _positive_id(message_id)})
+
+    def answer_pre_checkout(self, query_id, ok, error_message=None):
+        if not isinstance(query_id, str) or not query_id:
+            raise ValueError("Invalid checkout ID")
+        fields = {"pre_checkout_query_id": query_id, "ok": _enabled_flag(ok)}
+        if error_message is not None:
+            fields["error_message"] = error_message
+        return self.bot_api("answerPreCheckoutQuery", **fields)
+
+    def my_star_balance(self):
+        return self.bot_api("getMyStarBalance")
+
+    def refund_star_payment(self, user_id, charge_id):
+        if not isinstance(charge_id, str) or not charge_id:
+            raise ValueError("Invalid payment charge ID")
+        return self.bot_api("refundStarPayment", user_id=_positive_id(user_id), telegram_payment_charge_id=charge_id)
+
+    def star_transactions(self, *, offset=None, limit=None):
+        return self.bot_api("getStarTransactions", **{k: v for k, v in {"offset": offset, "limit": limit}.items() if v is not None})
+
+    def payment_clock(self):
+        return self._payments("clock")
+
+    def advance_payment_clock(self, seconds):
+        return self._payments("clock", {"advance_seconds": _positive_id(seconds)})
+
     def list_bots(self):
         return self._request("/sandbox/v1/bots", key=self.config["control_key"])
 

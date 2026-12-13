@@ -173,6 +173,17 @@ class Sandbox {
  async miniAppStorage(userId,url,operation){if(!operation||typeof operation!=='object'||Array.isArray(operation))throw Error('Invalid CloudStorage operation');return this.#miniApp('storage',{...operation,user_id:positiveId(userId),url})}
  async miniAppAuthorization(){return this.#miniApp('allow')}
  async miniAppLaunch(userId,url,{authDate,startParam,platform,colorScheme,viewportHeight,viewportWidth}={}){if(typeof url!=='string')throw Error('Invalid Mini App URL');return this.#miniApp('launch',{user_id:positiveId(userId),url,auth_date:authDate,start_param:startParam,platform,color_scheme:colorScheme,viewport_height:viewportHeight,viewport_width:viewportWidth})}
+ async #payments(path,body){this.#ensure();return request(this.apiRoot,this.#control('/payments/'+path),body,this.config.control_key)}
+ async starsBalance(userId){return this.#payments('balance?user_id='+positiveId(userId))}
+ async setStarsBalance(userId,balance){if(!Number.isSafeInteger(balance)||balance<0||balance>1000000000)throw Error('Invalid Stars balance');return this.#payments('balance',{user_id:positiveId(userId),balance})}
+ async sendStarsInvoice(userId,{title,description,payload,label,amount,startParameter}={}){return this.botApi('sendInvoice',{chat_id:positiveId(userId),title,description,payload,currency:'XTR',provider_token:'',prices:[{label,amount}],start_parameter:startParameter})}
+ async checkoutInvoice(userId,messageId){return this.#payments('checkout',{user_id:positiveId(userId),message_id:positiveId(messageId)})}
+ async answerPreCheckout(id,ok,errorMessage){if(typeof id!=='string'||!id)throw Error('Invalid checkout ID');return this.botApi('answerPreCheckoutQuery',{pre_checkout_query_id:id,ok:enabledFlag(ok),error_message:errorMessage})}
+ async myStarBalance(){return this.botApi('getMyStarBalance')}
+ async refundStarPayment(userId,chargeId){if(typeof chargeId!=='string'||!chargeId)throw Error('Invalid payment charge ID');return this.botApi('refundStarPayment',{user_id:positiveId(userId),telegram_payment_charge_id:chargeId})}
+ async starTransactions({offset,limit}={}){return this.botApi('getStarTransactions',{offset,limit})}
+ async paymentClock(){return this.#payments('clock')}
+ async advancePaymentClock(seconds){return this.#payments('clock',{advance_seconds:positiveId(seconds)})}
  async listBots(){this.#ensure();return request(this.apiRoot,'/sandbox/v1/bots',undefined,this.config.control_key)}
  async createBot(profile){this.#ensure();const result=await request(this.apiRoot,'/sandbox/v1/bots',profile,this.config.control_key);return Sandbox.attach({...this.config,bot_token:result.bot_token})}
  async forBot(botId){this.#ensure();if(!Number.isSafeInteger(botId)||botId<123456||botId>123487)throw Error('Invalid bot ID');const result=await request(this.apiRoot,'/sandbox/v1/bots/'+botId,undefined,this.config.control_key);return Sandbox.attach({...this.config,bot_token:result.bot_token})}

@@ -125,3 +125,6 @@ Private invoice, balance, reservation, checkout/rejection/settlement and update 
 
 ## Stars refund and expiry
 Refund, transaction pagination and persisted virtual checkout clock implemented; CI pending. Next native SDK and framework scenarios, invoice links and Mini App openInvoice; subscriptions later.
+
+## Native payment SDK
+Matched native helpers and four real framework Stars scenarios added; CI pending. Next local invoice links, Mini App openInvoice and recurring subscription fixtures.
