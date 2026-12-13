@@ -39,7 +39,13 @@ try{
    assert.equal(response.status(),200);
    assert.equal(await page.locator('h1').count(),1);
    assert.equal(await page.locator('main').isVisible(),true);
-   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,p.path+' overflow at '+width);
+   const layout=await page.evaluate(()=>({
+    width:document.documentElement.scrollWidth,viewport:innerWidth,
+    offenders:[...document.querySelectorAll('main *,.mast *,.foot *')].filter(el=>{
+     const box=el.getBoundingClientRect();return box.right>innerWidth+1&&!el.closest('.table-wrap');
+    }).slice(0,10).map(el=>({tag:el.tagName,className:typeof el.className==='string'?el.className:'svg',right:Math.round(el.getBoundingClientRect().right)}))
+   }));
+   assert.ok(layout.width<=layout.viewport+1,p.path+' overflow at '+width+': '+JSON.stringify(layout));
    assert.equal(await page.locator('meta[name="robots"]').getAttribute('content'),'noindex, follow');
    if(dir&&(width===1440||width===390))await page.screenshot({path:join(dir,'public-'+(p.path.replaceAll('/','')||'home')+'-'+width+'.png'),fullPage:true,animations:'disabled'});
   }
