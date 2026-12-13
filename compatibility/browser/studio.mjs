@@ -15,6 +15,11 @@ try{
  await page.goto(sandbox.studioUrl);
  const theme=await page.evaluate(()=>({scheme:getComputedStyle(document.documentElement).colorScheme,body:getComputedStyle(document.body).backgroundColor,panel:getComputedStyle(document.querySelector('.accounts')).backgroundColor,input:getComputedStyle(document.querySelector('#key')).backgroundColor,button:getComputedStyle(document.querySelector('#connect button')).backgroundColor,logo:document.querySelector('.brand img').getAttribute('src'),loaded:document.querySelector('.brand img').complete&&document.querySelector('.brand img').naturalWidth>0}));
  assert.deepEqual(theme,{scheme:'dark',body:'rgb(8, 12, 20)',panel:'rgb(15, 23, 37)',input:'rgb(10, 18, 32)',button:'rgb(231, 239, 255)',logo:'/studio/logo.svg',loaded:true});
+ await page.keyboard.press('Tab');
+ assert.equal(await page.evaluate(()=>{const a=document.querySelector('.skip');const r=a.getBoundingClientRect();return document.activeElement===a&&r.width>0&&r.height>0&&document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)===a}),true,'Skip link must be visible above the header');
+ await page.keyboard.press('Enter');
+ assert.equal(await page.evaluate(()=>document.activeElement.id),'studio-main');
+ await page.goto(sandbox.studioUrl.split('#')[0]);
  const openView=async id=>{
   await page.locator('#nav-'+id).click();
   await page.waitForFunction(id=>!document.getElementById(id).hidden,id);
@@ -324,11 +329,18 @@ try{
  assert.equal(await page.locator('#nav-workspace-view').getAttribute('aria-current'),'page');
  for(const width of [1440,768,390]){
   await page.setViewportSize({width,height:900});
+  assert.equal(await page.locator('.studio-header').evaluate(el=>getComputedStyle(el).position),width===390?'static':'sticky');
   for(const id of ['workspace-view','automation','api-inspector','bot-configuration','business-workspace','mini-app-workspace','stars-workspace']){
    await openView(id);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,'Horizontal overflow '+id+' at '+width);
    assert.equal(await page.locator('#connection').isVisible(),true);
-   if(id==='api-inspector')assert.equal(await page.locator('#'+id+' .trace-scroll').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(10, 18, 32)');
+   if(id==='api-inspector'){
+    const journal=page.getByRole('region',{name:'Bot API request journal'});
+    assert.equal(await journal.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(10, 18, 32)');
+    await journal.focus();
+    assert.equal(await journal.evaluate(el=>document.activeElement===el&&el.tabIndex===0),true);
+    if(width===390){await page.keyboard.press('ArrowRight');await page.waitForFunction(()=>document.querySelector('.trace-scroll').scrollLeft>0);}
+   }
    else if(id!=='workspace-view')assert.equal(await page.locator('#'+id+' .tool-panel').first().evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(15, 23, 37)');
    if(screenshotDir&&(width===1440||width===390)){
     // Synthetic fixtures only; signed init data and control key stay hidden.

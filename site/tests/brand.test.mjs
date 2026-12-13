@@ -38,3 +38,12 @@ test('Relay Studio matches the current desktop landing palette and contrast',()=
  assert.ok((Math.max(x,y)+0.05)/(Math.min(x,y)+0.05)>=3,'input border');
  assert.match(read(runtime+'style.css'),/color-scheme:dark/);
 });
+
+test('Studio keeps keyboard access and section labels consistent',()=>{
+ const html=read(runtime+'index.html'),css=read(runtime+'style.css');
+ assert.match(html,/<div class="trace-scroll" role="region" aria-label="Bot API request journal" tabindex="0">/);
+ assert.match(css,/\.skip:focus\{[^}]*position:fixed[^}]*z-index:30/);
+ assert.match(css,/\.trace-scroll:focus-visible\{[^}]*outline:/);
+ assert.deepEqual([...html.matchAll(/DEVELOPER TOOLS \/ (\d+)/g)].map(m=>m[1]),['02','03','04','05','06','07']);
+ assert.match(css,/@media\(max-width:600px\)\{[^}]*\.studio-header\{position:static/);
+});

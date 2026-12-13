@@ -146,3 +146,10 @@ button:disabled{opacity:.55}
 .skip:focus{background:var(--relay-action);color:var(--relay-action-ink)}
 @media(max-width:600px){.brand strong{font-size:20px}.brand img{width:36px;height:36px}.connection-form button,#disconnect{padding-inline:15px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+/* Keep keyboard navigation visible above the sticky desktop chrome. */
+html{scroll-padding-top:calc(var(--header-height) + 12px)}
+[data-workspace-view]{scroll-margin-top:12px}
+.skip:focus{position:fixed;z-index:30;top:12px;left:12px;padding:12px 16px;border-radius:8px;outline:3px solid var(--relay-focus);outline-offset:3px}
+.trace-scroll:focus-visible{outline:3px solid var(--relay-focus);outline-offset:2px}
+@media(max-width:600px){.studio-header{position:static}html{scroll-padding-top:12px}}
