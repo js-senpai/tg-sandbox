@@ -341,6 +341,21 @@ class SandboxTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "HTTP 403"):
                 root.mini_app_launch(100001, url)
 
+    def test_mini_app_cloud_storage(self):
+        with Sandbox.start(BINARY) as root:
+            url = "http://127.0.0.1:3000/app"
+            uid = root.create_user("Storage User")["user"]["id"]
+            with root.create_bot("Storage Bot", "storage_sdk_bot") as child:
+                child.attach_user(uid, root.bot_id)
+                root.allow_mini_app(url)
+                child.allow_mini_app(url)
+                self.assertTrue(root.mini_app_storage(uid, url, "set", key="answer", value="42"))
+                self.assertEqual(root.mini_app_storage(uid, url, "get", keys=["answer", "missing"]), {"answer": "42", "missing": ""})
+                self.assertEqual(child.mini_app_storage(uid, url, "get_keys"), [])
+                self.assertTrue(root.mini_app_storage(uid, url, "remove", keys=["answer"]))
+                self.assertEqual(root.mini_app_storage(uid, url, "get_keys"), [])
+                self.assertEqual(root.messages(), [])
+
     def test_missing_binary(self):
         with self.assertRaises(OSError):
             Sandbox.start(BINARY + ".missing")

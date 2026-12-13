@@ -82,7 +82,7 @@ export function installWebApp(manifest,{target=globalThis.window,onSendData,onSt
   active();if(!dimension(h)||!dimension(w)||typeof stable!=='boolean')throw Error('Invalid viewport');
   height=h;width=w;if(stable)stableHeight=h;syncCSS();emit('viewportChanged',{isStateStable:stable});
  }
- const storageKey=k=>typeof k==='string'&&/^[A-Za-z0-9_-]{1,128}$/.test(k);
+ const storageKey=k=>typeof k==='string'&&k.length>=1&&k.length<=128&&!/[^A-Za-z0-9_-]/.test(k);
  function storageKeys(keys){
   if(!Array.isArray(keys)||keys.length<1||keys.length>128||!keys.every(storageKey)||new Set(keys).size!==keys.length)throw Error('Invalid CloudStorage keys');
   return [...keys];

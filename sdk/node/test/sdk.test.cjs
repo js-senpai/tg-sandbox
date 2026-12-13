@@ -308,3 +308,31 @@ test('Mini App launch is scoped and signed',async()=>{
   await assert.rejects(root.miniAppLaunch(100001,url),/HTTP 403/);
  }finally{await root.stop()}
 });
+
+test('WebApp CloudStorage through native runtime and scoped SDK',async()=>{
+ const {installWebApp}=await import('../webapp.mjs');
+ const root=await Sandbox.start({binary});
+ const url='http://127.0.0.1:3000/app';
+ try{
+  const uid=(await root.createUser({first_name:'Storage User'})).user.id;
+  const child=await root.createBot({first_name:'Storage Bot',username:'storage_sdk_bot'});
+  try{
+   await child.attachUser(uid,root.botId);
+   await root.allowMiniApp(url);
+   await child.allowMiniApp(url);
+   const launch=await root.miniAppLaunch(uid,url);
+   const target={location:{href:url}};
+   const host=installWebApp(launch,{target,onStorage:op=>root.miniAppStorage(uid,url,op)});
+   const storage=target.Telegram.WebApp.CloudStorage;
+   const run=(method,...args)=>new Promise((resolve,reject)=>storage[method](...args,(err,value)=>err?reject(Error(err)):resolve(value)));
+   assert.equal(await run('setItem','answer','42'),true);
+   assert.equal(await run('getItem','answer'),'42');
+   assert.deepEqual(await child.miniAppStorage(uid,url,{operation:'get',keys:['answer']}),{answer:''});
+   assert.deepEqual(await root.miniAppStorage(uid,url,{operation:'get_keys'}),['answer']);
+   await root.allowMiniApp('');
+   await assert.rejects(run('getItem','answer'),/CloudStorage operation failed/);
+   host.dispose();
+   assert.deepEqual(await root.messages(),[]);
+  }finally{await child.stop()}
+ }finally{await root.stop()}
+});

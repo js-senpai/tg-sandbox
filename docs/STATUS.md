@@ -193,3 +193,5 @@ Dependency-free browser ESM tg-sandbox/webapp subpath, exact current local URL a
 
 ## Mini App CloudStorage (CI pending)
 Persistent bot/user scoped storage under authenticated exact URL authorization, set/get/remove/get_keys, bounded keys and values, 1024 keys/user, 1 MiB raw aggregate/bot, batches up to 128, atomic snapshot mutation/rollback, no chat contact. Browser callback facade uses explicit async host transport, no credentials or scope parameters from app. Node/Python SDK helpers. Test-first 871109dee0cec2fe1c5176f479d8975aea3a6f6f. Browser runner, DeviceStorage/SecureStorage and actual network isolation remain outstanding. Independent QA unavailable.
+
+- Added native Node bridge-to-runtime CloudStorage roundtrip with explicit scope, revocation and child isolation, plus Python native SDK storage scenario. Tightened browser key validation to reject trailing newline consistently with Go. CI pending; DOM stub, not real browser evidence.
