@@ -1,5 +1,7 @@
 # TG Sandbox
 
+**Active development:** [canonical handoff](docs/HANDOFF.md) · [release checklist](docs/RELEASE-CHECKLIST.md). Continue on `integration/relay-release`; do not reimplement the runtime on older design branches.
+
 **Test the bot. Not your Telegram account.**
 
 TG Sandbox is an independent, local-first Telegram Bot API emulator and developer toolkit designed for Python, Node.js, CI and AI-assisted development.

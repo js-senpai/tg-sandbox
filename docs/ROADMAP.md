@@ -245,3 +245,6 @@ Selected graph evidence passed across three targets; no testdata selected. Added
 
 ## Current priority: unified Relay integration
 Follow HANDOFF.md and RELEASE-CHECKLIST.md on integration/relay-release. No duplicate implementation; integrate only owner-design surface into the mature runtime. Verify all gates before RC1.
+
+## Canonical continuation
+Relay public design and full functional runtime integrated in integration/relay-release (710deb0, 902c323). Read HANDOFF.md and RELEASE-CHECKLIST.md; next verify integration CI, fix pre-existing wheel notices, license/provenance and RC1. Do not restart on stale branches.

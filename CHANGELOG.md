@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — 2026-12-13
+- Integrated owner Relay landing, documentation portal and scroll-driven presentation with full runtime/SDK history in a dedicated branch; retained SEO/preflight and security gates (CI pending).
 - Established canonical integration handoff and release checklist to prevent duplicated work across branches.
 - Added exact reviewed third-party notice bundles to native development artifacts and archive/install verification (CI pending).
 - Adopted exact audited fixture locks, locked advisory CI passed, and added package graph evidence for native license review; no publication or license clearance.

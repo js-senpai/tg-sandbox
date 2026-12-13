@@ -6,8 +6,8 @@ Status: pre-alpha, source development; no publication authorized. Checked items 
 - [x] Eight workflows green on 5bac909a64f1dc6fa191d9a82cd70c483ac6b11b.
 - [x] Audited fixture locks and locked regression passed at ebcc77f; Python Linux 3.12 version pins only, not wheel hashes.
 - [x] Owner Relay design and docs portal source identified at 88a1328; isolated design branch evidence in its STATUS history.
-- [ ] Native notice bundle e8cf1ee packaging CI and archive/install bytes verified; remaining embedded/standard library provenance reviewed.
-- [ ] Selective integration: Relay site + full runtime; no duplicate runtime, no loss of SDKs, Go security/locks or tests.
+- [ ] Native notice bundle e8cf1ee packaging CI failed at wheel notice count on three hosts (49121153526); repair and verify archive/install bytes. Remaining embedded/standard library provenance review.
+- [x] Selective integration committed: 710deb0 + 902c323; diff against dev confirms no changes to runtime outside Studio presentation, cmd, SDKs, Go modules or fixture locks. Integrated regression still pending.
 - [ ] Accurate public compatibility/version evidence; semantic docs, llms.txt/full, canonical/sitemap/preview noindex, constrained CSP, deterministic preflight.
 - [ ] Chromium real motion, reduced-motion/no-JS fallback, all docs routes, 320px through desktop, no external requests; inspect screenshots and accessibility.
 - [ ] All eight integrated CI workflows green; independent review where available; record exact HEAD and run IDs.
