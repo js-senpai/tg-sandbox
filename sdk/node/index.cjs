@@ -115,6 +115,11 @@ class Sandbox {
  #ensure(){if(this.#closed)throw Error('Sandbox client is closed')}
  async #verify(){const h=await request(this.apiRoot,'/health');if(h?.status!=='ready'||h.protocol_version!==1)throw Error('Sandbox protocol mismatch');const bot=await this.botApi('getMe');if(bot?.is_bot!==true)throw Error('Invalid sandbox bot');await this.messages()}
  async botApi(method,params={}){this.#ensure();if(typeof method!=='string'||! /^[A-Za-z][A-Za-z0-9]*$/.test(method))throw Error('Invalid Bot API method');return request(this.apiRoot,'/bot'+this.token+'/'+method,params)}
+ async #snapshot(action,name){this.#ensure();return request(this.apiRoot,this.#control('/snapshots'),action===undefined?undefined:{action,name},this.config.control_key)}
+ async listSnapshots(){return this.#snapshot()}
+ async createSnapshot(name){return this.#snapshot('create',name)}
+ async restoreSnapshot(name){return this.#snapshot('restore',name)}
+ async deleteSnapshot(name){return this.#snapshot('delete',name)}
  async runScenario(plan){this.#ensure();if(!plan||typeof plan!=='object'||Array.isArray(plan))throw Error('Invalid scenario plan');return request(this.apiRoot,this.#control('/scenarios/run'),plan,this.config.control_key)}
  async sendMessage(text,userId){this.#ensure();return request(this.apiRoot,this.#control('/messages'),{text,...(userId===undefined?{}:{user_id:userId})},this.config.control_key)}
  async createUser(profile){this.#ensure();return request(this.apiRoot,this.#control('/users'),profile,this.config.control_key)}

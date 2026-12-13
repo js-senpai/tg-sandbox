@@ -152,3 +152,6 @@ Matched SDK APIs and real framework polling scenario fixtures implemented; CI pe
 
 ## Local snapshots v1
 Single-bot capture/restore and atomic SQLite rollback implemented; CI pending. Next SDK wrappers, replay verification and multi-bot design.
+
+## Native snapshot SDK and replay
+Native SDK methods and replay/capacity/stale-writer tests implemented; CI pending. Next fixed-topology multi-bot snapshots; no cross-process snapshot export yet.

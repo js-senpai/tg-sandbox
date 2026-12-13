@@ -306,6 +306,22 @@ class Sandbox:
             raise ValueError("Invalid Bot API method")
         return self._request("/bot" + self.token + "/" + method, params)
 
+    def _snapshot(self, action=None, name=None):
+        body = None if action is None else {"action": action, "name": name}
+        return self._request(self._control("/snapshots"), body, self.config["control_key"])
+
+    def list_snapshots(self):
+        return self._snapshot()
+
+    def create_snapshot(self, name):
+        return self._snapshot("create", name)
+
+    def restore_snapshot(self, name):
+        return self._snapshot("restore", name)
+
+    def delete_snapshot(self, name):
+        return self._snapshot("delete", name)
+
     def run_scenario(self, plan):
         if not isinstance(plan, dict):
             raise ValueError("Invalid scenario plan")
