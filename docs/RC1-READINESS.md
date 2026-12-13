@@ -22,6 +22,10 @@ Packaging jobs 151159359791 (Linux x64), 151159360027 (macOS ARM64), and 1511593
 
 Migration and backup-based rollback was verified using the historical v1 source fixture and current v2 runtime on Linux. It is not an arbitrary-version upgrade/downgrade promise. Browser CI and prior contact-sheet review are evidence for the selected routes/widths and motion cases, not independent accessibility certification.
 
+## Scope decision — 2026-12-13
+
+Owner scope decision (2026-12-13): keep one proportionate license/brand checklist. Preserve existing license evidence, notice bundle and CI checks; do not repeat completed source/header, marker, DWARF, inventory or archive investigations or build new audit tooling without a concrete new finding or relevant dependency/artifact change. No mandatory paid consultation, external certification, trademark registration or speculative legal work. Technical RC1 work may proceed using unpublished development artifacts. Public redistribution remains gated on actual applicable obligations for the pinned modernc code, required notices/source or other conditions, reconciliation of the project license and explicit publication approval. Unresolved obligations are not waived or deemed cleared.
+
 ## Public release blockers
 
 | Gate | State | Closure criteria |
@@ -29,7 +33,7 @@ Migration and backup-based rollback was verified using the historical v1 source 
 | Generated modernc dependency provenance and redistribution | Open | Determine applicable obligations for the pinned selected code; include all required notices/source/conditions or choose a separately reviewed technical alternative. Comment classification alone is insufficient. |
 | Project license and brand | Owner decision | Review PR #2 and reconcile approved license with source and packaging; confirm original Relay Gate mark/name. No trademark clearance is claimed. |
 | Independent review | Open | Independent review of runtime and browser trust boundaries and accessibility, with findings triaged; current CI does not substitute for this review. |
-| Final candidate verification | Pending | Freeze a specific candidate commit, rerun nine workflows, verify exact artifact hashes and release notes. Do not silently promote an earlier build. |
+| Final candidate verification | Pending (technical work may proceed) | Freeze a specific unpublished candidate commit, rerun nine workflows, verify exact artifact hashes and release notes. Do not silently promote an earlier build. |
 | Publication and deployment | Not authorized | Explicit owner approval before public npm/PyPI/GitHub release, production deployment or protected-branch merge. |
 
 ## Supported scope

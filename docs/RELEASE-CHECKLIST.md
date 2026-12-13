@@ -1,6 +1,8 @@
 # Release checklist
 
-Status: pre-alpha, source development; no publication authorized. Checked items describe verified prior baselines, not a certification of the integration branch.
+Status: technical RC1 preparation; unpublished development only, no publication authorized. Checked items describe verified prior baselines, not certification.
+
+Owner scope decision (2026-12-13): keep one proportionate license/brand checklist. Preserve existing license evidence, notice bundle and CI checks; do not repeat completed source/header, marker, DWARF, inventory or archive investigations or build new audit tooling without a concrete new finding or relevant dependency/artifact change. No mandatory paid consultation, external certification, trademark registration or speculative legal work. Technical RC1 work may proceed using unpublished development artifacts. Public redistribution remains gated on actual applicable obligations for the pinned modernc code, required notices/source or other conditions, reconciliation of the project license and explicit publication approval. Unresolved obligations are not waived or deemed cleared.
 
 - [x] One Go runtime, native Node/Python SDK lifecycle, framework fixtures, SQLite, Studio, Business, Mini Apps, Stars, MCP, scenarios/snapshots and faults — evidence in STATUS.md.
 - [x] Eight workflows green on 5bac909a64f1dc6fa191d9a82cd70c483ac6b11b.
@@ -9,12 +11,12 @@ Status: pre-alpha, source development; no publication authorized. Checked items 
 - [x] Development native notice bundle verified on all three hosts at 70aa3f9 (49125951611); exact archive and offline installed hashes. Wheel spread path corrected.
 - [x] Reviewed selected standard-library ancestor candidate bytes from packaging 49126756221; expanded fingerprint gate; local TDD and all three archived inventory staging checks passed (33/33/32 files).
 - [x] Expanded notice bundle packaging and offline installed checks passed on all three hosts at 3639a0e (49130258295).
-- [ ] Resolve selected modernc GNU-marker upstream provenance and applicable notices before public redistribution; classification verified at fc0e05d, applicable obligations unresolved.
+- [x] Selected modernc GNU-marker source provenance investigated; exact bytes later matched at 9e039dd. Applicable obligations are tracked once in the public-distribution checklist below.
 - [x] Selective integration committed: 710deb0 + 902c323; diff against dev confirms no changes to runtime outside Studio presentation, cmd, SDKs, Go modules or fixture locks. Integrated regression still pending.
 - [x] Foundation static tests and preflight passed 49125464709 and 49125571253; final candidate rerun required. Accurate public compatibility and LLM/SEO output retained.
 - [x] Chromium motion, reduced-motion/no-JS, 16 routes x 4 widths and no external requests passed 49125951557; contact sheets inspected (12 public/14 Studio). Independent accessibility/visual review remains open.
 - [x] All eight integrated workflows green at 70aa3f9; evidence in HANDOFF.md and STATUS.md. Final candidate regression and independent review remain open.
-- [ ] Owner review of original mark and name; approve and reconcile license PR #2; review and bundle applicable notices, no trademark clearance claim.
+- [ ] Reconcile Apache-2.0 project license (PR #2) and package metadata; retain original mark/name and independent-project disclaimer. No trademark clearance claim.
 - [x] All eight workflow categories green at cddab67 (IDs in STATUS.md); selected GNU-marker contexts matched provenance reports, legal review remains open.
 - [x] Real historical v1 -> current v2 migration and backup-based rollback passed on Linux at c0a5efa (49131176957), including old binary rejection and preserved upgraded file.
 - [x] All nine workflows green at c0a5efa (STATUS.md); final candidate rerun after further changes required.
@@ -25,10 +27,14 @@ Status: pre-alpha, source development; no publication authorized. Checked items 
 
 - [x] Native artifact and installed executable SHA-256 consistency gate passed on all three hosts at f451864 (49139019588).
 - [x] All nine workflows green at f451864; [RC1 readiness](RC1-READINESS.md) records exact evidence and remaining blockers.
-- [ ] Freeze final candidate after remaining release gates; verify its own CI/artifacts. Do not publish earlier artifacts.
+- [ ] Freeze an unpublished technical candidate after technical gates; verify its own CI/artifacts. Public distribution is separately gated below.
 
 - [x] All nine workflows green at ffb61fe; verified three native binaries against build manifests and examined selected-source DWARF records.
-- [ ] Resolve actual applicable redistribution obligations using linked-code evidence; see docs/plans/2026-12-13-linked-code-provenance.md. Do not treat zero line records as clearance.
+- [x] Linked-code evidence collected; preserved in docs/plans/2026-12-13-linked-code-provenance.md. Zero line records are not clearance.
 
 - [x] Retrieve and match complete source bytes for all five previously flagged modernc files; exact source report identifies additional wrapped LGPL notices (not a clearance).
-- [ ] Independent determination of applicable terms and fulfillment of resulting distribution obligations; owner decision on current pins versus an isolated paired dependency evaluation. See docs/plans/2026-12-13-exact-generated-source-review.md.
+- [x] Nine workflow categories passed on 9e039dd (run IDs in STATUS.md).
+
+## Single remaining public-distribution license gate
+
+- [ ] Retain verified existing notice bundles and automated checks; complete only missing applicable notices/source or other conditions for actual redistributed artifacts. The pinned modernc generated-code obligations remain unresolved (see docs/plans/2026-12-13-exact-generated-source-review.md). Do not treat the existing evidence as clearance. No mandatory repeat audit or new audit tooling; a focused review or separately authorized technical alternative only if necessary to resolve this concrete blocker. Until resolved, do not publicly redistribute affected native artifacts.

@@ -251,3 +251,10 @@ Relay public design and full functional runtime integrated in integration/relay-
 
 ## Integrated regression verified
 All eight workflows green at 70aa3f9. Native archive/install notices and Relay motion/no-JS browser checks passed. Next selected standard library and generated-source provenance review, additional notice bundle if applicable, owner legal/brand gate and RC1. Do not restart earlier work.
+
+
+## Owner-directed RC1 scope simplification — 2026-12-13
+
+Owner scope decision (2026-12-13): keep one proportionate license/brand checklist. Preserve existing license evidence, notice bundle and CI checks; do not repeat completed source/header, marker, DWARF, inventory or archive investigations or build new audit tooling without a concrete new finding or relevant dependency/artifact change. No mandatory paid consultation, external certification, trademark registration or speculative legal work. Technical RC1 work may proceed using unpublished development artifacts. Public redistribution remains gated on actual applicable obligations for the pinned modernc code, required notices/source or other conditions, reconciliation of the project license and explicit publication approval. Unresolved obligations are not waived or deemed cleared.
+
+Next: finish technical review and unpublished RC1 verification without another provenance research cycle. See HANDOFF.md and RELEASE-CHECKLIST.md for the single active checklist. Prior roadmap entries are historical.

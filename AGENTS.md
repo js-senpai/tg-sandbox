@@ -11,6 +11,10 @@ All project artifacts, code comments, documentation, commits and agent handoffs 
 ## Current delivery priority
 Functionality first (owner direction 2026-12-12): build and verify core protocol, native SDKs, framework integration, Business and automation before final landing/Studio visual design. Existing UI remains a debugging surface.
 
+## Proportionate release work
+
+Owner scope decision (2026-12-13): keep one proportionate license/brand checklist. Preserve existing license evidence, notice bundle and CI checks; do not repeat completed source/header, marker, DWARF, inventory or archive investigations or build new audit tooling without a concrete new finding or relevant dependency/artifact change. No mandatory paid consultation, external certification, trademark registration or speculative legal work. Technical RC1 work may proceed using unpublished development artifacts. Public redistribution remains gated on actual applicable obligations for the pinned modernc code, required notices/source or other conditions, reconciliation of the project license and explicit publication approval. Unresolved obligations are not waived or deemed cleared.
+
 ## Non-negotiable engineering rules
 - One Go runtime; Python and Node SDKs manage the same binary and use a versioned HTTP Control API. Do not duplicate Telegram behavior in adapters.
 - Bot API wire compatibility is distinct from MTProto. No claim of compatibility without versioned, executable integration evidence.
