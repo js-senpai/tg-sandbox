@@ -280,16 +280,20 @@ try{
  console.log('Studio checkpoint: disconnect and reconnect');
  await page.locator('#disconnect').click();
  await page.waitForFunction(()=>document.querySelector('#connection').textContent==='Disconnected');
- assert.equal(await page.locator('#stars-loaded').isDisabled(),true);
- assert.equal(await page.locator('#business-loaded').isDisabled(),true);
+ assert.equal(await page.locator('#stars-loaded').evaluate(el=>el.disabled),true);
+ assert.equal(await page.locator('#stars-balance-save').isDisabled(),true);
+ assert.equal(await page.locator('#business-loaded').evaluate(el=>el.disabled),true);
+ assert.equal(await page.locator('#business-owner-save').isDisabled(),true);
  assert.equal(await page.locator('#profile-save').isDisabled(),true);
  assert.equal(await page.locator('#mini-init-data').inputValue(),'');
  assert.equal(await page.locator('#messages .message').count(),0);
  await page.locator('#key').fill(sandbox.config.control_key);
  await page.locator('#connect button').click();
  await page.waitForFunction(()=>!document.querySelector('#scenario-run').disabled);
- assert.equal(await page.locator('#stars-loaded').isDisabled(),true);
- assert.equal(await page.locator('#business-loaded').isDisabled(),true);
+ assert.equal(await page.locator('#stars-loaded').evaluate(el=>el.disabled),true);
+ assert.equal(await page.locator('#stars-balance-save').isDisabled(),true);
+ assert.equal(await page.locator('#business-loaded').evaluate(el=>el.disabled),true);
+ assert.equal(await page.locator('#business-owner-save').isDisabled(),true);
  assert.deepEqual(errors,[]);
  console.log('Studio automation: scoped scenario, JSON validation, faults and restore passed');
 }finally{if(browser)await browser.close();await sandbox.stop()}

@@ -295,3 +295,6 @@ Persistent nonresolving https://tg-sandbox.invalid/invoice/{bot}-{sequence} temp
 
 ## Studio session stabilization
 - Added explicit disconnect; reset loaded chat/account, profile, Business, Mini App, Stars, trace, fault and snapshot views on disconnect/reconnect while retaining authored scenario steps. Generation invalidation prevents in-flight history responses from repopulating cleared UI. Connect/disconnect button gating and canonical signed/unsigned IDs tightened; Mini App URL rejects trailing newline. VM and Chromium regression tests added. Foundation on ba6a7f3 passed; complete CI for this slice pending. No visual redesign or deployment; independent QA unavailable.
+
+## Studio disconnect browser regression
+- Head 2e4b157 browser reached disconnect after all previous functional checkpoints, then failed on `locator.isDisabled()` for a nested fieldset (line 283). Playwright's disabled semantics for a fieldset locator are not used as a proxy for its DOM disabled property. Assert the property directly and independently assert that an actual nested action button is disabled, both after disconnect and reconnect. This preserves the behavioral assertion; CI confirmation pending.
