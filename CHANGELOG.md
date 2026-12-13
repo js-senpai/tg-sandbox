@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — 2026-12-13
+- Added Studio virtual Stars workspace with balance, checkout, receipt history, subscription and clock controls (CI pending).
 - Added Studio Mini App test console with scoped launch, CloudStorage and sendData fixtures (CI pending).
 - Added Studio Business workspace for synthetic owner/connection, rights, chat, customer messages and virtual clock (CI pending).
 - Fixed nil reply keyboard map after restoring an empty snapshot; added multi-bot regression coverage (CI pending).

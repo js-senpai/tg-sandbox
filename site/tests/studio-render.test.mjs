@@ -68,3 +68,11 @@ test('Mini App console permits only canonical literal local destinations',()=>{
  context.location={origin:'http://127.0.0.1:3000'};
  assert.equal(vm.runInContext("validMiniURL('http://127.0.0.1:3000/app')",context),false);
 });
+
+test('Studio Stars balance queries use the fixed user_id parameter',async()=>{
+ const {context,requests}=studio();
+ await vm.runInContext("api('GET',undefined,'payments/balance','123456',false,'100001')",context);
+ await assert.rejects(vm.runInContext("api('GET',undefined,'payments/balance','123456',false,'-1001')",context),/Invalid local control route/);
+ await assert.rejects(vm.runInContext("api('GET',undefined,'payments/balance?user_id=100001','123456')",context),/Invalid local control route/);
+ assert.equal(requests[0].url,'/sandbox/v1/bots/123456/payments/balance?user_id=100001');
+});

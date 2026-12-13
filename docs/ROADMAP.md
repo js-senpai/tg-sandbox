@@ -197,3 +197,6 @@ Business owner/connection/rights, chat, incoming message lifecycle, read history
 
 ## Studio Mini App test console
 Launch configuration, signed fixture data, CloudStorage and sendData controls implemented; CI pending. Actual app execution via existing SDK Chromium runner, not embedded in Studio. Next Stars and Payments UI.
+
+## Studio virtual Stars workspace
+Virtual customer balance, checkout, receipts, subscription and payment clock controls implemented; CI pending. Merchant settlement stays with the bot under test. Next regression stabilization and visual system.

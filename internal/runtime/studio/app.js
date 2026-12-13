@@ -8,20 +8,21 @@ const activeChat=()=>workspaceGroup||workspaceUser;
 const activity=[];
 function record(text){activity.unshift(new Date().toLocaleTimeString()+'  '+text);$('activity').textContent=activity.slice(0,12).join('\n');}
 function status(text){$('status').textContent=text;}
-function connected(value){isConnected=value;$('connection').textContent=value?'Local runtime connected':'Disconnected';$('message').disabled=!value||toolsBusy||chatSending||!workspaceUser;$('send').disabled=!value||toolsBusy||chatSending||!workspaceUser;$('workspace-controls').disabled=!value||toolsBusy||chatSending;$('trace-controls').disabled=!value||toolsBusy||chatSending;$('profile-controls').disabled=!value||toolsBusy||chatSending;$('business-controls').disabled=!value||toolsBusy||chatSending;$('mini-controls').disabled=!value||toolsBusy||chatSending;if(!value)invalidateMini();$('automation-controls').disabled=!value||toolsBusy||chatSending;$('scenario-run').disabled=!value||toolsBusy||chatSending;$('connect').querySelector?.('button')?.toggleAttribute('disabled',toolsBusy);}
+function connected(value){isConnected=value;$('connection').textContent=value?'Local runtime connected':'Disconnected';$('message').disabled=!value||toolsBusy||chatSending||!workspaceUser;$('send').disabled=!value||toolsBusy||chatSending||!workspaceUser;$('workspace-controls').disabled=!value||toolsBusy||chatSending;$('trace-controls').disabled=!value||toolsBusy||chatSending;$('profile-controls').disabled=!value||toolsBusy||chatSending;$('business-controls').disabled=!value||toolsBusy||chatSending;$('mini-controls').disabled=!value||toolsBusy||chatSending;$('stars-controls').disabled=!value||toolsBusy||chatSending;if(!value){invalidateMini();invalidateStars()}$('automation-controls').disabled=!value||toolsBusy||chatSending;$('scenario-run').disabled=!value||toolsBusy||chatSending;$('connect').querySelector?.('button')?.toggleAttribute('disabled',toolsBusy);}
 const businessRoutes=['business/eligibility','business/accounts','business/connections','business/chats','business/messages','business/reads','business/edit','business/delete','business/clock'];
 const miniRoutes=['mini-app/allow','mini-app/launch','mini-app/storage','mini-app/data'];
-const controlRoutes=new Set(['messages','bots','users','groups','groups/privacy','callbacks','keyboards','scenarios/run','scenarios/validate','snapshots','faults','api-traces','bot-profile',...businessRoutes,...miniRoutes]);
+const starsRoutes=['payments/balance','payments/checkout','payments/link-checkout','payments/link-status','payments/subscription','payments/clock'];
+const controlRoutes=new Set(['messages','bots','users','groups','groups/privacy','callbacks','keyboards','scenarios/run','scenarios/validate','snapshots','faults','api-traces','bot-profile',...businessRoutes,...miniRoutes,...starsRoutes]);
 const safeID=value=>/^[1-9][0-9]*$/.test(String(value))&&Number.isSafeInteger(Number(value));
 const safeGroupID=value=>/^-[1-9][0-9]*$/.test(String(value))&&Number.isSafeInteger(Number(value));
 async function api(method,body,path='messages',scope='',raw=false,chat='',connection=''){
  const accountRoute=/^users\/([1-9][0-9]*)\/(settings|attach)$/.exec(path);
  const groupRoute=/^groups\/(-[1-9][0-9]*)(?:\/(members|messages|attach))?$/.exec(path);
  const dynamic=(accountRoute&&safeID(accountRoute[1]))||(groupRoute&&safeGroupID(groupRoute[1]));
- if((!controlRoutes.has(path)&&!dynamic)||scope&&(!safeID(scope)||!(dynamic||['messages','users','groups','groups/privacy','callbacks','keyboards','scenarios/run','scenarios/validate','faults','api-traces','bot-profile',...businessRoutes,...miniRoutes].includes(path)))||chat&&(method!=='GET'||!((path==='messages'&&(safeID(chat)||safeGroupID(chat)))||(path==='keyboards'&&safeID(chat)))))throw Error('Invalid local control route');
+ if((!controlRoutes.has(path)&&!dynamic)||scope&&(!safeID(scope)||!(dynamic||['messages','users','groups','groups/privacy','callbacks','keyboards','scenarios/run','scenarios/validate','faults','api-traces','bot-profile',...businessRoutes,...miniRoutes,...starsRoutes].includes(path)))||chat&&(method!=='GET'||!((path==='messages'&&(safeID(chat)||safeGroupID(chat)))||(['keyboards','payments/balance'].includes(path)&&safeID(chat)))))throw Error('Invalid local control route');
  if(connection&&(!scope||method!=='GET'||chat||!['business/messages','business/reads'].includes(path)||!/^sandbox-business-[1-9][0-9]*-[1-9][0-9]*$/.test(connection)||!connection.startsWith('sandbox-business-'+scope+'-')))throw Error('Invalid local business route');
  if(method==='GET'&&['business/messages','business/reads'].includes(path)&&!connection)throw Error('Business connection required');
- const url='/sandbox/v1/'+(scope?'bots/'+scope+'/':'')+path+(chat?'?chat_id='+chat:connection?'?business_connection_id='+encodeURIComponent(connection):'');
+ const url='/sandbox/v1/'+(scope?'bots/'+scope+'/':'')+path+(chat?(path==='payments/balance'?'?user_id=':'?chat_id=')+chat:connection?'?business_connection_id='+encodeURIComponent(connection):'');
  const res=await fetch(url,{method,headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},credentials:'same-origin',redirect:'error',...(body!==undefined?{body:raw?body:JSON.stringify(body)}:{})});
  if(!res.ok)throw Error('Request failed (HTTP '+res.status+')');
  const data=await res.json();if(!data.ok)throw Error('Invalid runtime response');return data.result;
@@ -149,6 +150,9 @@ async function loadBots(){
  const previousMiniBot=$('mini-bot').value;
  const nextMiniBot=fillBotSelect('mini-bot',previousMiniBot);
  if(nextMiniBot!==previousMiniBot)invalidateMini();
+ const previousStarsBot=$('stars-bot').value;
+ const nextStarsBot=fillBotSelect('stars-bot',previousStarsBot);
+ if(nextStarsBot!==previousStarsBot)invalidateStars();
  fillBotSelect('attach-source-bot',$('attach-source-bot').value,workspaceBot);
 }
 async function loadSnapshots(){
@@ -194,7 +198,7 @@ function snapshotAction(action){
  if(action==='delete'&&!confirm('Delete checkpoint '+name+'?'))return;
  return withTools('snapshot-status',async()=>{
   await api('POST',{action,name},'snapshots');
-  if(action==='restore'){invalidateProfile();invalidateBusiness();invalidateMini();lastSnapshot='';historyGeneration++;await loadAccounts();await loadGroups();await loadWorkspaceHistory();await loadFaults();setText('scenario-result','Environment restored. Reset external client offsets before replay.')}
+  if(action==='restore'){invalidateProfile();invalidateBusiness();invalidateMini();invalidateStars();lastSnapshot='';historyGeneration++;await loadAccounts();await loadGroups();await loadWorkspaceHistory();await loadFaults();setText('scenario-result','Environment restored. Reset external client offsets before replay.')}
   await loadSnapshots();setText('snapshot-status',({create:'Created',restore:'Restored',delete:'Deleted'})[action]+' '+name);record('Snapshot '+action+' accepted');
  });
 }
@@ -679,4 +683,105 @@ $('mini-data-form').addEventListener('submit',e=>{
   setText('mini-data-result','Service message #'+result.message_id+' queued');$('mini-data').value='';setText('mini-status','Data injected');
  });
 });
+let starsState=null,starsAttempt=null,starsSubscription='';
+function clearStarsSubscription(){
+ starsSubscription='';$('stars-renew').disabled=true;$('stars-subscription-save').disabled=true;
+ setText('stars-subscription-result','No subscription loaded.');
+}
+function clearStarsAttempt(){
+ starsAttempt=null;$('stars-link-status').disabled=true;setText('stars-checkout-result','No checkout submitted.');
+}
+function invalidateStars(){
+ starsState=null;$('stars-loaded').disabled=true;
+ $('stars-user').replaceChildren();$('stars-invoice').replaceChildren();
+ $('stars-charge').value='';$('stars-link').value='';clearStarsSubscription();clearStarsAttempt();
+ setText('stars-history','No payment messages loaded.');setText('stars-balance-summary','No balance loaded.');setText('stars-clock','');setText('stars-clock-result','No clock advance.');setText('stars-status','Load payments for the selected bot.');
+}
+function starsBot(){
+ const bot=$('stars-bot').value;if(!safeID(bot))throw Error('Select a bot');return bot;
+}
+function starsSelection(){
+ const bot=starsBot(),user=$('stars-user').value;
+ if(!starsState||starsState.bot!==bot||!starsState.users.some(a=>String(a.user.id)===user))throw Error('Load payments and select a user');
+ return {bot,user_id:Number(user)};
+}
+async function loadStarsUser(){
+ const {bot,user_id}=starsSelection(),uid=String(user_id),invoiceSelect=$('stars-invoice'),previous=invoiceSelect.value;
+ const [balance,messages,clock]=await Promise.all([
+  api('GET',undefined,'payments/balance',bot,false,uid),api('GET',undefined,'messages',bot,false,uid),api('GET',undefined,'payments/clock',bot)
+ ]);
+ $('stars-balance').value=String(balance.balance);
+ setText('stars-balance-summary','Balance: '+balance.balance+' XTR · reserved: '+balance.reserved+' · available: '+balance.available);
+ setText('stars-clock','Payment virtual time: '+new Date(clock.unix_time*1000).toISOString());
+ const invoices=messages.filter(m=>m.invoice),receipts=messages.filter(m=>m.successful_payment);
+ invoiceSelect.replaceChildren();
+ for(const m of invoices){
+  const option=document.createElement('option');option.value=String(m.message_id);option.textContent='#'+m.message_id+' · '+m.invoice.title+' · '+m.invoice.total_amount+' XTR';invoiceSelect.append(option);
+ }
+ invoiceSelect.value=invoices.some(m=>String(m.message_id)===previous)?previous:String(invoices[0]?.message_id??'');
+ starsState.invoiceIDs=invoices.map(m=>m.message_id);
+ setText('stars-history',invoices.length||receipts.length?messages.filter(m=>m.invoice||m.successful_payment).map(m=>{
+  const p=m.successful_payment;return m.invoice?'Invoice #'+m.message_id+' · '+m.invoice.title+' · '+m.invoice.total_amount+' XTR':'Receipt #'+m.message_id+' · '+p.total_amount+' XTR · '+p.invoice_payload+' · '+p.telegram_payment_charge_id+(p.is_recurring?' · recurring':'');
+ }).join('\n'):'No payment messages.');
+}
+async function loadStars(){
+ const bot=starsBot(),previous=$('stars-user').value;
+ const users=await api('GET',undefined,'users',bot);starsState={bot,users,invoiceIDs:[]};
+ const select=$('stars-user');select.replaceChildren();
+ for(const a of users){const option=document.createElement('option');option.value=String(a.user.id);option.textContent=a.user.first_name+' · '+a.user.id;select.append(option)}
+ select.value=users.some(a=>String(a.user.id)===previous)?previous:String(users[0]?.user.id??'');
+ if(select.value!==previous){clearStarsAttempt();clearStarsSubscription()}
+ await loadStarsUser();$('stars-loaded').disabled=false;
+}
+$('stars-bot').addEventListener('change',invalidateStars);
+$('stars-load').addEventListener('click',()=>withTools('stars-status',async()=>{await loadStars();setText('stars-status','Stars settings loaded')}));
+$('stars-user').addEventListener('change',()=>withTools('stars-status',async()=>{clearStarsAttempt();clearStarsSubscription();$('stars-charge').value='';await loadStarsUser();setText('stars-status','User selected')}));
+$('stars-balance-save').addEventListener('click',()=>withTools('stars-status',async()=>{
+ const {bot,user_id}=starsSelection();await api('POST',{user_id,balance:numberField('stars-balance',0,1000000000)},'payments/balance',bot);
+ await loadStarsUser();setText('stars-status','Balance saved');
+}));
+$('stars-checkout').addEventListener('click',()=>withTools('stars-status',async()=>{
+ const {bot,user_id}=starsSelection(),message_id=Number($('stars-invoice').value);
+ if(!starsState.invoiceIDs.includes(message_id))throw Error('Select an invoice');
+ const query=await api('POST',{user_id,message_id},'payments/checkout',bot);
+ await loadStarsUser();setText('stars-checkout-result','Pending bot approval: '+query.id+' · '+query.total_amount+' XTR');setText('stars-status','Checkout queued');
+}));
+$('stars-link').addEventListener('input',clearStarsAttempt);
+$('stars-link-checkout').addEventListener('click',()=>withTools('stars-status',async()=>{
+ const {bot,user_id}=starsSelection(),link=$('stars-link').value;
+ if(!new RegExp('^https://tg-sandbox[.]invalid/invoice/'+bot+'-[1-9][0-9]{0,15}
+).test(link))throw Error('Invalid synthetic invoice link for selected bot');
+ clearStarsAttempt();
+ const result=await api('POST',{user_id,link},'payments/link-checkout',bot);
+ starsAttempt={bot,user_id,message_id:result.message_id,query_id:result.pre_checkout_query.id};
+ await loadStarsUser();$('stars-link-status').disabled=false;
+ setText('stars-checkout-result','Pending bot approval: '+starsAttempt.query_id);setText('stars-status','Link checkout queued');
+}));
+$('stars-link-status').addEventListener('click',()=>withTools('stars-status',async()=>{
+ const {bot,user_id}=starsSelection();
+ if(!starsAttempt||starsAttempt.bot!==bot||starsAttempt.user_id!==user_id)throw Error('No selected link attempt');
+ const {message_id,query_id}=starsAttempt;
+ const result=await api('POST',{user_id,message_id,query_id},'payments/link-status',bot);
+ await loadStarsUser();setText('stars-checkout-result','Link attempt: '+result.status);setText('stars-status','Link status refreshed');
+}));
+$('stars-charge').addEventListener('input',clearStarsSubscription);
+function subscriptionAction(save){
+ return withTools('stars-status',async()=>{
+  const {bot,user_id}=starsSelection(),charge=$('stars-charge').value;
+  if(!new RegExp('^sandbox-charge-'+bot+'-[1-9][0-9]{0,15}
+).test(charge))throw Error('Invalid initial subscription charge');
+  const selection=JSON.stringify({bot,user_id,charge});
+  if(save&&starsSubscription!==selection)throw Error('Load subscription first');
+  const result=await api('POST',{user_id,telegram_payment_charge_id:charge,...(save?{auto_renew:$('stars-renew').checked}:{})},'payments/subscription',bot);
+  starsSubscription=selection;$('stars-renew').checked=result.auto_renew;$('stars-renew').disabled=result.ended||result.bot_canceled;$('stars-subscription-save').disabled=result.ended||result.bot_canceled;
+  setText('stars-subscription-result',JSON.stringify(result,null,2));setText('stars-status',save?'Subscription saved':'Subscription loaded');
+ });
+}
+$('stars-subscription-load').addEventListener('click',()=>subscriptionAction(false));
+$('stars-subscription-save').addEventListener('click',()=>subscriptionAction(true));
+$('stars-clock-save').addEventListener('click',()=>withTools('stars-status',async()=>{
+ const {bot}=starsSelection();
+ const result=await api('POST',{advance_seconds:numberField('stars-advance',1,31622400)},'payments/clock',bot);
+ clearStarsSubscription();await loadStarsUser();setText('stars-clock-result',JSON.stringify(result,null,2));setText('stars-status','Clock advanced');
+}));
 setInterval(refresh,800);
