@@ -60,3 +60,11 @@ test('Studio business history queries are scoped and reject arbitrary connection
  await assert.rejects(vm.runInContext("api('GET',undefined,'business/messages','123456')",context),/Business connection required/);
  assert.equal(requests[0].url,'/sandbox/v1/bots/123456/business/messages?business_connection_id=sandbox-business-123456-100001');
 });
+
+test('Mini App console permits only canonical literal local destinations',()=>{
+ const {context}=studio();
+ assert.equal(vm.runInContext("validMiniURL('http://127.0.0.1:3000/app')",context),true);
+ for(const url of ['https://example.com/app','http://localhost:3000/app','http://127.0.0.1:65536/app','http://127.0.0.1:3000/a/../b','http://127.0.0.1:3000/app?x=y','http://127.0.0.1:3000/app#hash','http://127.0.0.1:3000/a%2Fb']){context.fixtureURL=url;assert.equal(vm.runInContext('validMiniURL(fixtureURL)',context),false,url)}
+ context.location={origin:'http://127.0.0.1:3000'};
+ assert.equal(vm.runInContext("validMiniURL('http://127.0.0.1:3000/app')",context),false);
+});

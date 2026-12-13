@@ -11,3 +11,5 @@
 #bot-configuration .tool-panel h4{font-size:13px;margin-bottom:6px}
 
 #business-workspace .check{display:flex;align-items:center;gap:8px}#business-workspace .check input{width:auto}#business-workspace h4{font-size:13px}#business-workspace .tool-panel form{border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:12px}
+
+#mini-app-workspace .tool-panel h3:not(:first-child){margin-top:20px}#mini-init-data{font-family:ui-monospace,monospace;overflow-wrap:anywhere}#mini-manifest{max-height:280px}

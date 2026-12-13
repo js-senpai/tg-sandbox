@@ -194,3 +194,6 @@ Localized profile and command management implemented; CI pending. Next resolve b
 
 ## Studio Business workspace
 Business owner/connection/rights, chat, incoming message lifecycle, read history and virtual clock controls implemented; CI pending. Next Mini App and Stars UI after regression verification.
+
+## Studio Mini App test console
+Launch configuration, signed fixture data, CloudStorage and sendData controls implemented; CI pending. Actual app execution via existing SDK Chromium runner, not embedded in Studio. Next Stars and Payments UI.

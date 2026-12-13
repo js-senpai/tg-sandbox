@@ -8,16 +8,17 @@ const activeChat=()=>workspaceGroup||workspaceUser;
 const activity=[];
 function record(text){activity.unshift(new Date().toLocaleTimeString()+'  '+text);$('activity').textContent=activity.slice(0,12).join('\n');}
 function status(text){$('status').textContent=text;}
-function connected(value){isConnected=value;$('connection').textContent=value?'Local runtime connected':'Disconnected';$('message').disabled=!value||toolsBusy||chatSending||!workspaceUser;$('send').disabled=!value||toolsBusy||chatSending||!workspaceUser;$('workspace-controls').disabled=!value||toolsBusy||chatSending;$('trace-controls').disabled=!value||toolsBusy||chatSending;$('profile-controls').disabled=!value||toolsBusy||chatSending;$('business-controls').disabled=!value||toolsBusy||chatSending;$('automation-controls').disabled=!value||toolsBusy||chatSending;$('scenario-run').disabled=!value||toolsBusy||chatSending;$('connect').querySelector?.('button')?.toggleAttribute('disabled',toolsBusy);}
+function connected(value){isConnected=value;$('connection').textContent=value?'Local runtime connected':'Disconnected';$('message').disabled=!value||toolsBusy||chatSending||!workspaceUser;$('send').disabled=!value||toolsBusy||chatSending||!workspaceUser;$('workspace-controls').disabled=!value||toolsBusy||chatSending;$('trace-controls').disabled=!value||toolsBusy||chatSending;$('profile-controls').disabled=!value||toolsBusy||chatSending;$('business-controls').disabled=!value||toolsBusy||chatSending;$('mini-controls').disabled=!value||toolsBusy||chatSending;if(!value)invalidateMini();$('automation-controls').disabled=!value||toolsBusy||chatSending;$('scenario-run').disabled=!value||toolsBusy||chatSending;$('connect').querySelector?.('button')?.toggleAttribute('disabled',toolsBusy);}
 const businessRoutes=['business/eligibility','business/accounts','business/connections','business/chats','business/messages','business/reads','business/edit','business/delete','business/clock'];
-const controlRoutes=new Set(['messages','bots','users','groups','groups/privacy','callbacks','keyboards','scenarios/run','scenarios/validate','snapshots','faults','api-traces','bot-profile',...businessRoutes]);
+const miniRoutes=['mini-app/allow','mini-app/launch','mini-app/storage','mini-app/data'];
+const controlRoutes=new Set(['messages','bots','users','groups','groups/privacy','callbacks','keyboards','scenarios/run','scenarios/validate','snapshots','faults','api-traces','bot-profile',...businessRoutes,...miniRoutes]);
 const safeID=value=>/^[1-9][0-9]*$/.test(String(value))&&Number.isSafeInteger(Number(value));
 const safeGroupID=value=>/^-[1-9][0-9]*$/.test(String(value))&&Number.isSafeInteger(Number(value));
 async function api(method,body,path='messages',scope='',raw=false,chat='',connection=''){
  const accountRoute=/^users\/([1-9][0-9]*)\/(settings|attach)$/.exec(path);
  const groupRoute=/^groups\/(-[1-9][0-9]*)(?:\/(members|messages|attach))?$/.exec(path);
  const dynamic=(accountRoute&&safeID(accountRoute[1]))||(groupRoute&&safeGroupID(groupRoute[1]));
- if((!controlRoutes.has(path)&&!dynamic)||scope&&(!safeID(scope)||!(dynamic||['messages','users','groups','groups/privacy','callbacks','keyboards','scenarios/run','scenarios/validate','faults','api-traces','bot-profile',...businessRoutes].includes(path)))||chat&&(method!=='GET'||!((path==='messages'&&(safeID(chat)||safeGroupID(chat)))||(path==='keyboards'&&safeID(chat)))))throw Error('Invalid local control route');
+ if((!controlRoutes.has(path)&&!dynamic)||scope&&(!safeID(scope)||!(dynamic||['messages','users','groups','groups/privacy','callbacks','keyboards','scenarios/run','scenarios/validate','faults','api-traces','bot-profile',...businessRoutes,...miniRoutes].includes(path)))||chat&&(method!=='GET'||!((path==='messages'&&(safeID(chat)||safeGroupID(chat)))||(path==='keyboards'&&safeID(chat)))))throw Error('Invalid local control route');
  if(connection&&(!scope||method!=='GET'||chat||!['business/messages','business/reads'].includes(path)||!/^sandbox-business-[1-9][0-9]*-[1-9][0-9]*$/.test(connection)||!connection.startsWith('sandbox-business-'+scope+'-')))throw Error('Invalid local business route');
  if(method==='GET'&&['business/messages','business/reads'].includes(path)&&!connection)throw Error('Business connection required');
  const url='/sandbox/v1/'+(scope?'bots/'+scope+'/':'')+path+(chat?'?chat_id='+chat:connection?'?business_connection_id='+encodeURIComponent(connection):'');
@@ -145,6 +146,9 @@ async function loadBots(){
  const previousBusinessBot=$('business-bot').value;
  const nextBusinessBot=fillBotSelect('business-bot',previousBusinessBot);
  if(nextBusinessBot!==previousBusinessBot)invalidateBusiness();
+ const previousMiniBot=$('mini-bot').value;
+ const nextMiniBot=fillBotSelect('mini-bot',previousMiniBot);
+ if(nextMiniBot!==previousMiniBot)invalidateMini();
  fillBotSelect('attach-source-bot',$('attach-source-bot').value,workspaceBot);
 }
 async function loadSnapshots(){
@@ -190,7 +194,7 @@ function snapshotAction(action){
  if(action==='delete'&&!confirm('Delete checkpoint '+name+'?'))return;
  return withTools('snapshot-status',async()=>{
   await api('POST',{action,name},'snapshots');
-  if(action==='restore'){invalidateProfile();invalidateBusiness();lastSnapshot='';historyGeneration++;await loadAccounts();await loadGroups();await loadWorkspaceHistory();await loadFaults();setText('scenario-result','Environment restored. Reset external client offsets before replay.')}
+  if(action==='restore'){invalidateProfile();invalidateBusiness();invalidateMini();lastSnapshot='';historyGeneration++;await loadAccounts();await loadGroups();await loadWorkspaceHistory();await loadFaults();setText('scenario-result','Environment restored. Reset external client offsets before replay.')}
   await loadSnapshots();setText('snapshot-status',({create:'Created',restore:'Restored',delete:'Deleted'})[action]+' '+name);record('Snapshot '+action+' accepted');
  });
 }
@@ -580,4 +584,99 @@ $('business-delete').addEventListener('click',()=>{
  void businessMutation('business/delete',()=>({...businessChatFields(),message_ids:[numberField('business-message-id',1,Number.MAX_SAFE_INTEGER)]}),'Message deleted');
 });
 $('business-clock-form').addEventListener('submit',e=>{e.preventDefault();void businessMutation('business/clock',()=>({advance_seconds:numberField('business-advance',1,31622400)}),'Clock advanced')});
+let miniState=null,miniManifest=null;
+function clearMiniManifest(){
+ miniManifest=null;$('mini-reveal').disabled=true;$('mini-init-data').value='';setText('mini-manifest','No manifest generated.');
+}
+function clearMiniResults(){
+ clearMiniManifest();setText('mini-storage-result','No storage operation yet.');setText('mini-data-result','No data injected.');$('mini-storage-value').value='';$('mini-data').value='';
+}
+function invalidateMini(){
+ miniState=null;$('mini-loaded').disabled=true;$('mini-user').replaceChildren();$('mini-url').value='';clearMiniResults();
+ setText('mini-authorization','No destination loaded.');setText('mini-status','Load settings for the selected bot.');
+}
+function miniBot(){
+ const bot=$('mini-bot').value;if(!safeID(bot))throw Error('Select a bot');return bot;
+}
+function validMiniURL(raw){
+ const m=/^http:\/\/127\.0\.0\.1:([1-9][0-9]{0,4})(\/[A-Za-z0-9._/-]*)$/.exec(raw);
+ return !!m&&raw.length<=2048&&Number(m[1])<=65535&&!m[2].split('/').some(p=>p==='.'||p==='..')&&!(typeof location!=='undefined'&&'http://127.0.0.1:'+m[1]===location.origin);
+}
+function miniSelection(requireAllowed=true){
+ const bot=miniBot(),uid=$('mini-user').value,url=$('mini-url').value;
+ if(!miniState||miniState.bot!==bot)throw Error('Load settings first');
+ if(!safeID(uid)||!miniState.users.some(a=>String(a.user.id)===uid))throw Error('Select a virtual user');
+ if(requireAllowed&&!validMiniURL(url))throw Error('Invalid local Mini App URL');
+ if(requireAllowed&&miniState.url!==url)throw Error('Authorize the exact destination first');
+ return {bot,user_id:Number(uid),url};
+}
+function showMiniAuthorization(){
+ setText('mini-authorization',miniState.url?'Authorized: '+miniState.url:'No destination authorized.');
+}
+async function loadMini(){
+ const bot=miniBot(),previous=$('mini-user').value;
+ clearMiniResults();$('mini-loaded').disabled=true;
+ const [users,auth]=await Promise.all([api('GET',undefined,'users',bot),api('GET',undefined,'mini-app/allow',bot)]);
+ miniState={bot,users,url:auth.url};
+ const select=$('mini-user');select.replaceChildren();
+ for(const a of users){
+  if(!safeID(a.user.id))continue;
+  const option=document.createElement('option');option.value=String(a.user.id);option.textContent=a.user.first_name+' · '+a.user.id;select.append(option);
+ }
+ select.value=users.some(a=>String(a.user.id)===previous)?previous:String(users[0]?.user.id??'');
+ $('mini-url').value=auth.url;showMiniAuthorization();$('mini-loaded').disabled=false;
+}
+function miniAuthorization(revoke){
+ return withTools('mini-status',async()=>{
+  const {bot,url}=miniSelection(false);
+  if(!revoke&&!validMiniURL(url))throw Error('Invalid local Mini App URL');
+  clearMiniResults();
+  const auth=await api('POST',{url:revoke?'':url},'mini-app/allow',bot);
+  miniState.url=auth.url;$('mini-url').value=auth.url;showMiniAuthorization();
+  setText('mini-status',revoke?'Destination revoked':'Destination authorized');
+ });
+}
+$('mini-bot').addEventListener('change',invalidateMini);
+$('mini-load').addEventListener('click',()=>withTools('mini-status',async()=>{await loadMini();setText('mini-status','Mini App settings loaded')}));
+$('mini-allow').addEventListener('click',()=>miniAuthorization(false));
+$('mini-revoke').addEventListener('click',()=>miniAuthorization(true));
+for(const id of ['mini-user','mini-url'])$(id).addEventListener(id==='mini-user'?'change':'input',clearMiniResults);
+for(const id of ['mini-platform','mini-theme','mini-width','mini-height','mini-start','mini-date'])$(id).addEventListener('input',clearMiniManifest);
+$('mini-launch-form').addEventListener('submit',e=>{
+ e.preventDefault();void withTools('mini-status',async()=>{
+  clearMiniManifest();const {bot,user_id,url}=miniSelection();
+  const start_param=$('mini-start').value,platform=$('mini-platform').value,color_scheme=$('mini-theme').value;
+  if(!/^[A-Za-z0-9_-]{0,512}$/.test(start_param))throw Error('Invalid start parameter');
+  const params={user_id,url,start_param,platform,color_scheme,viewport_width:numberField('mini-width',1,4096),viewport_height:numberField('mini-height',1,4096)};
+  if($('mini-date').value!=='')params.auth_date=numberField('mini-date',1,253402300799);
+  const manifest=await api('POST',params,'mini-app/launch',bot);
+  if(manifest.url!==url||typeof manifest.init_data!=='string')throw Error('Invalid launch manifest');
+  miniManifest=manifest;
+  const {init_data,...summary}=manifest;setText('mini-manifest',JSON.stringify(summary,null,2));$('mini-reveal').disabled=false;
+  setText('mini-status','Manifest generated');
+ });
+});
+$('mini-reveal').addEventListener('click',()=>{
+ if(!isConnected||toolsBusy||!miniManifest)return;
+ $('mini-init-data').value=miniManifest.init_data;
+});
+$('mini-hide').addEventListener('click',()=>{$('mini-init-data').value=''});
+function miniStorage(operation){
+ return withTools('mini-status',async()=>{
+  const {bot,user_id,url}=miniSelection(),key=$('mini-storage-key').value;
+  if(operation!=='get_keys'&&!/^[A-Za-z0-9_-]{1,128}$/.test(key))throw Error('Invalid storage key');
+  const payload={user_id,url,operation,...(operation==='set'?{key,value:$('mini-storage-value').value}:operation==='get_keys'?{}:{keys:[key]})};
+  const result=await api('POST',payload,'mini-app/storage',bot);
+  setText('mini-storage-result',JSON.stringify(result,null,2));setText('mini-status','Storage operation completed');
+ });
+}
+for(const [id,operation] of [['set','set'],['get','get'],['list','get_keys'],['remove','remove']])$('mini-storage-'+id).addEventListener('click',()=>miniStorage(operation));
+$('mini-data-form').addEventListener('submit',e=>{
+ e.preventDefault();void withTools('mini-status',async()=>{
+  const {bot,user_id,url}=miniSelection(),data=$('mini-data').value,button_text=$('mini-button-text').value;
+  if(!data||new TextEncoder().encode(data).length>4096)throw Error('Invalid Web App data length');
+  const result=await api('POST',{user_id,url,data,button_text},'mini-app/data',bot);
+  setText('mini-data-result','Service message #'+result.message_id+' queued');$('mini-data').value='';setText('mini-status','Data injected');
+ });
+});
 setInterval(refresh,800);
