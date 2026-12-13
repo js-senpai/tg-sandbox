@@ -21,3 +21,20 @@ test('brand text and action contrast',()=>{
   assert.ok((Math.max(x,y)+0.05)/(Math.min(x,y)+0.05)>=4.5,a+' on '+b);
  }
 });
+
+test('Relay Studio matches the current desktop landing palette and contrast',()=>{
+ const css=read('../assets/brand.css');
+ const token=name=>{const match=new RegExp('--relay-'+name+': (#[0-9A-Fa-f]{6});').exec(css);assert.ok(match,name);return match[1].toLowerCase()};
+ const site=read('../assets/style.css');
+ const relay=site.slice(site.indexOf('/* Relay —'));
+ for(const [name,alias] of [['paper','paper'],['ink','ink'],['muted','muted'],['accent','blue']]){
+  assert.match(relay,new RegExp('--'+alias+':'+token(name),'i'));
+ }
+ for(const [a,b] of [['ink','paper'],['ink','surface'],['muted','paper'],['muted','surface'],['ink','raised'],['ink','user'],['muted','input'],['accent','surface'],['action-ink','action'],['focus','input'],['success','paper']]){
+  const x=luminance(token(a)),y=luminance(token(b));
+  assert.ok((Math.max(x,y)+0.05)/(Math.min(x,y)+0.05)>=4.5,a+' on '+b);
+ }
+ const x=luminance(token('control-line')),y=luminance(token('input'));
+ assert.ok((Math.max(x,y)+0.05)/(Math.min(x,y)+0.05)>=3,'input border');
+ assert.match(read(runtime+'style.css'),/color-scheme:dark/);
+});

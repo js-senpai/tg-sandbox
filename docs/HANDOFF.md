@@ -41,3 +41,7 @@ Next action in order:
 
 ## Do not restart
 No new runtime, alternative SDK, alternate architecture, redesign, new branding, replacement of existing security gates, or unrelated dependency upgrade. Never overwrite another agent's work. If on another branch, inspect this integration branch and port only the scoped changes; stop before duplicate implementation. Update this handoff and checklist with verified commit and CI IDs before ending work.
+
+
+## Latest owner priority — Studio visual alignment
+The owner explicitly requested matching the desktop Relay landing in the emulator and using its logo. The scoped Studio theme update supersedes the prior no-redesign instruction for this surface only. Shared Relay palette and existing byte-identical logo; no runtime/SDK logic, public landing layout, dependency or license change. Next verify current CI, inspect Studio screenshots for all seven workspaces at desktop and mobile widths and resolve concrete findings. Then return to technical RC1; the URL/form UTF-8 review finding is still unimplemented, not a completed fix. Do not restart completed license research.

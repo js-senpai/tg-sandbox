@@ -30,3 +30,25 @@
   --brand-space-8: 32px;
   --brand-shadow: 0 12px 32px rgb(17 40 65 / 8%);
 }
+
+/* Relay Gate — desktop landing palette, shared with the local workbench.
+ * Legacy light tokens above remain available to existing public components. */
+:root {
+  --relay-paper: #080C14;
+  --relay-ink: #F3F5F9;
+  --relay-muted: #9DAABD;
+  --relay-accent: #A0C6FF;
+  --relay-line: #252F3E;
+  --relay-surface: #0F1725;
+  --relay-raised: #19263A;
+  --relay-input: #0A1220;
+  --relay-control-line: #60758F;
+  --relay-panel-line: #344257;
+  --relay-user: #29466F;
+  --relay-user-line: #3B5B8C;
+  --relay-action: #E7EFFF;
+  --relay-action-ink: #09101D;
+  --relay-success: #83D9B2;
+  --relay-focus: #A0C6FF;
+  --relay-shadow: 0 12px 36px rgb(0 0 0 / 22%);
+}

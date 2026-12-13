@@ -54,3 +54,7 @@ Replaced stale concept chat with an explicitly labeled static architecture illus
 
 ## Owner Relay integration (2026-12-13)
 The owner's latest public design at 88a1328 supersedes Signal Chamber for the website. Retain Relay Gate mark, deep ink #080C14, icy blue #A0C6FF, white #F3F5F9 and secondary #9DAABD; original geometric mark, deterministic WebGL morph with Canvas2D and static fallback, one four-step walkthrough, responsive static documentation portal. See the imported design plans. Source runtime and SDK evidence remain canonical; the public animation is an illustration, not actual bot execution. Studio preserves the existing functional layout and accessible light tokens; shares Relay Gate on a dark tile. No official Telegram logos, no new fonts or remote dependencies. Integration CI and owner visual review pending.
+
+
+## Owner Studio Relay alignment (2026-12-13)
+The owner requested the desktop landing's design and original Relay Gate logo in the actual emulator. Studio now uses shared dark Relay tokens, light primary actions, restrained panel borders, icy-blue accents and a neutral dark conversation grid. Keep the seven real workspaces, DOM IDs, JS, API boundaries and responsive layout intact; no remote resources or decorative scroll animation in the working console. Existing light tokens remain for public components. Logo bytes already matched the landing and remain unchanged. Automated contrast and computed-style checks added; visual browser review pending.

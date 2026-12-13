@@ -13,6 +13,8 @@ try{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  console.log('Studio checkpoint: connect Studio');
  await page.goto(sandbox.studioUrl);
+ const theme=await page.evaluate(()=>({scheme:getComputedStyle(document.documentElement).colorScheme,body:getComputedStyle(document.body).backgroundColor,panel:getComputedStyle(document.querySelector('.accounts')).backgroundColor,input:getComputedStyle(document.querySelector('#key')).backgroundColor,button:getComputedStyle(document.querySelector('#connect button')).backgroundColor,logo:document.querySelector('.brand img').getAttribute('src'),loaded:document.querySelector('.brand img').complete&&document.querySelector('.brand img').naturalWidth>0}));
+ assert.deepEqual(theme,{scheme:'dark',body:'rgb(8, 12, 20)',panel:'rgb(15, 23, 37)',input:'rgb(10, 18, 32)',button:'rgb(231, 239, 255)',logo:'/studio/logo.svg',loaded:true});
  const openView=async id=>{
   await page.locator('#nav-'+id).click();
   await page.waitForFunction(id=>!document.getElementById(id).hidden,id);
@@ -326,6 +328,7 @@ try{
    await openView(id);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,'Horizontal overflow '+id+' at '+width);
    assert.equal(await page.locator('#connection').isVisible(),true);
+   if(id!=='workspace-view')assert.equal(await page.locator('#'+id+' .tool-panel').first().evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(15, 23, 37)');
    if(screenshotDir&&(width===1440||width===390)){
     // Synthetic fixtures only; signed init data and control key stay hidden.
     assert.equal(await page.locator('#key').inputValue(),'');
