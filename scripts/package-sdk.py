@@ -55,11 +55,14 @@ def main():
         (runtime_stage / "bin").mkdir(parents=True)
         shutil.copy2(binary, runtime_stage / "bin" / filename)
         shutil.copytree(notice_dir, runtime_stage / "third-party-notices")
+        shutil.copy2(ROOT / "LICENSE", runtime_stage / "LICENSE")
+        shutil.copy2(ROOT / "sdk" / "node" / "PROJECT-LICENSE.md", runtime_stage / "PROJECT-LICENSE.md")
         runtime_name = f"@tg-sandbox/runtime-{nodeos}-{nodearch}"
         (runtime_stage / "package.json").write_text(json.dumps({
             "name":runtime_name, "version":version, "private":True,
             "description":"Unpublished TG Sandbox native runtime",
-            "os":[nodeos], "cpu":[nodearch], "files":["bin/", "third-party-notices/"]
+            "license":"SEE LICENSE IN PROJECT-LICENSE.md",
+            "os":[nodeos], "cpu":[nodearch], "files":["bin/", "third-party-notices/", "LICENSE", "PROJECT-LICENSE.md"]
         }), encoding="utf-8")
         run([NPM, "pack", "--ignore-scripts", "--pack-destination", OUT], runtime_stage)
         run([NPM, "pack", "--ignore-scripts", "--pack-destination", OUT], node_stage)
@@ -69,8 +72,9 @@ def main():
         destination.mkdir()
         shutil.copy2(binary, destination / filename)
         shutil.copytree(notice_dir, python_stage / "tg_sandbox" / "third_party_notices")
+        shutil.copy2(ROOT / "sdk" / "node" / "PROJECT-LICENSE.md", python_stage / "tg_sandbox" / "PROJECT-LICENSE.md")
         with (python_stage / "pyproject.toml").open("a", encoding="utf-8") as f:
-            f.write("\n[tool.setuptools.package-data]\ntg_sandbox = [\"bin/*\", \"third_party_notices/*\"]\n")
+            f.write("\n[tool.setuptools.package-data]\ntg_sandbox = [\"bin/*\", \"third_party_notices/*\", \"PROJECT-LICENSE.md\"]\n")
         (python_stage / "setup.py").write_text(
             "from setuptools import setup\n"
             "from wheel.bdist_wheel import bdist_wheel\n"

@@ -32,7 +32,9 @@
     "webapp.mjs",
     "webapp.d.ts",
     "browser.mjs",
-    "browser.d.ts"
+    "browser.d.ts",
+    "LICENSE",
+    "PROJECT-LICENSE.md"
   ],
   "scripts": {
     "test": "node --test test/*.test.cjs"
@@ -44,5 +46,6 @@
     "@tg-sandbox/runtime-darwin-arm64": "0.0.0-alpha.0",
     "@tg-sandbox/runtime-win32-x64": "0.0.0-alpha.0",
     "@tg-sandbox/runtime-win32-arm64": "0.0.0-alpha.0"
-  }
+  },
+  "license": "Apache-2.0"
 }

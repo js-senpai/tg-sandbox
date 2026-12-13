@@ -35,8 +35,11 @@ jobs:
       - run: python scripts/test-installed-sdk.py
       - uses: actions/upload-artifact@v4
         with:
-          name: sdk-spike-${{ matrix.os }}
-          path: dist/sdk/
+          # Public repository: verify native packages on the runner, but retain
+          # only the manifest until the public redistribution gate is resolved.
+          name: sdk-manifest-${{ matrix.os }}
+          path: dist/sdk/manifest.json
+          if-no-files-found: error
           retention-days: 7
       - uses: actions/upload-artifact@v4
         with:

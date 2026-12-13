@@ -61,6 +61,31 @@ def verify_wheel_notices(wheel, expected):
         )
         print(f"Verified {len(actual)} wheel notices at {next(iter(locations))}", flush=True)
 
+def verify_project_license_archives(tarballs, wheel):
+    expected = (ROOT / "LICENSE").read_bytes()
+    scope = (ROOT / "sdk" / "node" / "PROJECT-LICENSE.md").read_bytes()
+    for path in tarballs:
+        with tarfile.open(path, "r:gz") as archive:
+            for name, data in (("package/LICENSE", expected), ("package/PROJECT-LICENSE.md", scope)):
+                matches = [m for m in archive.getmembers() if m.name == name]
+                assert len(matches) == 1 and matches[0].isfile()
+                assert archive.extractfile(matches[0]).read() == data, name
+            meta = json.load(archive.extractfile("package/package.json"))
+            assert meta["private"] is True
+            assert meta["license"] == ("SEE LICENSE IN PROJECT-LICENSE.md" if meta["name"].startswith("@tg-sandbox/runtime-") else "Apache-2.0")
+    with zipfile.ZipFile(wheel) as archive:
+        names = archive.namelist()
+        licenses = [n for n in names if n.endswith(".dist-info/LICENSE") or n.endswith(".dist-info/licenses/LICENSE")]
+        scopes = [n for n in names if n.endswith("tg_sandbox/PROJECT-LICENSE.md")]
+        assert len(licenses) == len(scopes) == 1, (licenses, scopes)
+        assert archive.read(licenses[0]) == expected
+        assert archive.read(scopes[0]) == scope
+        meta = [n for n in names if n.endswith(".dist-info/METADATA")]
+        assert len(meta) == 1
+        assert b"Apache-2.0 for TG Sandbox project code" in archive.read(meta[0])
+    print("Project license and scoped licensing metadata verified in all three archives", flush=True)
+
+
 def main():
     manifest = json.loads((ARTIFACTS / "manifest.json").read_text(encoding="utf-8"))
     verify_artifacts(ARTIFACTS, manifest)
@@ -69,6 +94,7 @@ def main():
     wheels = list(ARTIFACTS.glob("*.whl"))
     assert len(wheels) == 1
     verify_notice_archives(sorted(ARTIFACTS.glob("*.tgz")), wheels[0], expected)
+    verify_project_license_archives(sorted(ARTIFACTS.glob("*.tgz")), wheels[0])
     env = dict(os.environ)
     env.pop("PYTHONPATH", None)
     env.pop("TG_SANDBOX_BINARY", None)

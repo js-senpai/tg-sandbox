@@ -20,7 +20,7 @@ Owner scope decision (2026-12-13): keep one proportionate license/brand checklis
 - Bot API wire compatibility is distinct from MTProto. No claim of compatibility without versioned, executable integration evidence.
 - Default loopback only, synthetic credentials, no production fallback, no external file fetching by default. Separate authenticated control plane; redact tokens and personal data. Explicitly allowlist webhook and Mini App network destinations; defend against SSRF, path traversal, XSS and malicious fixtures.
 - Implement behavior test-first: reproduce failure, demonstrate red, implement smallest fix, demonstrate green, run regression suite. Do not weaken tests to obtain green. Never invent results.
-- Keep website content in semantic, crawlable English HTML. No fake metrics, testimonials, screenshots, install instructions or supported-version claims. Label mockups and future APIs. No official Telegram logos.
+- Keep website content in semantic, crawlable English HTML. No fake metrics, testimonials, screenshots, install instructions or supported-version claims. Label mockups and future APIs. Follow docs/TRADEMARKS.md: no official or confusingly similar third-party brand assets.
 - Never publish packages, deploy production, spend money, merge protected branches or change credentials without explicit authorization. Do not include secrets.
 - Before handoff run applicable checks, inspect the full diff, obtain independent QA/review when available, update status/changelog and ADRs if decisions changed. Report exact commands, exit status, test counts, remaining risks and commit/PR.
 - No autonomous recurring work is implied by agent role files. Tool permissions remain controlled by the host.

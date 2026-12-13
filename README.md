@@ -37,7 +37,7 @@ python -m http.server 8080 --directory site/dist
 
 Open http://localhost:8080. Set SITE_URL to the actual HTTPS production origin when building for deployment.
 
-Independent project; not affiliated with Telegram. Package names, license and production hostname are pending confirmation.
+Independent project; not affiliated with Telegram. Original project code is licensed under [Apache License 2.0](LICENSE). Third-party components retain their own licenses; public native redistribution remains gated as described in the [release checklist](docs/RELEASE-CHECKLIST.md). See the [brand policy](docs/TRADEMARKS.md). Package names and production hostname are provisional.
 
 
 
