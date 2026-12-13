@@ -29,3 +29,6 @@ Status: pre-alpha, source development; no publication authorized. Checked items 
 
 - [x] All nine workflows green at ffb61fe; verified three native binaries against build manifests and examined selected-source DWARF records.
 - [ ] Resolve actual applicable redistribution obligations using linked-code evidence; see docs/plans/2026-12-13-linked-code-provenance.md. Do not treat zero line records as clearance.
+
+- [x] Retrieve and match complete source bytes for all five previously flagged modernc files; exact source report identifies additional wrapped LGPL notices (not a clearance).
+- [ ] Independent determination of applicable terms and fulfillment of resulting distribution obligations; owner decision on current pins versus an isolated paired dependency evaluation. See docs/plans/2026-12-13-exact-generated-source-review.md.

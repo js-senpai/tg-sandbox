@@ -28,10 +28,12 @@ Latest fully green baseline f451864: all nine workflows passed (also 340e210). V
 
 Latest fully green baseline ffb61fe: all nine workflows passed. Three actual native artifacts hash-verified and inspected offline. Four marker-bearing libc files have zero DWARF line records (positive capi controls); Windows SQLite has 196013 records elsewhere, no records near its six markers. This is not proof of absence of protected contributions or legal clearance. Exact reproduction and decisions in docs/plans/2026-12-13-linked-code-provenance.md. New helper/docs CI pending.
 
+7ee1a7b: eight workflow categories passed, SDK lifecycle queued at inspection. All five complete flagged source files retrieved via immutable public SQLite mirror and pinned libc vendor source; bytes and SHA-256 match historical CI inventory. Identified GCC stddef.h/stdarg.h/limits.h, glibc headers and wrapped LGPL notices (43 glibc headings in Linux UUID plus one GCC heading). Earlier 30 single-line marker positions were not exhaustive. Detailed evidence and owner options: docs/plans/2026-12-13-exact-generated-source-review.md. No clearance or new runtime/dependency changes.
+
 Next action in order:
-1. Check current HEAD CI, retain verified runtime. Resolve the actual license obligations with exact upstream provenance and qualified independent review; do not repeat marker classification or treat line counts as clearance. If unavailable, present owner with explicit release options (retain private development, separately approved paired dependency update or persistence alternative). No unilateral changes.
-2. Owner review of Apache-2.0 PR #2 and Relay Gate mark/name; independent security/accessibility review remains open. Avoid inventing further feature work.
-3. Freeze and verify final candidate after these gates. No public release, deployment, tag or main merge without explicit authorization.
+1. Check current HEAD CI; do not repeat completed source retrieval/marker/DWARF reviews. The remaining actual license determination requires qualified independent review of exact contributions and obligations. Present owner the documented options: retain unpublished development, obtain focused review, or approve isolated paired dependency evaluation. Do not invent a release clearance.
+2. Owner project-license/brand decision (PR #2 open, original Relay Gate); independent runtime/browser review remains open. No unauthorized main merge, deployment, tag or release.
+3. Freeze and verify final candidate only after release gates resolved. Preserve design and current verified runtime; avoid unrelated feature expansion.
 
 ## Do not restart
 No new runtime, alternative SDK, alternate architecture, redesign, new branding, replacement of existing security gates, or unrelated dependency upgrade. Never overwrite another agent's work. If on another branch, inspect this integration branch and port only the scoped changes; stop before duplicate implementation. Update this handoff and checklist with verified commit and CI IDs before ending work.
