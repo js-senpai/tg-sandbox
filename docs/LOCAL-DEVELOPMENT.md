@@ -39,3 +39,6 @@ Use reply_parameters.message_id (or legacy reply_to_message_id) for same-chat te
 
 The authenticated Control API accepts POST /sandbox/v1/bots with first_name and username. GET lists bot profiles without tokens; GET /sandbox/v1/bots/{id} returns the local token for that bot. Scope messages, users, callbacks and keyboards by prefixing their path with /sandbox/v1/bots/{id}. Unscoped paths and Studio target the default bot. Bot API uses the same server origin and each bot's own token. All control clients share environment-wide authority. Account profiles and IDs are currently partition-local; shared identities and normalized memberships remain future work. Never log local credentials.
 
+
+### Private database files
+Use a trusted private directory. New database files are created with mode 0600. Existing database and SQLite sidecars must be regular non-symlink files and have no group/other permission bits on Unix. Review and back up an existing file before manually restricting its permissions. Windows users must secure the directory ACL themselves. This is not protection against hostile concurrent path replacement or untrusted databases. See [security review](SECURITY.md).

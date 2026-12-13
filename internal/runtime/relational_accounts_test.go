@@ -4,6 +4,7 @@ import (
  "database/sql"
  "encoding/json"
  "fmt"
+ "os"
  "path/filepath"
  "testing"
 )
@@ -35,6 +36,7 @@ func TestRelationalAccountPersistence(t *testing.T){
 
 func TestLegacySchemaMigration(t *testing.T){
  path:=filepath.Join(t.TempDir(),"legacy.sqlite")
+ if err:=os.WriteFile(path,nil,0600);err!=nil{t.Fatal(err)}
  db,err:=sql.Open("sqlite",path);if err!=nil{t.Fatal(err)}
  h:=New("123456:local_test",controlKey).(*server)
  child,token:=addBot(t,h,"Support","support_test_bot")

@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — 2026-12-13
+- Added SQLite private-file/sidecar checks and independent dependency advisory CI (pending verification).
 - Hardened bounded HTTP JSON parsing, ambiguous authentication/origin headers and native SDK credential validation (CI pending).
 - Added offline Pages build preflight and exact static output validation; baseline responsive tests passed (new CI pending).
 - Added production SEO structured data, social metadata, linked plain-text LLM guide and static Pages security headers (CI pending).

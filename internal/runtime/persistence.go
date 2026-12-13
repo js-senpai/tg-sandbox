@@ -6,7 +6,6 @@ import (
  "encoding/json"
  "errors"
  "net/http"
- "os"
  "path/filepath"
  "reflect"
 )
@@ -67,9 +66,8 @@ type stateStore struct {
 func Open(path,token,key string)(*server,error){
  if path==""{return nil,errors.New("database path required")}
  absolute,err:=filepath.Abs(path);if err!=nil{return nil,err}
- // Create an ordinary private file, never interpret input as a SQLite URI.
- file,err:=os.OpenFile(absolute,os.O_CREATE|os.O_RDWR,0600);if err!=nil{return nil,err}
- if err=file.Close();err!=nil{return nil,err}
+ // Check the ordinary local file and SQLite sidecars before driver access.
+ if err=prepareDatabaseFile(absolute);err!=nil{return nil,err}
  db,err:=sql.Open("sqlite",absolute);if err!=nil{return nil,err}
  success:=false
  defer func(){if !success{_ = db.Close()}}()

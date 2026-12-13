@@ -1,0 +1,62 @@
+name: Dependency advisory checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - run: go version && go mod verify
+      - run: go install golang.org/x/vuln/cmd/govulncheck@v1.1.4
+      - run: govulncheck ./...
+  npm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        fixture: [node, browser, mcp]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Resolve fixture dependencies without lifecycle scripts
+        env:
+          FIXTURE: ${{ matrix.fixture }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/audit"
+          cd "$RUNNER_TEMP/audit"
+          if [ "$FIXTURE" = mcp ]; then
+            printf '%s\n' '{"name":"mcp-audit","private":true,"dependencies":{"@modelcontextprotocol/sdk":"1.25.1"}}' > package.json
+          else
+            cp "$GITHUB_WORKSPACE/compatibility/$FIXTURE/package.json" package.json
+          fi
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm ls --package-lock-only --all
+          npm audit --audit-level=low
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pip-audit==2.9.0
+      - run: python -m pip_audit --strict -r compatibility/python/requirements.txt

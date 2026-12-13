@@ -221,3 +221,6 @@ Offline static-output checks and deterministic four-mode builds added. Baseline 
 
 ## Security boundary review
 HTTP JSON ambiguity and header checks, SDK credential consistency implemented; CI pending. Next persistence filesystem and dependency advisory review; no security certification or release approval implied.
+
+## Storage and dependency security
+Private file prechecks and dependency advisory CI added; pending findings, supported compiler upgrade, lockfiles and license/brand review. No release yet.
