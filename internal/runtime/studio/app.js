@@ -1,17 +1,17 @@
 'use strict';
 const $=id=>document.getElementById(id);
-let key='',busy=false,toolsBusy=false,isConnected=false,lastSnapshot='';
+let key='',busy=false,chatSending=false,toolsBusy=false,isConnected=false,lastSnapshot='';
 let steps=[];
 let botID='';
 const activity=[];
 function record(text){activity.unshift(new Date().toLocaleTimeString()+'  '+text);$('activity').textContent=activity.slice(0,12).join('\n');}
 function status(text){$('status').textContent=text;}
-function connected(value){isConnected=value;$('connection').textContent=value?'Local runtime connected':'Disconnected';$('message').disabled=!value||toolsBusy;$('send').disabled=!value||toolsBusy;$('automation-controls').disabled=!value||toolsBusy;$('scenario-run').disabled=!value||toolsBusy;$('connect').querySelector?.('button')?.toggleAttribute('disabled',toolsBusy);}
+function connected(value){isConnected=value;$('connection').textContent=value?'Local runtime connected':'Disconnected';$('message').disabled=!value||toolsBusy;$('send').disabled=!value||toolsBusy;$('automation-controls').disabled=!value||toolsBusy||chatSending;$('scenario-run').disabled=!value||toolsBusy||chatSending;$('connect').querySelector?.('button')?.toggleAttribute('disabled',toolsBusy);}
 const controlRoutes=new Set(['messages','bots','scenarios/run','scenarios/validate','snapshots','faults']);
-async function api(method,body,path='messages',scope=''){
+async function api(method,body,path='messages',scope='',raw=false){
  if(!controlRoutes.has(path)||scope&&(!/^\d+$/.test(scope)||!Number.isSafeInteger(Number(scope))||Number(scope)<1||!['scenarios/run','scenarios/validate','faults'].includes(path)))throw Error('Invalid local control route');
  const url='/sandbox/v1/'+(scope?'bots/'+scope+'/':'')+path;
- const res=await fetch(url,{method,headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},credentials:'same-origin',redirect:'error',...(body!==undefined?{body:JSON.stringify(body)}:{})});
+ const res=await fetch(url,{method,headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},credentials:'same-origin',redirect:'error',...(body!==undefined?{body:raw?body:JSON.stringify(body)}:{})});
  if(!res.ok)throw Error('Request failed (HTTP '+res.status+')');
  const data=await res.json();if(!data.ok)throw Error('Invalid runtime response');return data.result;
 }
@@ -47,9 +47,9 @@ $('connect').addEventListener('submit',async e=>{
  }catch(err){key='';connected(false);status(err.message);$('automation-status').textContent='Connection failed.'}
  finally{busy=false}
 });
-$('composer').addEventListener('submit',async e=>{e.preventDefault();if(busy||toolsBusy||!key)return;const text=$('message').value;if(!text.trim())return;busy=true;$('send').disabled=true;
+$('composer').addEventListener('submit',async e=>{e.preventDefault();if(busy||toolsBusy||!key)return;const text=$('message').value;if(!text.trim())return;busy=true;chatSending=true;connected(true);$('send').disabled=true;
  try{await api('POST',{text});$('message').value='';record('POST /messages · accepted');}catch(err){status(err.message);record('POST /messages · failed');}
- finally{busy=false;$('send').disabled=!key;}
+ finally{busy=false;chatSending=false;connected(!!key);}
  await refresh();
 });
 // Automation uses fixed same-origin endpoints and text-only rendering.
@@ -104,7 +104,7 @@ $('step-form').addEventListener('submit',e=>{
  }catch(err){setText('scenario-result',err.message)}
 });
 async function withTools(output,action){
- if(!isConnected||toolsBusy)return;
+ if(!isConnected||toolsBusy||chatSending)return;
  // Background history polling is read-only. No parallel UI mutations.
  toolsBusy=true;connected(true);setText(output,'Working…');
  try{await action()}
@@ -149,8 +149,8 @@ $('scenario-export').addEventListener('click',()=>withTools('scenario-result',as
 $('scenario-import').addEventListener('click',()=>withTools('scenario-result',async()=>{
  const raw=$('scenario-json').value;
  if(new TextEncoder().encode(raw).length>65536)throw Error('Scenario document exceeds 64 KiB');
- let candidate;try{candidate=JSON.parse(raw)}catch{throw Error('Invalid JSON document')}
- const plan=await api('POST',candidate,'scenarios/validate',botID);
+ try{JSON.parse(raw)}catch{throw Error('Invalid JSON document')}
+ const plan=await api('POST',raw,'scenarios/validate',botID,true);
  steps=plan.steps;renderSteps();setText('scenario-result','Imported valid scenario · '+steps.length+' steps');
 }));
 $('scenario-run').addEventListener('click',()=>withTools('scenario-result',async()=>{

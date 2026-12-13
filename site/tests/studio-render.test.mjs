@@ -7,9 +7,10 @@ function studio(){
  const nodes=new Map();
  const node=()=>({children:[],textContent:'',scrollHeight:0,scrollTop:0,clientHeight:0,addEventListener(){},replaceChildren(){this.children=[]},append(child){this.children.push(child)}});
  const document={getElementById(id){if(!nodes.has(id))nodes.set(id,node());return nodes.get(id)},createElement:node};
- const context=vm.createContext({document,setInterval(){}});
+ const requests=[];
+ const context=vm.createContext({document,setInterval(){},fetch:async(url,options)=>{requests.push({url,options});return {ok:true,json:async()=>({ok:true,result:[]})}}});
  vm.runInContext(readFileSync(new URL('../../internal/runtime/studio/app.js',import.meta.url),'utf8'),context);
- return {render(messages){context.fixture=messages;vm.runInContext('render(fixture)',context);return nodes.get('messages').children}};
+ return {context,requests,render(messages){context.fixture=messages;vm.runInContext('render(fixture)',context);return nodes.get('messages').children}};
 }
 test('Studio renders channel and media messages without a sender or text',()=>{
  const {render}=studio();
@@ -26,4 +27,17 @@ test('Studio refreshes edits and deletions even with the same latest message ID'
  assert.equal(render([msg(1,'first'),msg(2,'edited')])[1].textContent,'edited');
  assert.equal(render([msg(2,'edited')]).length,1);
  assert.equal(render([]).length,0);
+});
+
+test('Studio uses only fixed local routes and forwards JSON import bytes unchanged',async()=>{
+ const {context,requests}=studio();
+ await assert.rejects(vm.runInContext("api('GET',undefined,'https://example.com')",context),/Invalid local control route/);
+ await assert.rejects(vm.runInContext("api('GET',undefined,'faults','123457/../')",context),/Invalid local control route/);
+ await assert.rejects(vm.runInContext("api('GET',undefined,'snapshots','123457')",context),/Invalid local control route/);
+ context.rawFixture='{ "version":1 }';
+ await vm.runInContext("api('POST',rawFixture,'scenarios/validate','123457',true)",context);
+ assert.equal(requests.length,1);
+ assert.equal(requests[0].url,'/sandbox/v1/bots/123457/scenarios/validate');
+ assert.equal(requests[0].options.body,context.rawFixture);
+ assert.equal(requests[0].options.redirect,'error');
 });
