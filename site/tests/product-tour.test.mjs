@@ -13,7 +13,7 @@ test('product tour and integration storytelling are static, truthful and navigab
   assert.match(html,/No released SDK syntax/);
   assert.match(html,/No MCP calls are executed/);
   assert.match(html,/href="\/#studio-tour"/);
-  assert.doesNotMatch(html,/<script|<iframe|<form\b/i);
+  assert.doesNotMatch(html.replace(/<script type="module" src="\/assets\/experience\.mjs"><\/script>/g,''),/<script|<iframe|<form\b/i);
 });
 test('scroll scenes are progressive and local',async()=>{
   const css=await readFile(new URL('../assets/style.css',import.meta.url),'utf8');

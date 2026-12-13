@@ -53,6 +53,6 @@ export function renderFaq(){
   <details><summary>Is this an official Telegram product?</summary><p>No. TG Sandbox is an independent project, not affiliated with, endorsed by or sponsored by Telegram.</p></details>
   <details><summary>Will it require real bot tokens?</summary><p>The proposed local workflow uses synthetic credentials and no automatic fallback to the real Telegram API. The runtime is not yet available.</p></details>
   <details><summary>Does it support MTProto or every Bot API method?</summary><p>No verified compatibility is claimed. MTProto is a separate research area. Method and framework support will depend on versioned executable tests.</p></details>
-  <details><summary>Are the interactive examples real tests?</summary><p>No. They are local HTML/CSS illustrations that communicate the intended product workflow without connecting to a bot, account or runtime.</p></details>
+  <details><summary>Are the interactive examples real tests?</summary><p>No. They are browser-only illustrations and synthetic demonstrations that communicate the intended product workflow without connecting to a bot, account or runtime.</p></details>
   </div></section>`;
 }

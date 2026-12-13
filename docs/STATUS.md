@@ -28,3 +28,7 @@ Use git log and CHANGELOG.md for history. Update this file with baseline/head, c
 - Added static regression checks in `site/tests/product-tour.test.mjs`. CI results and browser QA to be verified; no independent review or local test run claimed.
 
 Verification: test-first commit `c3e7254` [red CI](https://github.com/js-senpai/tg-sandbox/actions/runs/49114093408): 6 passed, 3 failed (new assertions), exit 1. Implementation `d8a7347` [green CI](https://github.com/js-senpai/tg-sandbox/actions/runs/49114252561): `node scripts/check-agents.mjs` exit 0; `node --test site/tests/*.test.mjs` 9 passed, 0 failed, exit 0; `node site/build.mjs` exit 0, 4 pages, default noindex. Visual/browser and independent accessibility review remain pending. No release or merge.
+
+## Product Experience / Worker preview
+- Browser-only synthetic callback, business permission and retry demonstration; optional first-party module, no real API calls. Existing static content remains available. Worker asset configuration uses the existing GitHub-connected `tg-sandbox` Worker and preview branches; production is not changed.
+- Red CI: [49118165776](https://github.com/js-senpai/tg-sandbox/actions/runs/49118165776), 9 passed / 3 failed (new tests), exit 1. Implementation CI, Worker preview and browser QA pending. No independent reviewer available.

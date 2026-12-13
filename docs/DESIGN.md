@@ -11,3 +11,6 @@ Browser visual QA is required before merge: check Chromium, Safari and Firefox (
 Brand review: see [branding review](BRANDING_REVIEW.md). The name remains provisional pending clearance.
 
 Product storytelling iteration: a dependency-free Studio concept with native disclosures, a two-language configuration comparison (not executable SDK syntax), a scroll-linked MCP control-flow illustration and FAQ. Use the same Traceframe mark and non-affiliation language throughout. The visual system does not copy Telegram app chrome. Shared navigation exposes the product tour, indicates the current docs page and includes a styled noindex 404.
+
+## Product Experience / Signal in Motion
+The interactive laboratory has a custom isometric SVG signal map, four staged event paths, scenario selector, permission control, event inspector and explicit expected outcomes. The single local module progressively enhances server-rendered HTML; no network or external assets. Motion is triggered by synthetic events and disabled for reduced motion. Existing scroll scenes remain CSS-only. Runtime implementation is not implied.

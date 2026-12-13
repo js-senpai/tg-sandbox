@@ -13,3 +13,5 @@
 - Add Traceframe SVG identity, preliminary brand review, explicit non-affiliation and a three-scenario interactive illustration (no runtime calls).
 
 - Add interactive Studio concept, conceptual SDK comparison, scroll-linked MCP narrative, FAQ and shared navigation/404 polish.
+
+- Add browser-only interactive Product Experience with callback, permission, retry fixtures, animated event topology and trace inspector; configure static Worker branch preview.
