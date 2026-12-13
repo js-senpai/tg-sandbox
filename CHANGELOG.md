@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — 2026-12-13
+- Reject invalid UTF-8 in decoded Bot API query/form keys and values before mutation; preserve valid Unicode and duplicate-parameter handling (integration CI pending).
 - Refine Relay Studio keyboard navigation, skip-link visibility, mobile header and API Inspector keyboard scrolling; align workspace numbering (CI pending).
 - Align actual local Studio with the desktop Relay landing's dark visual system and existing identical Relay Gate mark; preserve all seven workspaces and local APIs. Add contrast and browser theme regression checks (CI pending).
 - Consolidated license/brand scope per owner direction; completed investigations retained as historical evidence, technical RC1 preparation proceeds unpublished, and unresolved actual redistribution obligations remain a single public-release blocker. No behavior change.

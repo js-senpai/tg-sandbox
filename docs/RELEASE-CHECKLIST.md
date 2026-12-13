@@ -41,3 +41,6 @@ Owner scope decision (2026-12-13): keep one proportionate license/brand checklis
 
 
 - [x] Relay Studio browser regression passed on b3ad395 (49147884805); 14 real desktop/mobile screenshots inspected in contact sheets. Keyboard/mobile follow-up on 86e46bb remains pending its own browser verification.
+
+- [x] Relay Studio keyboard/mobile follow-up and all nine CI categories passed at 41dddb4 (STATUS.md).
+- [ ] Verify URL/form UTF-8 boundary regression and final integrated candidate CI; isolated parser tests passed, HTTP integration pending.

@@ -48,3 +48,49 @@ func TestMultipartSerializedJSONBoundary(t *testing.T){
  if code,_:=mediaMultipart(t,h,botPath+"sendMediaGroup",fields,files);code!=200{t.Fatal(code)}
  if len(h.messages)!=2||len(h.documents)!=2{t.Fatal("valid album not stored")}
 }
+
+func TestURLFormUTF8Boundary(t *testing.T){
+ for _,tc:=range []struct{name,query,body string;valid bool}{
+  {"invalid query value","text=%FF","",false},
+  {"invalid query key","%FF=ok","",false},
+  {"invalid form value","","text=%C0%AF",false},
+  {"invalid form key","","%ED%A0%80=ok",false},
+  {"invalid query with valid form","text=%FF","chat_id=100001",false},
+  {"duplicate across query and form","text=a","text=b",false},
+  {"valid unicode query","text=%E2%82%AC+%F0%9F%98%80","",true},
+  {"valid unicode form","","text=%D0%9F%D1%80%D0%B8%D0%B2%D1%96%D1%82",true},
+  {"literal replacement character","","text=%EF%BF%BD",true},
+ }{
+  t.Run(tc.name,func(t *testing.T){
+   method:=http.MethodGet;if tc.body!=""{method=http.MethodPost}
+   r:=httptest.NewRequest(method,"/bot123456:local_test/sendMessage?"+tc.query,strings.NewReader(tc.body))
+   if method==http.MethodPost{r.Header.Set("Content-Type","application/x-www-form-urlencoded")}
+   got,err:=params(httptest.NewRecorder(),r)
+   if (err==nil)!=tc.valid{t.Fatalf("valid=%v, err=%v",tc.valid,err)}
+   if !tc.valid&&got!=nil{t.Fatal("invalid input returned parameters")}
+   if tc.valid&&got["text"]==nil{t.Fatal("valid text not preserved")}
+  })
+ }
+}
+
+func TestURLFormUTF8RejectsBeforeMutation(t *testing.T){
+ h:=New("123456:local_test",controlKey).(*server)
+ for _,tc:=range []struct{method,path,body string}{
+  {http.MethodGet,botPath+"sendMessage?chat_id=100001&text=%FF",""},
+  {http.MethodPost,botPath+"sendMessage","chat_id=100001&text=%C0%AF"},
+  {http.MethodPost,botPath+"sendMessage?text=%ED%A0%80","chat_id=100001"},
+ }{
+  r:=httptest.NewRequest(tc.method,tc.path,strings.NewReader(tc.body))
+  if tc.method==http.MethodPost{r.Header.Set("Content-Type","application/x-www-form-urlencoded")}
+  w:=httptest.NewRecorder();h.ServeHTTP(w,r)
+  if w.Code!=400{t.Errorf("invalid UTF-8 accepted: %d",w.Code)}
+ }
+ if len(h.messages)!=0||len(h.updates)!=0||h.nextMessage!=0||h.nextUpdate!=0{t.Fatal("rejected text mutated state")}
+ for _,value:=range []string{"Привіт 😀","\uFFFD"}{
+  r:=httptest.NewRequest(http.MethodPost,botPath+"sendMessage",strings.NewReader(url.Values{"chat_id":{"100001"},"text":{value}}.Encode()))
+  r.Header.Set("Content-Type","application/x-www-form-urlencoded")
+  w:=httptest.NewRecorder();h.ServeHTTP(w,r)
+  if w.Code!=200{t.Fatalf("valid Unicode rejected: %d",w.Code)}
+  if len(h.messages)==0||h.messages[len(h.messages)-1].Text!=value{t.Fatal("Unicode text changed")}
+ }
+}

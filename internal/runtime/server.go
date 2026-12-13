@@ -300,7 +300,7 @@ func decode(w http.ResponseWriter,r *http.Request,out any)bool{
 func params(w http.ResponseWriter,r *http.Request)(map[string]any,error){
  p:=map[string]any{}
  if r.Method=="GET"||strings.HasPrefix(r.Header.Get("Content-Type"),"application/x-www-form-urlencoded"){
-  r.Body=http.MaxBytesReader(w,r.Body,65536);if err:=r.ParseForm();err!=nil{return nil,err};for k,v:=range r.Form{if len(v)!=1{return nil,io.ErrUnexpectedEOF};p[k]=v[0]};return p,nil
+  r.Body=http.MaxBytesReader(w,r.Body,65536);if err:=r.ParseForm();err!=nil{return nil,err};for k,v:=range r.Form{if len(v)!=1||!utf8.ValidString(k)||!utf8.ValidString(v[0]){return nil,io.ErrUnexpectedEOF};p[k]=v[0]};return p,nil
  }
  if r.ContentLength==0{return p,nil}
  if !decode(w,r,&p)||p==nil{return nil,io.ErrUnexpectedEOF};return p,nil
