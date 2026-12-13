@@ -23,3 +23,5 @@ test('documentation portal has real routes, language counterparts and truthful r
  assert.match(pages.find(p=>p.path==='/docs/integration/node/').body,/apiRoot/);
  assert.match(pages.find(p=>p.path==='/docs/integration/python/').body,/TelegramAPIServer/);
 });
+
+test('language installation pages have distinct titles',()=>{const node=pages.find(p=>p.path==='/docs/installation/node/');const python=pages.find(p=>p.path==='/docs/installation/python/');assert.match(node.title,/Node\.js/);assert.match(python.title,/Python/);assert.notEqual(node.title,python.title);});

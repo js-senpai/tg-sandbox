@@ -64,8 +64,8 @@ try{
  assert.equal(await evaluate('getComputedStyle(document.querySelector(".story-instrument")).position'),'relative');assert.equal(await evaluate('document.querySelector("[data-particle-stage]").dataset.particleRenderer'),'static');assert.equal(await evaluate('document.querySelector("[data-tour-scene]").dataset.tourState'),'verify');
  assert.equal(await evaluate('document.querySelector(".tour-assertion").hasAttribute("data-tour-visible")'),true);
  for(const route of ['/docs/','/docs/installation/node/','/docs/installation/python/','/docs/integration/node/','/docs/integration/python/','/docs/first-test/','/docs/features/','/docs/studio/','/docs/business/','/docs/automation/','/docs/api/','/docs/security/','/docs/troubleshooting/','/compatibility/','/roadmap/']){await open(route);await noOverflow();}
- await size(1440,900);await open('/docs/');await noOverflow();await screenshot('09-docs-overview');
- await open('/docs/integration/node/');await evaluate('document.querySelectorAll(".docs-language a")[1].click()');await delay(500);
+ await size(1440,900);await open('/docs/');await noOverflow();assert.equal(await evaluate('getComputedStyle(document.querySelector(".docs-desktop-nav")).display'),'block');assert.equal(await evaluate('getComputedStyle(document.querySelector(".docs-right")).display')==='none',false);await screenshot('09-docs-overview');
+ await open('/docs/integration/node/');await evaluate('document.querySelectorAll(".docs-language a")[1].click()');for(let i=0;i<40;i++){await delay(100);if(await evaluate('location.pathname==="/docs/integration/python/" && document.readyState==="complete"'))break;}
  assert.equal(await evaluate('location.pathname'),'/docs/integration/python/');await noOverflow();await screenshot('10-docs-python');
  await size(390,844,true);await open('/docs/');await noOverflow();await evaluate('document.querySelector(".docs-mobile-nav summary").click()');assert.equal(await evaluate('document.querySelector(".docs-mobile-nav").open'),true);await screenshot('11-docs-mobile');
  assert.deepEqual(errors,[],'Uncaught browser exceptions');
