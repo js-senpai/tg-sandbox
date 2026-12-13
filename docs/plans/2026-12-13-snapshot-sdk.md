@@ -1,0 +1,2 @@
+# Snapshot SDK and replay verification
+Baseline c2db439a89abfc992fa234418652dc3629e8b236. Expose list/create/restore/delete snapshot helpers in Node and Python using existing scoped transport, metadata TypeScript type. No automatic mutation retry. Test repeated scenario reports, identical message/update IDs, acknowledged queues and restored balance (not wall-clock timestamp equality). Go capacity, authorization revocation and stale writer checks. Snapshot still single-bot, in-process only. No cross-bot restore or export. Tests first; independent QA unavailable; verify CI.

@@ -412,3 +412,37 @@ test('scenario SDK report, scope and invalid plan',async()=>{
   }finally{await child.stop()}
  }finally{await root.stop()}
 });
+
+test('snapshot SDK restores scenario baseline, queues and balances',async()=>{
+ const root=await Sandbox.start({binary});
+ try{
+  const uid=100001;
+  await root.setStarsBalance(uid,80);
+  const info=await root.createSnapshot('baseline');
+  assert.equal(info.name,'baseline');assert.ok(info.bytes>0);
+  assert.deepEqual(await root.listSnapshots(),[info]);
+  const plan={version:1,steps:[{op:'send_message',user_id:uid,text:'/start'},{op:'expect_message',user_id:uid,text:'missing'}]};
+  async function replay(){
+   const report=await root.runScenario(plan);
+   const updates=await root.botApi('getUpdates');
+   assert.equal(updates.length,1);
+   assert.equal(updates[0].message.text,'/start');
+   await root.botApi('getUpdates',{offset:updates[0].update_id+1});
+   await root.setStarsBalance(uid,10);
+   return {report,updateId:updates[0].update_id,messageId:updates[0].message.message_id};
+  }
+  const first=await replay();
+  assert.equal(await root.restoreSnapshot('baseline'),true);
+  assert.deepEqual(await root.messages(),[]);
+  assert.deepEqual(await root.botApi('getUpdates'),[]);
+  assert.equal((await root.starsBalance(uid)).balance,80);
+  assert.deepEqual(await replay(),first);
+  await assert.rejects(root.createSnapshot('../bad'),/HTTP 400/);
+  await assert.rejects(root.createSnapshot('baseline'),/HTTP 409/);
+  assert.equal(await root.deleteSnapshot('baseline'),true);
+  assert.deepEqual(await root.listSnapshots(),[]);
+  await assert.rejects(root.restoreSnapshot('baseline'),/HTTP 404/);
+  const child=await root.createBot({first_name:'Snapshot',username:'snapshot_sdk_bot'});
+  try{await assert.rejects(child.listSnapshots(),/HTTP 404/);await assert.rejects(root.createSnapshot('multi'),/HTTP 409/)}finally{await child.stop()}
+ }finally{await root.stop()}
+});

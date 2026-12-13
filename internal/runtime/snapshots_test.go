@@ -53,3 +53,24 @@ func TestSnapshotGuards(t *testing.T){
  ctrl(`{"action":"restore","name":"base"}`,409)
  sharedGroupPost(t,h,fmt.Sprintf("/sandbox/v1/bots/%d/snapshots",child),`{"action":"create","name":"child"}`,404)
 }
+
+func TestSnapshotCapacityAndAuthorizationReset(t *testing.T){
+ h:=New("123456:local_test",controlKey).(*server)
+ ctrl:=func(body string,want int){t.Helper();sharedGroupPost(t,h,snapshotPath,body,want)}
+ for i:=0;i<4;i++{ctrl(fmt.Sprintf(`{"action":"create","name":"s%d"}`,i),200)}
+ ctrl(`{"action":"create","name":"extra"}`,429)
+ h.mu.Lock();h.miniAppAllowed="http://127.0.0.1:3000/app";h.webhookAllowed="http://127.0.0.1:3000/hook";h.mu.Unlock()
+ ctrl(`{"action":"restore","name":"s0"}`,200)
+ if h.miniAppAllowed!=""||h.webhookAllowed!=""{t.Fatal("restore retained authorization")}
+ ctrl(`{"action":"delete","name":"s0"}`,200)
+ ctrl(`{"action":"create","name":"extra"}`,200)
+}
+func TestSnapshotRejectsStaleWriter(t *testing.T){
+ db:=filepath.Join(t.TempDir(),"stale.sqlite")
+ h,err:=Open(db,"123456:local_test",controlKey);if err!=nil{t.Fatal(err)};defer h.Close()
+ sharedGroupPost(t,h,snapshotPath,`{"action":"create","name":"base"}`,200)
+ other,err:=Open(db,"123456:local_test",controlKey);if err!=nil{t.Fatal(err)};defer other.Close()
+ sharedGroupPost(t,other,"/sandbox/v1/messages",`{"text":"other writer"}`,200)
+ sharedGroupPost(t,h,snapshotPath,`{"action":"restore","name":"base"}`,503)
+ if len(h.messages)!=0||len(other.messages)!=1{t.Fatal("stale restore mutated state")}
+}

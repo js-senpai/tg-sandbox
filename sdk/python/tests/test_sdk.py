@@ -433,6 +433,49 @@ class SandboxTests(unittest.TestCase):
                     ]})
                 self.assertEqual(len(child.messages()), 1)
 
+
+    def test_snapshot_sdk_replay(self):
+        with Sandbox.start(BINARY) as root:
+            uid = 100001
+            root.set_stars_balance(uid, 80)
+            info = root.create_snapshot("baseline")
+            self.assertEqual(info["name"], "baseline")
+            self.assertGreater(info["bytes"], 0)
+            self.assertEqual(root.list_snapshots(), [info])
+            plan = {"version": 1, "steps": [
+                {"op": "send_message", "user_id": uid, "text": "/start"},
+                {"op": "expect_message", "user_id": uid, "text": "missing"},
+            ]}
+
+            def replay():
+                report = root.run_scenario(plan)
+                updates = root.bot_api("getUpdates")
+                self.assertEqual(len(updates), 1)
+                self.assertEqual(updates[0]["message"]["text"], "/start")
+                root.bot_api("getUpdates", offset=updates[0]["update_id"] + 1)
+                root.set_stars_balance(uid, 10)
+                return report, updates[0]["update_id"], updates[0]["message"]["message_id"]
+
+            first = replay()
+            self.assertTrue(root.restore_snapshot("baseline"))
+            self.assertEqual(root.messages(), [])
+            self.assertEqual(root.bot_api("getUpdates"), [])
+            self.assertEqual(root.stars_balance(uid)["balance"], 80)
+            self.assertEqual(replay(), first)
+            with self.assertRaisesRegex(RuntimeError, "HTTP 400"):
+                root.create_snapshot("../bad")
+            with self.assertRaisesRegex(RuntimeError, "HTTP 409"):
+                root.create_snapshot("baseline")
+            self.assertTrue(root.delete_snapshot("baseline"))
+            self.assertEqual(root.list_snapshots(), [])
+            with self.assertRaisesRegex(RuntimeError, "HTTP 404"):
+                root.restore_snapshot("baseline")
+            with root.create_bot("Snapshot", "snapshot_sdk_bot") as child:
+                with self.assertRaisesRegex(RuntimeError, "HTTP 404"):
+                    child.list_snapshots()
+                with self.assertRaisesRegex(RuntimeError, "HTTP 409"):
+                    root.create_snapshot("multi")
+
     def test_missing_binary(self):
         with self.assertRaises(OSError):
             Sandbox.start(BINARY + ".missing")
