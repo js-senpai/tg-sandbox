@@ -1,0 +1,11 @@
+# Premium landing refresh
+
+Baseline main: `8f97985bf7472ea435ad767cf467224c454ac559`.
+
+Goal: make the public site a premium blue technical product narrative without claiming unreleased features. Scope: static website, original logo recolor, CSS motion, shared page styling, English marketing copy and site regression tests. Non-goals: runtime, Studio implementation, package publication, production deployment.
+
+Acceptance: semantic crawlable English HTML, one H1 per page, truthful pre-alpha labels, original brand, no required JavaScript, no external assets, responsive grid, reduced-motion/static fallback, retained canonical/robots/sitemap/llms behavior. Scroll scenes: layered concept console, scenario pipeline, architecture diagram and use-case reveals. Browser QA must verify narrow screens, keyboard navigation, reduced motion, scroll behavior and contrast before merge.
+
+Sequence: add content/visuals and test assertions; build and run `node --test site/tests/*.test.mjs`, `node site/build.mjs`, `node scripts/check-agents.mjs`; inspect PR diff and CI. Roll back by closing unmerged PR or reverting the scoped commit. No production action.
+
+Decision: CSS scroll-driven motion behind feature/media queries preserves the no-JS contract. Superdesign CLI preflight failed resolving npm registry in the execution container; direct source design is independent of Superdesign. No independent specialist available; visual QA and red/green execution pending.
