@@ -8,7 +8,8 @@ Status: pre-alpha, source development; no publication authorized. Checked items 
 - [x] Owner Relay design and docs portal source identified at 88a1328; isolated design branch evidence in its STATUS history.
 - [x] Development native notice bundle verified on all three hosts at 70aa3f9 (49125951611); exact archive and offline installed hashes. Wheel spread path corrected.
 - [x] Reviewed selected standard-library ancestor candidate bytes from packaging 49126756221; expanded fingerprint gate; local TDD and all three archived inventory staging checks passed (33/33/32 files).
-- [ ] Verify new expanded bundle in npm/wheel archives and offline installation on all three targets; review selected modernc GNU-marker source contexts and upstream origins before public redistribution.
+- [x] Expanded notice bundle packaging and offline installed checks passed on all three hosts at 3639a0e (49130258295).
+- [ ] Review selected modernc GNU-marker source contexts and upstream origins before public redistribution; new bounded context evidence collector awaiting CI.
 - [x] Selective integration committed: 710deb0 + 902c323; diff against dev confirms no changes to runtime outside Studio presentation, cmd, SDKs, Go modules or fixture locks. Integrated regression still pending.
 - [x] Foundation static tests and preflight passed 49125464709 and 49125571253; final candidate rerun required. Accurate public compatibility and LLM/SEO output retained.
 - [x] Chromium motion, reduced-motion/no-JS, 16 routes x 4 widths and no external requests passed 49125951557; contact sheets inspected (12 public/14 Studio). Independent accessibility/visual review remains open.

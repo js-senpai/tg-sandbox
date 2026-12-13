@@ -14,11 +14,12 @@ Integrated baseline 70aa3f9 is green: Foundation 49125951607, runtime 4912595152
 
 Latest fully green baseline bfb1367: all eight workflows succeeded (IDs in STATUS.md). Reviewed selected standard library ancestor notices from packaging 49126756221, artifacts 16681506184 / 16681845474 / 16681656630. Added fingerprint-gated exact candidate bytes to staging, including explicitly conditional boringcrypto notice; local red/green 2 tests and all three archived inventory stage checks succeeded (33/33/32 total files). No public clearance.
 
+Expanded notice bundle verified on Linux, macOS and Windows at 3639a0e (packaging 49130258295; test, archive and offline installed checks all passed). Seven workflow categories green; framework still in progress at observation. Exact source retrieval blocked (GitLab file access and local proxy DNS). New CI collector obtains bounded comment-only context from the same checksum-verified selected modernc source files. Local TDD 2 tests passed; integration CI and actual context review pending. No legal clearance.
+
 Next action in order:
-1. Check actual CI for expanded notice bundle (all three platform archive/install jobs plus integrated regression). Do not count local staging as installed-wheel verification.
-2. Review exact generated modernc GNU-marker contexts and upstream provenance/conditions for the five selected files listed in LICENSE-REVIEW.md. Markers alone do not establish linkage or license obligations. Keep release gate open; no unsupported legal conclusion. If source access is blocked, record it and collect bounded context evidence from pinned sources in CI.
-3. Complete license/brand review (Relay Gate; owner name approval and Apache-2.0 PR #2 still separate), independent review where available, then RC1 upgrade/rollback and final integrated checks. No publish, deploy or main merge.
-4. Preserve existing runtime/SDK and Relay design.
+1. Inspect new CI, including selected-license-context.json in linked-license-review artifacts from all three targets; compare marker contexts against source hashes, identify upstream headers/conditions and record unresolved issues. Do not infer obligations or clearance solely from comments. Check framework result for 3639a0e and new integrated checks.
+2. Complete license/brand review (Relay Gate; owner name approval and Apache-2.0 PR #2 still separate), independent review where available. RC1 upgrade/rollback and final integrated checks can proceed in parallel with legal review but cannot remove the public release gate. No publish, deploy or main merge.
+3. Preserve existing runtime/SDK and Relay design.
 
 ## Do not restart
 No new runtime, alternative SDK, alternate architecture, redesign, new branding, replacement of existing security gates, or unrelated dependency upgrade. Never overwrite another agent's work. If on another branch, inspect this integration branch and port only the scoped changes; stop before duplicate implementation. Update this handoff and checklist with verified commit and CI IDs before ending work.

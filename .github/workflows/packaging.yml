@@ -24,6 +24,7 @@ jobs:
       - run: python -m pip install setuptools==75.8.0 wheel==0.45.1
       - run: python scripts/test-license-inventory.py
       - run: python scripts/test-selected-provenance.py
+      - run: python scripts/test-license-context.py
       - run: python scripts/test-native-notices.py
       - run: python scripts/test-stdlib-bundle.py
       - run: python scripts/test-wheel-notices.py

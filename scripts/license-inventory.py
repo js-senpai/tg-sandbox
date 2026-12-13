@@ -10,6 +10,7 @@ import re
 import shutil
 import subprocess
 import sys
+from license_context import collect_context
 
 ROOT = Path(__file__).resolve().parents[1]
 LICENSE_NAME = re.compile(r"^(LICENSE|LICENCE|COPYING|COPYRIGHT|NOTICE|PATENTS|AUTHORS)(?:[._-].*)?$", re.I)
@@ -207,10 +208,11 @@ def collect(binary, dest):
     inventory["go_toolchain"] = copy_candidates(goroot, dest / "go-toolchain")
     if not any(row["file"] == "LICENSE" for row in inventory["go_toolchain"]):
         raise ValueError("Go license missing")
-    # Separate review evidence: do not silently alter the reviewed native
-    # bundle fingerprint until these additional notices are inspected.
+    # Selected notices are subject to the reviewed native bundle fingerprint.
+    # Generated source contexts remain separate manual-review evidence.
     inventory["stdlib_notice_candidates"] = selected_stdlib_notices(goroot, graph, dest / "stdlib-review")
     provenance = {}
+    contexts = {}
     for index, (name, version) in enumerate(sorted(modules.items())):
         metadata = json.loads(go("mod", "download", "-json", name + "@" + version["version"], env=env))
         if metadata.get("Error") or metadata.get("Path") != name or metadata.get("Version") != version["version"] or metadata.get("Sum") != version["sum"]:
@@ -222,9 +224,14 @@ def collect(binary, dest):
         candidates = copy_candidates(Path(directory), dest / key, recursive=True)
         if name in {"modernc.org/libc", "modernc.org/sqlite"}:
             provenance[name] = selected_source_provenance(Path(directory), name, graph)
+            contexts[name] = {"version": version["version"], "sum": version["sum"], "files": [
+                {"file": row["file"], **collect_context(local_path(directory, row["file"]), row)}
+                for row in provenance[name] if "gnu-license" in row["markers"]
+            ]}
         inventory["modules"].append({"path": name, **version, "directory": key,
                                      "candidates": candidates, "review_required": True})
     (dest / "selected-source-provenance.json").write_text(json.dumps(provenance, indent=2) + "\n", encoding="utf-8")
+    (dest / "selected-license-context.json").write_text(json.dumps(contexts, indent=2) + "\n", encoding="utf-8")
     (dest / "inventory.json").write_text(json.dumps(inventory, indent=2) + "\n", encoding="utf-8")
     print(f"Collected notice candidates for {len(modules)} linked modules; review required")
 
