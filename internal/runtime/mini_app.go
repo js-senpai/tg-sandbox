@@ -40,29 +40,39 @@ func signMiniAppData(token string,values url.Values)string{
  return hex.EncodeToString(signature.Sum(nil))
 }
 
-func(s *server)miniAppInitData(w http.ResponseWriter,r *http.Request){
- if r.Method!="POST"{fail(w,405,"Method not allowed");return}
- var p struct{
-  UserID int64 `json:"user_id"`
-  AuthDate *int64 `json:"auth_date"`
-  StartParam string `json:"start_param"`
- }
- if !strictJSON(w,r,&p)||p.UserID<=0||!miniAppStartParam.MatchString(p.StartParam){
-  fail(w,400,"Bad Request: invalid Mini App launch context");return
- }
- authDate:=time.Now().Unix()
- if p.AuthDate!=nil{authDate=*p.AuthDate}
- if authDate<1||authDate>253402300799{fail(w,400,"Bad Request: invalid auth_date");return}
- s.mu.Lock()
+type miniAppContext struct {
+ UserID int64 `json:"user_id"`
+ AuthDate *int64 `json:"auth_date"`
+ StartParam string `json:"start_param"`
+}
+func(p miniAppContext)timestamp()(int64,bool){
+ date:=time.Now().Unix()
+ if p.AuthDate!=nil{date=*p.AuthDate}
+ return date,p.UserID>0&&miniAppStartParam.MatchString(p.StartParam)&&date>=1&&date<=253402300799
+}
+
+// Caller holds the partition mutex. Signing and authorization use one
+// coherent state snapshot; no secret is returned to a browser.
+func(s *server)buildMiniAppData(p miniAppContext,date int64)(string,bool){
  account,exists:=s.accounts[p.UserID]
- token:=s.token
- s.mu.Unlock()
- if !exists{fail(w,400,"Bad Request: virtual user not found");return}
+ if !exists{return "",false}
  u:=account.User
  userJSON,err:=json.Marshal(miniAppUser{ID:u.ID,FirstName:u.FirstName,Username:u.Username,LanguageCode:u.LanguageCode,IsPremium:u.IsPremium})
- if err!=nil{fail(w,500,"Sandbox Mini App context unavailable");return}
- values:=url.Values{"auth_date":{strconv.FormatInt(authDate,10)},"user":{string(userJSON)}}
+ if err!=nil{return "",false}
+ values:=url.Values{"auth_date":{strconv.FormatInt(date,10)},"user":{string(userJSON)}}
  if p.StartParam!=""{values.Set("start_param",p.StartParam)}
- values.Set("hash",signMiniAppData(token,values))
- send(w,200,map[string]string{"init_data":values.Encode()},"")
+ values.Set("hash",signMiniAppData(s.token,values))
+ return values.Encode(),true
+}
+
+func(s *server)miniAppInitData(w http.ResponseWriter,r *http.Request){
+ if r.Method!="POST"{fail(w,405,"Method not allowed");return}
+ var p miniAppContext
+ if !strictJSON(w,r,&p){fail(w,400,"Bad Request: invalid Mini App launch context");return}
+ date,ok:=p.timestamp()
+ if !ok{fail(w,400,"Bad Request: invalid Mini App launch context");return}
+ s.mu.Lock();defer s.mu.Unlock()
+ data,ok:=s.buildMiniAppData(p,date)
+ if !ok{fail(w,400,"Bad Request: virtual user not found");return}
+ send(w,200,map[string]string{"init_data":data},"")
 }

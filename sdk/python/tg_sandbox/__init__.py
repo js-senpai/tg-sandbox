@@ -507,6 +507,27 @@ class Sandbox:
     def send_media_group(self, chat_id, items):
         return self._album(items, {"chat_id": _positive_id(chat_id)}, False)
 
+    def _mini_app(self, path, body=None):
+        return self._request(self._control("/mini-app/" + path), body, self.config["control_key"])
+
+    def mini_app_init_data(self, user_id, *, auth_date=None, start_param=None):
+        fields = {"user_id": _positive_id(user_id), "auth_date": auth_date, "start_param": start_param}
+        return self._mini_app("init-data", {k: v for k, v in fields.items() if v is not None})
+
+    def allow_mini_app(self, url):
+        if not isinstance(url, str):
+            raise ValueError("Invalid Mini App URL")
+        return self._mini_app("allow", {"url": url})
+
+    def mini_app_authorization(self):
+        return self._mini_app("allow")
+
+    def mini_app_launch(self, user_id, url, *, auth_date=None, start_param=None, platform=None, color_scheme=None, viewport_height=None, viewport_width=None):
+        if not isinstance(url, str):
+            raise ValueError("Invalid Mini App URL")
+        fields = {"user_id": _positive_id(user_id), "url": url, "auth_date": auth_date, "start_param": start_param, "platform": platform, "color_scheme": color_scheme, "viewport_height": viewport_height, "viewport_width": viewport_width}
+        return self._mini_app("launch", {k: v for k, v in fields.items() if v is not None})
+
     def list_bots(self):
         return self._request("/sandbox/v1/bots", key=self.config["control_key"])
 

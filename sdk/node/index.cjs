@@ -166,6 +166,11 @@ class Sandbox {
  async #album(items,fields,incoming){this.#ensure();const {files,media}=albumParts(items,incoming);if(!files.length)return this.botApi('sendMediaGroup',{...fields,media});const {data,contentType}=multipartFiles(files,{...fields,media:JSON.stringify(media)});const path=incoming?this.#control('/media-groups'):'/bot'+this.token+'/sendMediaGroup';return request(this.apiRoot,path,data,incoming?this.config.control_key:undefined,{contentType})}
  async injectMediaGroup(items,{userId}={}){return this.#album(items,{user_id:userId===undefined?undefined:positiveId(userId)},true)}
  async sendMediaGroup(chatId,items){return this.#album(items,{chat_id:positiveId(chatId)},false)}
+ async #miniApp(path,body){this.#ensure();return request(this.apiRoot,this.#control('/mini-app/'+path),body,this.config.control_key)}
+ async miniAppInitData(userId,{authDate,startParam}={}){return this.#miniApp('init-data',{user_id:positiveId(userId),auth_date:authDate,start_param:startParam})}
+ async allowMiniApp(url){if(typeof url!=='string')throw Error('Invalid Mini App URL');return this.#miniApp('allow',{url})}
+ async miniAppAuthorization(){return this.#miniApp('allow')}
+ async miniAppLaunch(userId,url,{authDate,startParam,platform,colorScheme,viewportHeight,viewportWidth}={}){if(typeof url!=='string')throw Error('Invalid Mini App URL');return this.#miniApp('launch',{user_id:positiveId(userId),url,auth_date:authDate,start_param:startParam,platform,color_scheme:colorScheme,viewport_height:viewportHeight,viewport_width:viewportWidth})}
  async listBots(){this.#ensure();return request(this.apiRoot,'/sandbox/v1/bots',undefined,this.config.control_key)}
  async createBot(profile){this.#ensure();const result=await request(this.apiRoot,'/sandbox/v1/bots',profile,this.config.control_key);return Sandbox.attach({...this.config,bot_token:result.bot_token})}
  async forBot(botId){this.#ensure();if(!Number.isSafeInteger(botId)||botId<123456||botId>123487)throw Error('Invalid bot ID');const result=await request(this.apiRoot,'/sandbox/v1/bots/'+botId,undefined,this.config.control_key);return Sandbox.attach({...this.config,bot_token:result.bot_token})}

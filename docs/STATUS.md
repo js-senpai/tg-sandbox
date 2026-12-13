@@ -178,3 +178,8 @@ Pinned four frameworks exercise real channel_post/edited_channel_post handlers, 
 
 ## Mini App signed initialization (CI pending)
 Authenticated bot-scoped POST /mini-app/init-data returns local signed init_data for an existing virtual user. HMAC-SHA256 WebAppData derivation per official documentation; optional bounded auth_date and base64url-style start_param, no real token input or key disclosure, no session/state mutation/network access. Fixed digest independently calculated with Python hmac, user attachment and bot isolation tests. Test-first 420160883bdfa8166e95da3aebb5a71b88f0b9a0. No Ed25519 third-party signature, query_id, browser bridge, URL launch or SDK wrapper yet. Independent QA unavailable.
+
+- Signed init-data and native channel integration at 3a2d3b41afa3498f532e55dc1dd923695fe49602: all ten CI runs succeeded (runtime 49079763608/49079767150, frameworks 49079763602/49079767146, SDK, packaging and foundation). Four native channel cases passed.
+
+## Mini App launch manifests and native SDK (CI pending)
+Authenticated per-bot exact loopback URL allowlist, empty revokes, memory-only authorization resets on restart. Launch returns signed init_data, exact approved URL, platform, color scheme, deterministic theme params, bounded viewport. Runtime never fetches or opens target, no session or token/control key in manifest. Matched Node/Python helpers and independent HMAC SDK tests, typed Node manifest. Test-first 2a7be7a6c96588618ddc660bf9329c98f701a666. No automatic browser launch or network sandbox; app-side bridge still outstanding. Independent QA unavailable.

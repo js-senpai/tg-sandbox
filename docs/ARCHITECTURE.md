@@ -79,3 +79,6 @@ Current title and description are shared replica state, committed under registry
 
 ## Mini App initialization
 Read-only control fixture signs a bounded user projection and timestamp with HMAC-SHA256, derived from WebAppData and the selected partition's synthetic token. No persisted session, external network, third-party Telegram signature or arbitrary signing payload. Explicit timestamps permit stale/future validation tests. Browser bridge and allowlisted launch remain separate.
+
+## Mini App launch boundary
+Per-bot memory-only exact URL permission reused strict canonical loopback validator; separate from webhooks. Launch signing and permission check share the partition mutex. Device manifest contains no token/control key and is not persisted; runtime does not navigate or fetch. This boundary governs manifest issuance only, not arbitrary application networking. Browser bridge must be explicit and separately tested.

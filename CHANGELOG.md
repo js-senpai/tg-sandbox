@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — 2026-12-12
+- Added scoped local Mini App launch authorization, device manifests and native SDK helpers (CI pending).
 - Added local signed Mini App initialization fixtures (CI pending).
 - Added executable native channel scenarios for four pinned frameworks (CI pending).
 - Added chat title/description administration, bot departure and scoped channel promotions (CI pending).

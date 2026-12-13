@@ -107,3 +107,6 @@ Added actual channel dispatch and administration scenarios for four pinned frame
 
 ## Mini App init data
 Authenticated local signed launch context implemented; CI pending. Next native SDK wrappers, explicit local URL allowlist and browser bridge with platform/theme/viewport, then virtual payments.
+
+## Mini App launch manifests
+Exact loopback authorization, deterministic device/theme manifests and matching native SDK helpers implemented; CI pending. Next explicit app-side WebApp bridge and event controls, then virtual payments.
