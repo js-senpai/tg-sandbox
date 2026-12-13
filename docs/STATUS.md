@@ -289,3 +289,6 @@ Persistent nonresolving https://tg-sandbox.invalid/invoice/{bot}-{sequence} temp
 
 ## Studio virtual Stars workspace (CI pending)
 - Added bot/user-scoped virtual balance and reservation view/edit, invoice/receipt history, message/link checkout, link status, subscription inspection/auto-renew and payment clock. Merchant invoice creation/settlement/refund remain native Bot API actions; no real payments or invoice navigation. Fixed scoped routes; state invalidated on bot change, restore or disconnect. Browser fixture checks real bot approval, isolated balance and subscription. VM query test. Test-first 89b1d5a5bcba053c278be13085c5abf9e4d4a995; RED not observed before implementation. Business workspace passed all seven workflows. Mini App console CI and Stars CI pending. Independent QA unavailable; final design deferred.
+
+## Stars Studio regression triage
+- Foundation workflow 49099943413 failed because two generated regular expression string literals in app.js were malformed. Replaced both with one canonical same-bot identifier validator, including safe integer and exact decimal checks. Entire Studio JavaScript parsed and initialized in a stub DOM before commit; representative identifier checks passed. Added VM regression test. Full browser and CI results still pending.

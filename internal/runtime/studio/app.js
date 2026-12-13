@@ -697,6 +697,10 @@ function invalidateStars(){
  $('stars-charge').value='';$('stars-link').value='';clearStarsSubscription();clearStarsAttempt();
  setText('stars-history','No payment messages loaded.');setText('stars-balance-summary','No balance loaded.');setText('stars-clock','');setText('stars-clock-result','No clock advance.');setText('stars-status','Load payments for the selected bot.');
 }
+function validStarsIdentifier(value,bot,prefix){
+ if(typeof value!=='string'||!safeID(bot)||!value.startsWith(prefix+bot+'-'))return false;
+ return safeID(value.slice((prefix+bot+'-').length));
+}
 function starsBot(){
  const bot=$('stars-bot').value;if(!safeID(bot))throw Error('Select a bot');return bot;
 }
@@ -749,8 +753,7 @@ $('stars-checkout').addEventListener('click',()=>withTools('stars-status',async(
 $('stars-link').addEventListener('input',clearStarsAttempt);
 $('stars-link-checkout').addEventListener('click',()=>withTools('stars-status',async()=>{
  const {bot,user_id}=starsSelection(),link=$('stars-link').value;
- if(!new RegExp('^https://tg-sandbox[.]invalid/invoice/'+bot+'-[1-9][0-9]{0,15}
-).test(link))throw Error('Invalid synthetic invoice link for selected bot');
+ if(!validStarsIdentifier(link,bot,'https://tg-sandbox.invalid/invoice/'))throw Error('Invalid synthetic invoice link for selected bot');
  clearStarsAttempt();
  const result=await api('POST',{user_id,link},'payments/link-checkout',bot);
  starsAttempt={bot,user_id,message_id:result.message_id,query_id:result.pre_checkout_query.id};
@@ -768,8 +771,7 @@ $('stars-charge').addEventListener('input',clearStarsSubscription);
 function subscriptionAction(save){
  return withTools('stars-status',async()=>{
   const {bot,user_id}=starsSelection(),charge=$('stars-charge').value;
-  if(!new RegExp('^sandbox-charge-'+bot+'-[1-9][0-9]{0,15}
-).test(charge))throw Error('Invalid initial subscription charge');
+  if(!validStarsIdentifier(charge,bot,'sandbox-charge-'))throw Error('Invalid initial subscription charge');
   const selection=JSON.stringify({bot,user_id,charge});
   if(save&&starsSubscription!==selection)throw Error('Load subscription first');
   const result=await api('POST',{user_id,telegram_payment_charge_id:charge,...(save?{auto_renew:$('stars-renew').checked}:{})},'payments/subscription',bot);

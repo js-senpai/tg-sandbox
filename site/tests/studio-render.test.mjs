@@ -76,3 +76,12 @@ test('Studio Stars balance queries use the fixed user_id parameter',async()=>{
  await assert.rejects(vm.runInContext("api('GET',undefined,'payments/balance?user_id=100001','123456')",context),/Invalid local control route/);
  assert.equal(requests[0].url,'/sandbox/v1/bots/123456/payments/balance?user_id=100001');
 });
+
+test('Stars identifiers require canonical same-bot synthetic IDs',()=>{
+ const {context}=studio();
+ const check=(value,bot,prefix)=>{context.identifier=value;context.bot=bot;context.prefix=prefix;return vm.runInContext('validStarsIdentifier(identifier,bot,prefix)',context)};
+ assert.equal(check('https://tg-sandbox.invalid/invoice/123456-1','123456','https://tg-sandbox.invalid/invoice/'),true);
+ for(const value of ['https://tg-sandbox.invalid/invoice/123457-1','https://tg-sandbox.invalid/invoice/123456-01','https://tg-sandbox.invalid/invoice/123456-9007199254740992','https://tg-sandbox.invalid/invoice/123456-1?x=1','https://tg-sandbox.invalid/invoice/123456-1\\n'])assert.equal(check(value,'123456','https://tg-sandbox.invalid/invoice/'),false,value);
+ assert.equal(check('sandbox-charge-123456-1','123456','sandbox-charge-'),true);
+ assert.equal(check('sandbox-charge-123457-1','123456','sandbox-charge-'),false);
+});
