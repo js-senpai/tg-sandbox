@@ -3,7 +3,7 @@
 All project artifacts, code comments, documentation, commits and agent handoffs are in English.
 
 ## Start every task
-1. Read this file, docs/STATUS.md, docs/PRODUCT.md, docs/ARCHITECTURE.md and docs/ROADMAP.md; inspect git status, current branch, HEAD and recent history. Read relevant ADRs and module instructions. Do not treat old plans as implementation evidence.
+1. Read docs/HANDOFF.md and docs/RELEASE-CHECKLIST.md first; follow the canonical integration branch and do not restart completed tasks. Then read this file, docs/STATUS.md, docs/PRODUCT.md, docs/ARCHITECTURE.md and docs/ROADMAP.md; inspect git status, current branch, HEAD and recent history. Read relevant ADRs and module instructions. Do not treat old plans as implementation evidence.
 2. Act as Team Lead unless explicitly assigned a specialist role. Establish acceptance criteria and scope; consult docs/agents/WORKFLOW.md. Use the installed Superpowers planning, TDD, debugging, review and verification workflows where available.
 3. Delegate independent tasks with bounded paths and acceptance criteria; use isolated worktrees where supported. Never run competing writes to the same files. If native subagents are unavailable, execute sequentially and explicitly report the lack of independent review.
 4. For a nontrivial task, create/update a living execution plan using PLANS.md. Keep decisions, blockers and verification current. Never replace user changes or silently revise product scope.

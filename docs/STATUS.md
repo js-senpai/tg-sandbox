@@ -343,3 +343,6 @@ Persistent nonresolving https://tg-sandbox.invalid/invoice/{bot}-{sequence} temp
 
 ## Native notice bundle (CI pending)
 - Baseline 5bac909 passed all eight workflows; packaging 49116433624 selected graphs 229/253/240 packages (Linux/macOS/Windows), no selected testdata. Downloaded artifacts 16677575597, 16677166856, 16676699402; verified archived notice bytes and computed full candidate inventory fingerprints independently. Added exact reviewed-inventory gate for three native targets, excluded unselected testdata only, included original notice bytes and manifest in native npm and Python wheel; verify archive and offline installed hashes. Test-first 5d18f42ea64d5fd6069264410e317f377b60b689 (RED not observed yet). Go nested standard library notices, generated-code provenance, project license PR #2 and independent legal review remain release gates. New CI pending; unpublished artifacts only.
+
+## Consolidation initiated
+Owner requested integration of the latest Relay public design and full functional runtime. Dev e8cf1ee and design 88a1328 diverged; design independently implemented minimal M0. New canonical integration/relay-release branch preserves dev runtime, SDKs, tests and locks; selective site reconciliation pending. See HANDOFF.md, RELEASE-CHECKLIST.md and integration plan. Original branches and main untouched.

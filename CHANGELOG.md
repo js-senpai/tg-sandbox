@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — 2026-12-13
+- Established canonical integration handoff and release checklist to prevent duplicated work across branches.
 - Added exact reviewed third-party notice bundles to native development artifacts and archive/install verification (CI pending).
 - Adopted exact audited fixture locks, locked advisory CI passed, and added package graph evidence for native license review; no publication or license clearance.
 - Added verified audited-lock handoff and linked native module license inventory review artifacts (CI pending).

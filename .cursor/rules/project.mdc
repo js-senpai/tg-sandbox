@@ -1,5 +1,5 @@
 ---
 alwaysApply: true
 ---
-Read @AGENTS.md and @docs/agents/WORKFLOW.md. Follow the Team Lead orchestration, state tracking, testing and release gates. Use project agents when available.
+Read @docs/HANDOFF.md and @docs/RELEASE-CHECKLIST.md before starting. Read @AGENTS.md and @docs/agents/WORKFLOW.md. Follow the Team Lead orchestration, state tracking, testing and release gates. Use project agents when available.
 

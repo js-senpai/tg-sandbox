@@ -242,3 +242,6 @@ Committed audited dependency locks, locked advisory CI passed 49116195195. Full 
 
 ## Native notice bundle
 Selected graph evidence passed across three targets; no testdata selected. Added fingerprint-gated third-party notice staging and archive/install verification for unpublished packages. Final standard library/embedded source review and project license approval remain open.
+
+## Current priority: unified Relay integration
+Follow HANDOFF.md and RELEASE-CHECKLIST.md on integration/relay-release. No duplicate implementation; integrate only owner-design surface into the mature runtime. Verify all gates before RC1.
