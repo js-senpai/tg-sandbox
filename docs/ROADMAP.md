@@ -1,6 +1,6 @@
 # Delivery roadmap
 
-All runtime milestones are planned. Estimates intentionally omitted until P0 validates complexity. Team Lead owns sequencing; QA independently verifies each exit criterion.
+M0 implementation has started; later runtime milestones remain planned. M0 is not complete. Estimates intentionally omitted until P0 validates complexity. Team Lead owns sequencing; QA independently verifies each exit criterion.
 
 | ID | Work | Exit gate |
 | --- | --- | --- |

@@ -15,6 +15,10 @@ TG Sandbox is an independent, local-first Telegram Bot API emulator and develope
 - [Cloudflare Pages deployment](docs/DEPLOYMENT.md)
 - [Project status](docs/STATUS.md)
 
+## Local runtime development
+
+An unreleased M0 source slice is under development. See [runtime development](docs/RUNTIME.md) for the local build, bootstrap and supported subset. npm/PyPI packages remain unavailable.
+
 ## Preview the website
 
 Requires Node.js 22+ (no dependency installation).

@@ -6,6 +6,7 @@ import (
  "net/http/httptest"
  "strings"
  "testing"
+ "sync"
 )
 
 const botToken = "1:tg_sandbox_test_fixture"
@@ -66,4 +67,30 @@ func TestBrowserAndHostRejected(t *testing.T){
  r:=httptest.NewRequest("GET","http://"+host+"/health",nil);if host=="127.0.0.1"{r.Header.Set("Origin","https://evil.example")}
  w:=httptest.NewRecorder();s.ServeHTTP(w,r);if w.Code!=403{t.Fatalf("unsafe request accepted: %d",w.Code)}
  }
+}
+
+func TestQueryFormAndStrictParameters(t *testing.T){
+ s:=newServer(t);bot:="/bot"+botToken
+ call(t,s,"GET",bot+"/getMe","","",200)
+ call(t,s,"GET",bot+"/sendMessage?chat_id=100&text=hello","","",200)
+ r:=httptest.NewRequest("POST","http://127.0.0.1"+bot+"/sendMessage",strings.NewReader("chat_id=100&text=form+reply"))
+ r.Header.Set("Content-Type","application/x-www-form-urlencoded")
+ w:=httptest.NewRecorder();s.ServeHTTP(w,r);if w.Code!=200{t.Fatalf("form: %s",w.Body.String())}
+ call(t,s,"POST",bot+"/sendMessage",`{"chat_id":100,"text":"a","text":"b"}`,"",400)
+ call(t,s,"POST",bot+"/sendMessage?chat_id=100",`{"chat_id":100,"text":"a"}`,"",400)
+ call(t,s,"POST",bot+"/getUpdates",`{"allowed_updates":["callback_query"]}`,"",400)
+ call(t,s,"POST",bot+"/getUpdates",`{"allowed_updates":["message"],"limit":1}`,"",200)
+ call(t,s,"POST",bot+"/getUpdates",`{"offset":-1}`,"",400)
+ call(t,s,"POST",bot+"/sendMessage",`{"chat_id":100,"text":"`+strings.Repeat("a",4097)+`"}`,"",400)
+ call(t,s,"POST",bot+"/sendMessage",`{"chat_id":100,"text":"`+strings.Repeat("a",65536)+`"}`,"",400)
+}
+func TestCapacityAndConcurrentIsolation(t *testing.T){
+ s:=newServer(t)
+ var wg sync.WaitGroup
+ for i:=0;i<10;i++{wg.Add(1);go func(){defer wg.Done();for j:=0;j<100;j++{r:=httptest.NewRequest("POST","http://127.0.0.1/sandbox/v1/messages",strings.NewReader(`{"text":"fixture"}`));r.Header.Set("Content-Type","application/json");r.Header.Set("Authorization","Bearer "+controlToken);w:=httptest.NewRecorder();s.ServeHTTP(w,r);if w.Code!=200{t.Errorf("concurrent injection: %d",w.Code);return}}}()}
+ wg.Wait()
+ call(t,s,"POST","/sandbox/v1/messages",`{"text":"overflow"}`,controlToken,429)
+ r:=call(t,s,"GET","/sandbox/v1/history","",controlToken,200)
+ var m []Message;if json.Unmarshal(r.Result,&m)!=nil||len(m)!=1000{t.Fatal("history capacity")}
+ for i,msg:=range m{if msg.MessageID!=int64(i+1){t.Fatal("message identity not ordered")}}
 }

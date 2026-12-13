@@ -25,3 +25,5 @@
 - Remove duplicate manual product laboratory; integrate planned error/recovery fixtures into the replay chapter.
 
 - Add a full Relay documentation portal with Node.js/Python language routes, installation roadmap, framework examples, capability matrix, reference, security and troubleshooting.
+
+- Start M0: dependency-free Go runtime with synthetic bot identity, one private chat, short polling, text replies, authenticated fixture injection/history, local process lifecycle and CI.
