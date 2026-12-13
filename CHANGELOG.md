@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — 2026-12-13
+- Added bounded local named snapshots with single-bot restore and atomic SQLite account rollback (CI pending).
 - Added native scenario SDK APIs, typed reports and four real polling scenario fixtures (CI pending).
 - Added bounded authenticated scenario runner with exact reply assertions and fail-fast step reports (CI pending).
 - Added native framework recurring Stars receipt dispatch and expiry scenarios (CI pending).

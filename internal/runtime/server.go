@@ -85,6 +85,7 @@ type Update struct {
 type server struct {
  mu sync.Mutex
  scenarioMu sync.Mutex
+ savedSnapshots map[string][]byte
  token,key string
  bot User
  accounts map[int64]Account
@@ -176,6 +177,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter,r *http.Request) {
  if strings.HasPrefix(r.URL.Path,"/sandbox/v1/"){
   if !equal(r.Header.Get("Authorization"),"Bearer "+s.key)||s.key==""{fail(w,401,"Unauthorized");return}
   if s.registry!=nil&&(r.URL.Path=="/sandbox/v1/bots"||strings.HasPrefix(r.URL.Path,"/sandbox/v1/bots/")){s.controlBots(w,r);return}
+  if r.URL.Path=="/sandbox/v1/snapshots"{s.controlSnapshots(w,r);return}
   if r.URL.Path=="/sandbox/v1/scenarios/run"{s.runScenario(w,r);return}
   if r.URL.Path=="/sandbox/v1/users"||strings.HasPrefix(r.URL.Path,"/sandbox/v1/users/"){s.controlUsers(w,r);return}
   if r.URL.Path=="/sandbox/v1/payments/balance"||r.URL.Path=="/sandbox/v1/payments/checkout"||r.URL.Path=="/sandbox/v1/payments/clock"||r.URL.Path=="/sandbox/v1/payments/link-checkout"||r.URL.Path=="/sandbox/v1/payments/link-status"||r.URL.Path=="/sandbox/v1/payments/subscription"{s.controlPayments(w,r);return}

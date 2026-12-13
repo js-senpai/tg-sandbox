@@ -149,3 +149,6 @@ Bounded bot-scoped sequential scenario execution and new-reply assertions implem
 
 ## Native scenario SDK
 Matched SDK APIs and real framework polling scenario fixtures implemented; CI pending. Next snapshot/restore, with isolation and replay verification.
+
+## Local snapshots v1
+Single-bot capture/restore and atomic SQLite rollback implemented; CI pending. Next SDK wrappers, replay verification and multi-bot design.
