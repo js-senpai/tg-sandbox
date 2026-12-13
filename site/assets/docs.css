@@ -9,3 +9,8 @@
 @media(forced-colors:active){.docs-language a[aria-current=page],.docs-nav-group a[aria-current=page]{outline:2px solid Highlight}.docs-note,.docs-code,.docs-release{border:1px solid CanvasText}}
 
 .docs-desktop-nav{display:block}.docs-mobile-nav{display:none}@media(max-width:960px){.docs-desktop-nav{display:none}.docs-mobile-nav{display:block}}
+
+/* Source quickstart code must scroll within its own box, not the document. */
+.docs-article pre{min-width:0;max-width:100%;overflow-x:auto;white-space:pre;box-sizing:border-box}
+.docs-article .docs-steps pre{margin:8px 0;padding:12px;border:1px solid #31425a;border-radius:6px;background:#0a111e;font:13px/1.75 var(--mono)}
+.docs-article pre code{overflow-wrap:normal;white-space:inherit}

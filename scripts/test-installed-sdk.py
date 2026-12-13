@@ -32,13 +32,33 @@ def verify_notice_archives(tarballs, wheel, expected):
             actual = {m.name[len(prefix):]: hashlib.sha256(archive.extractfile(m).read()).hexdigest() for m in members}
             assert actual == expected, "Native npm notices missing or changed"
     assert found == 1, "Expected one native npm notice bundle"
-    with zipfile.ZipFile(wheel) as archive:
-        prefix = "tg_sandbox/third_party_notices/"
-        names = [n for n in archive.namelist() if n.startswith(prefix) and not n.endswith("/")]
-        assert len(names) == len(expected)
-        actual = {n[len(prefix):]: hashlib.sha256(archive.read(n)).hexdigest() for n in names}
-        assert actual == expected, "Wheel notices missing or changed"
+    verify_wheel_notices(wheel, expected)
     print("Both native archives contain the byte-exact reviewed notice bundle", flush=True)
+
+def verify_wheel_notices(wheel, expected):
+    # Wheel .data/purelib and .data/platlib are spread into the installed
+    # package directory by pip. Native wheels may place pure Python package
+    # files there even when Root-Is-Purelib is false.
+    stem = pathlib.Path(wheel).stem.rsplit("-", 3)[0]
+    assert stem.startswith("tg_sandbox-"), "Unexpected wheel distribution"
+    root = "tg_sandbox/third_party_notices/"
+    prefixes = [root, stem + ".data/purelib/" + root, stem + ".data/platlib/" + root]
+    with zipfile.ZipFile(wheel) as archive:
+        actual = {}
+        locations = set()
+        candidates = [n for n in archive.namelist() if "third_party_notices/" in n and not n.endswith("/")]
+        for name in candidates:
+            prefix = next((p for p in prefixes if name.startswith(p)), None)
+            assert prefix is not None, f"Unexpected wheel notice location: {name}"
+            filename = name[len(prefix):]
+            assert filename in expected and filename not in actual, f"Unexpected or duplicate wheel notice: {name}"
+            actual[filename] = hashlib.sha256(archive.read(name)).hexdigest()
+            locations.add(prefix)
+        assert len(locations) == 1 and actual == expected, (
+            f"Wheel notices missing or changed: expected {len(expected)}, found {len(actual)}; "
+            f"archive notice paths: {candidates}; missing: {sorted(set(expected)-set(actual))}"
+        )
+        print(f"Verified {len(actual)} wheel notices at {next(iter(locations))}", flush=True)
 
 def main():
     manifest = json.loads((ARTIFACTS / "manifest.json").read_text(encoding="utf-8"))

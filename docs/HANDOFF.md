@@ -8,15 +8,14 @@ Updated 2026-12-13. **Continue on integration/relay-release**, not main or the d
 - Legal PR #2: 80026c7fd5764576534cdbd643b591c39cca5c4c; proposed Apache-2.0 and original-brand policy, open/unmerged. Do not silently merge or publish.
 - Original branches and main retained. Integration branch is the single workstream; no production deployment or package publication authorized.
 
-## Current stage — integration implemented, regression pending
+## Current stage — integrated regression recovery
 
 Integration merge 710deb05249b29162b89341a23830f2444ab0159 has both original histories; 902c3237fc6261e9ff17d02729af54969d9c9cda reconciles tests and brand. Diff against e8cf1ee confirms **zero changes** to Go runtime source outside Studio presentation, cmd, SDKs, go.mod/go.sum and fixture locks. Site now has Relay Gate and original scroll modules, 13 docs routes, truthful development capability copy, existing compatibility matrix and LLM/SEO generator, asset allowlist, no-connect CSP and exact local home module. Studio retains verified workspace/layout and uses Relay Gate. No deployment.
 
 Next action in order:
-1. Inspect the eight workflows for 902c3237 (Foundation 49125464709, browser 49125464748, runtime 49125464684, SDK 49125464686, framework 49125464760, MCP 49125464668, advisory 49125464754, packaging 49125464691), and subsequent HEAD runs. Initial Foundation 49125233330 had 3 expected integration regressions (brand parity, h1 matcher, intro wording); corrected at 902c323. Do not label current HEAD green without checking.
-2. Fix actual remaining integration regressions, especially CSP/scroll rendering and responsive browser checks. Review screenshots. Keep the design's visual design intact; no further speculative redesign.
-3. Fix native wheel notice packaging: observed pre-existing failure at e8cf1ee, not caused by Relay integration. Inspect exact archive members and packaging backend paths; preserve exact archived AND installed notice checks; no false pass.
-4. Finish legal/provenance gates and RC1. License PR #2 not merged, no public release or deployment. Full locked/security regression must pass at the eventual integrated candidate.
+1. 902c323 passed six of eight workflows (Foundation, runtime, SDK, frameworks, MCP, advisory); Chromium 49125464748 failed at /docs/ width 390 (unbounded source quickstart code); packaging 49125464691 failed wheel notice count on all hosts. d25d2b4 repeated packaging failure 49125571313. Added test-first wheel path regression 163ee96 and corrected strict wheel archive verifier to recognize only root or same-distribution .data/purelib or .data/platlib, preserving exact file/hash and installed-file checks. Constrained docs pre overflow. Verify current HEAD CI and actual emitted wheel path; do not claim success before evidence.
+2. Fix any remaining CSP/scroll/browser regressions, inspect screenshots and keep Relay design intact. 
+3. Finish standard-library/embedded source provenance and project license review, then RC1. No publish, deploy or main merge. Full integrated CI must pass.
 
 ## Do not restart
 No new runtime, alternative SDK, alternate architecture, redesign, new branding, replacement of existing security gates, or unrelated dependency upgrade. Never overwrite another agent's work. If on another branch, inspect this integration branch and port only the scoped changes; stop before duplicate implementation. Update this handoff and checklist with verified commit and CI IDs before ending work.
