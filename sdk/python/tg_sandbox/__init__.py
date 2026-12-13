@@ -551,8 +551,13 @@ class Sandbox:
             fields["start_parameter"] = start_parameter
         return self.bot_api("sendInvoice", **fields)
 
-    def create_stars_invoice_link(self, *, title, description, payload, label, amount):
-        return self.bot_api("createInvoiceLink", title=title, description=description, payload=payload, currency="XTR", provider_token="", prices=[{"label": label, "amount": amount}])
+    def create_stars_invoice_link(self, *, title, description, payload, label, amount, subscription_period=None):
+        fields = dict(title=title, description=description, payload=payload, currency="XTR", provider_token="", prices=[{"label": label, "amount": amount}])
+        if subscription_period is not None:
+            if type(subscription_period) is not int or subscription_period != 2592000:
+                raise ValueError("Invalid subscription period")
+            fields["subscription_period"] = subscription_period
+        return self.bot_api("createInvoiceLink", **fields)
 
     def checkout_invoice_link(self, user_id, link, app_url=None):
         fields = {"user_id": _positive_id(user_id), "link": link}
@@ -584,6 +589,21 @@ class Sandbox:
         if not isinstance(charge_id, str) or not charge_id:
             raise ValueError("Invalid payment charge ID")
         return self.bot_api("refundStarPayment", user_id=_positive_id(user_id), telegram_payment_charge_id=charge_id)
+
+    def edit_user_star_subscription(self, user_id, charge_id, is_canceled):
+        if not isinstance(charge_id, str) or not charge_id:
+            raise ValueError("Invalid payment charge ID")
+        return self.bot_api("editUserStarSubscription", user_id=_positive_id(user_id), telegram_payment_charge_id=charge_id, is_canceled=_enabled_flag(is_canceled))
+
+    def star_subscription(self, user_id, charge_id):
+        if not isinstance(charge_id, str) or not charge_id:
+            raise ValueError("Invalid payment charge ID")
+        return self._payments("subscription", {"user_id": _positive_id(user_id), "telegram_payment_charge_id": charge_id})
+
+    def set_star_subscription_auto_renew(self, user_id, charge_id, auto_renew):
+        if not isinstance(charge_id, str) or not charge_id:
+            raise ValueError("Invalid payment charge ID")
+        return self._payments("subscription", {"user_id": _positive_id(user_id), "telegram_payment_charge_id": charge_id, "auto_renew": _enabled_flag(auto_renew)})
 
     def star_transactions(self, *, offset=None, limit=None):
         return self.bot_api("getStarTransactions", **{k: v for k, v in {"offset": offset, "limit": limit}.items() if v is not None})

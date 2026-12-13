@@ -177,13 +177,16 @@ class Sandbox {
  async starsBalance(userId){return this.#payments('balance?user_id='+positiveId(userId))}
  async setStarsBalance(userId,balance){if(!Number.isSafeInteger(balance)||balance<0||balance>1000000000)throw Error('Invalid Stars balance');return this.#payments('balance',{user_id:positiveId(userId),balance})}
  async sendStarsInvoice(userId,{title,description,payload,label,amount,startParameter}={}){return this.botApi('sendInvoice',{chat_id:positiveId(userId),title,description,payload,currency:'XTR',provider_token:'',prices:[{label,amount}],start_parameter:startParameter})}
- async createStarsInvoiceLink({title,description,payload,label,amount}={}){return this.botApi('createInvoiceLink',{title,description,payload,currency:'XTR',provider_token:'',prices:[{label,amount}]})}
+ async createStarsInvoiceLink({title,description,payload,label,amount,subscriptionPeriod}={}){if(subscriptionPeriod!==undefined&&subscriptionPeriod!==2592000)throw Error('Invalid subscription period');return this.botApi('createInvoiceLink',{title,description,payload,currency:'XTR',provider_token:'',prices:[{label,amount}],subscription_period:subscriptionPeriod})}
  async checkoutInvoiceLink(userId,link,appUrl){return this.#payments('link-checkout',{user_id:positiveId(userId),link,app_url:appUrl})}
  async invoiceLinkStatus(userId,messageId,queryId,appUrl){return this.#payments('link-status',{user_id:positiveId(userId),message_id:positiveId(messageId),query_id:queryId,app_url:appUrl})}
  async checkoutInvoice(userId,messageId){return this.#payments('checkout',{user_id:positiveId(userId),message_id:positiveId(messageId)})}
  async answerPreCheckout(id,ok,errorMessage){if(typeof id!=='string'||!id)throw Error('Invalid checkout ID');return this.botApi('answerPreCheckoutQuery',{pre_checkout_query_id:id,ok:enabledFlag(ok),error_message:errorMessage})}
  async myStarBalance(){return this.botApi('getMyStarBalance')}
  async refundStarPayment(userId,chargeId){if(typeof chargeId!=='string'||!chargeId)throw Error('Invalid payment charge ID');return this.botApi('refundStarPayment',{user_id:positiveId(userId),telegram_payment_charge_id:chargeId})}
+ async editUserStarSubscription(userId,chargeId,isCanceled){if(typeof chargeId!=='string'||!chargeId)throw Error('Invalid payment charge ID');return this.botApi('editUserStarSubscription',{user_id:positiveId(userId),telegram_payment_charge_id:chargeId,is_canceled:enabledFlag(isCanceled)})}
+ async starSubscription(userId,chargeId){if(typeof chargeId!=='string'||!chargeId)throw Error('Invalid payment charge ID');return this.#payments('subscription',{user_id:positiveId(userId),telegram_payment_charge_id:chargeId})}
+ async setStarSubscriptionAutoRenew(userId,chargeId,autoRenew){if(typeof chargeId!=='string'||!chargeId)throw Error('Invalid payment charge ID');return this.#payments('subscription',{user_id:positiveId(userId),telegram_payment_charge_id:chargeId,auto_renew:enabledFlag(autoRenew)})}
  async starTransactions({offset,limit}={}){return this.botApi('getStarTransactions',{offset,limit})}
  async paymentClock(){return this.#payments('clock')}
  async advancePaymentClock(seconds){return this.#payments('clock',{advance_seconds:positiveId(seconds)})}

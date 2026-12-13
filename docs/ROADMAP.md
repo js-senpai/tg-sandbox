@@ -137,3 +137,6 @@ Opt-in trusted browser checkout handler and real Chromium payment regression imp
 
 ## Recurring Stars
 Link subscription, virtual-clock renewal, cancellation, local user re-enable, renewal refunds and persistence implemented; CI pending. Next native SDK helpers and explicit renewal edge-case coverage.
+
+## Native subscription SDK
+Matched Node/Python APIs and subscription edge-case tests implemented; CI pending. Next actual pinned-framework recurring payment dispatch and capability evidence, then expanded automation/scenarios.

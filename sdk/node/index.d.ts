@@ -11,7 +11,7 @@ export interface Message {
  web_app_data?: {data:string;button_text:string};
  invoice?: {title:string;description:string;start_parameter:string;currency:'XTR';total_amount:number};
  refunded_payment?: {currency:'XTR';total_amount:number;invoice_payload:string;telegram_payment_charge_id:string;provider_payment_charge_id?:string};
- successful_payment?: {currency:'XTR';total_amount:number;invoice_payload:string;telegram_payment_charge_id:string;provider_payment_charge_id:string};
+ successful_payment?: {currency:'XTR';total_amount:number;invoice_payload:string;telegram_payment_charge_id:string;provider_payment_charge_id:string;subscription_expiration_date?:number;is_recurring?:true;is_first_recurring?:true};
  chat: Chat;
  date: number;
  text?: string;
@@ -53,6 +53,7 @@ export interface MiniAppLaunchOptions extends MiniAppInitOptions { platform?: 'w
 export interface MiniAppLaunch { url: string; init_data: string; platform: NonNullable<MiniAppLaunchOptions['platform']>; color_scheme: 'light' | 'dark'; theme_params: Record<string,string>; viewport_height: number; viewport_width: number; }
 export interface StarsBalance { user_id:number; balance:number; reserved:number; available:number; }
 export interface StarsInvoiceOptions { title:string; description:string; payload:string; label:string; amount:number; startParameter?:string; }
+export interface StarsSubscription { user_id:number; telegram_payment_charge_id:string; subscription_period:2592000; expires_at:number; auto_renew:boolean; bot_canceled:boolean; ended:boolean; }
 export interface StarsPreCheckout { id:string; from:User; currency:'XTR'; total_amount:number; invoice_payload:string; }
 export interface StarsTransactionPartner { type:'user'; transaction_type:'invoice_payment'; user:User; invoice_payload:string; }
 export interface StarsTransaction { id:string; amount:number; date:number; source?:StarsTransactionPartner; receiver?:StarsTransactionPartner; }
@@ -123,16 +124,19 @@ export class Sandbox {
  starsBalance(userId:number):Promise<StarsBalance>;
  setStarsBalance(userId:number,balance:number):Promise<StarsBalance>;
  sendStarsInvoice(userId:number,options:StarsInvoiceOptions):Promise<Message>;
- createStarsInvoiceLink(options:Omit<StarsInvoiceOptions,'startParameter'>):Promise<string>;
+ createStarsInvoiceLink(options:Omit<StarsInvoiceOptions,'startParameter'>&{subscriptionPeriod?:2592000}):Promise<string>;
  checkoutInvoiceLink(userId:number,link:string,appUrl?:string):Promise<{message_id:number;pre_checkout_query:StarsPreCheckout}>;
  invoiceLinkStatus(userId:number,messageId:number,queryId:string,appUrl?:string):Promise<{status:'pending'|'paid'|'failed'}>;
  checkoutInvoice(userId:number,messageId:number):Promise<StarsPreCheckout>;
  answerPreCheckout(id:string,ok:boolean,errorMessage?:string):Promise<boolean>;
  myStarBalance():Promise<{amount:number}>;
  refundStarPayment(userId:number,chargeId:string):Promise<boolean>;
+ editUserStarSubscription(userId:number,chargeId:string,isCanceled:boolean):Promise<boolean>;
+ starSubscription(userId:number,chargeId:string):Promise<StarsSubscription>;
+ setStarSubscriptionAutoRenew(userId:number,chargeId:string,autoRenew:boolean):Promise<StarsSubscription>;
  starTransactions(options?:{offset?:number;limit?:number}):Promise<{transactions:StarsTransaction[]}>;
  paymentClock():Promise<{unix_time:number}>;
- advancePaymentClock(seconds:number):Promise<{unix_time:number;expired_checkouts:number}>;
+ advancePaymentClock(seconds:number):Promise<{unix_time:number;expired_checkouts:number;renewed_subscriptions:number;ended_subscriptions:number}>;
  listBots(): Promise<User[]>;
  createBot(profile: {first_name: string; username: string}): Promise<Sandbox>;
  forBot(botId: number): Promise<Sandbox>;
