@@ -81,6 +81,9 @@ export class Sandbox {
  createSnapshot(name:string):Promise<SnapshotInfo>;
  restoreSnapshot(name:string):Promise<boolean>;
  deleteSnapshot(name:string):Promise<boolean>;
+ validateScenario(plan:ScenarioPlan):Promise<ScenarioPlan>;
+ importScenario(document:string):Promise<ScenarioPlan>;
+ exportScenario(plan:ScenarioPlan):Promise<string>;
  runScenario(plan:ScenarioPlan):Promise<ScenarioReport>;
  sendMessage(text: string, userId?: number): Promise<Message>;
  createUser(profile: UserProfile): Promise<Account>;

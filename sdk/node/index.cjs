@@ -120,6 +120,9 @@ class Sandbox {
  async createSnapshot(name){return this.#snapshot('create',name)}
  async restoreSnapshot(name){return this.#snapshot('restore',name)}
  async deleteSnapshot(name){return this.#snapshot('delete',name)}
+ async validateScenario(plan){this.#ensure();if(!plan||typeof plan!=='object'||Array.isArray(plan))throw Error('Invalid scenario plan');return request(this.apiRoot,this.#control('/scenarios/validate'),plan,this.config.control_key)}
+ async importScenario(document){this.#ensure();if(typeof document!=='string'||Buffer.byteLength(document,'utf8')>65536)throw Error('Invalid scenario document');return request(this.apiRoot,this.#control('/scenarios/validate'),Buffer.from(document,'utf8'),this.config.control_key,{contentType:'application/json'})}
+ async exportScenario(plan){return JSON.stringify(await this.validateScenario(plan),null,2)+'\n'}
  async runScenario(plan){this.#ensure();if(!plan||typeof plan!=='object'||Array.isArray(plan))throw Error('Invalid scenario plan');return request(this.apiRoot,this.#control('/scenarios/run'),plan,this.config.control_key)}
  async sendMessage(text,userId){this.#ensure();return request(this.apiRoot,this.#control('/messages'),{text,...(userId===undefined?{}:{user_id:userId})},this.config.control_key)}
  async createUser(profile){this.#ensure();return request(this.apiRoot,this.#control('/users'),profile,this.config.control_key)}

@@ -322,6 +322,25 @@ class Sandbox:
     def delete_snapshot(self, name):
         return self._snapshot("delete", name)
 
+    def validate_scenario(self, plan):
+        if not isinstance(plan, dict):
+            raise ValueError("Invalid scenario plan")
+        return self._request(self._control("/scenarios/validate"), plan, self.config["control_key"])
+
+    def import_scenario(self, document):
+        if not isinstance(document, str):
+            raise ValueError("Invalid scenario document")
+        try:
+            data = document.encode("utf-8")
+        except UnicodeEncodeError:
+            raise ValueError("Invalid scenario document") from None
+        if len(data) > 65536:
+            raise ValueError("Invalid scenario document")
+        return self._request_once(self._control("/scenarios/validate"), data, self.config["control_key"], content_type="application/json")
+
+    def export_scenario(self, plan):
+        return json.dumps(self.validate_scenario(plan), ensure_ascii=False, indent=2) + "\n"
+
     def run_scenario(self, plan):
         if not isinstance(plan, dict):
             raise ValueError("Invalid scenario plan")

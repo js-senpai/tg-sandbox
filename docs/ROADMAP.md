@@ -158,3 +158,6 @@ Native SDK methods and replay/capacity/stale-writer tests implemented; CI pendin
 
 ## Fixed-topology multi-bot snapshots
 Whole environment capture and atomic restore implemented, CI pending. Topology recreation and cross-process snapshot portability are not supported. Next scenario import/export and fault injection.
+
+## Portable scenario documents
+Versioned JSON validation and native import/export implemented; CI pending. Next deterministic local Bot API fault injection and rate-limit simulation.

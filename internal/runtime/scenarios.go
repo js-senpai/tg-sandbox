@@ -9,13 +9,15 @@ import (
 )
 
 const maxScenarioSteps=32
+const maxScenarioUserID int64=9007199254740991
+type scenarioPlan struct{Version int `json:"version"`;Steps []scenarioStep `json:"steps"`}
 type scenarioStep struct{
  Op string `json:"op"`
- UserID *int64 `json:"user_id"`
- Text *string `json:"text"`
- Row *int `json:"row"`
- Column *int `json:"column"`
- Timeout *int `json:"timeout_ms"`
+ UserID *int64 `json:"user_id,omitempty"`
+ Text *string `json:"text,omitempty"`
+ Row *int `json:"row,omitempty"`
+ Column *int `json:"column,omitempty"`
+ Timeout *int `json:"timeout_ms,omitempty"`
 }
 type scenarioReport struct{
  Index int `json:"index"`
@@ -29,7 +31,7 @@ func validScenario(steps []scenarioStep)bool{
  if len(steps)<1||len(steps)>maxScenarioSteps{return false}
  total:=0;matched:=false
  for _,p:=range steps{
-  user:=p.UserID!=nil&&*p.UserID>0
+  user:=p.UserID!=nil&&*p.UserID>0&&*p.UserID<=maxScenarioUserID
   text:=p.Text!=nil&&validText(*p.Text)
   coords:=p.Row!=nil&&p.Column!=nil&&*p.Row>=0&&*p.Row<100&&*p.Column>=0&&*p.Column<8
   switch p.Op{
@@ -79,10 +81,18 @@ func(s *server)scenarioExpect(ctx context.Context,after,uid int64,text string,ti
   select{case <-ctx.Done():return 0,"cancelled";case <-timer.C:return 0,"message_not_found";case <-ticker.C:}
  }
 }
+func readScenario(w http.ResponseWriter,r *http.Request)(scenarioPlan,bool){
+ var plan scenarioPlan
+ if r.Method!="POST"{fail(w,405,"Method not allowed");return plan,false}
+ if !strictJSON(w,r,&plan)||plan.Version!=1||!validScenario(plan.Steps){fail(w,400,"Bad Request: invalid scenario");return plan,false}
+ return plan,true
+}
+func(s *server)validateScenario(w http.ResponseWriter,r *http.Request){
+ plan,ok:=readScenario(w,r);if !ok{return}
+ send(w,200,plan,"")
+}
 func(s *server)runScenario(w http.ResponseWriter,r *http.Request){
- if r.Method!="POST"{fail(w,405,"Method not allowed");return}
- var plan struct{Version int `json:"version"`;Steps []scenarioStep `json:"steps"`}
- if !strictJSON(w,r,&plan)||plan.Version!=1||!validScenario(plan.Steps){fail(w,400,"Bad Request: invalid scenario");return}
+ plan,ok:=readScenario(w,r);if !ok{return}
  if !s.scenarioMu.TryLock(){fail(w,409,"Conflict: scenario already running");return}
  defer s.scenarioMu.Unlock()
  s.mu.Lock();cursor:=s.nextMessage;s.mu.Unlock()
