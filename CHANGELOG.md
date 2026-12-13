@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — 2026-12-13
+- Added Studio multi-bot private chats, user creation/attachment and account settings (CI pending).
 - Added Studio scenario builder, snapshot manager and scoped fault controls with a real browser fixture (CI pending).
 - Added optional read-only MCP mode and strict protocol/transport checks (CI pending).
 - Added scoped MCP tools, credential-free bot creation, official client fixture and host setup templates (CI pending).

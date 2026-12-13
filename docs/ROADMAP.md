@@ -179,3 +179,6 @@ Read-only mode and protocol/transport negative tests implemented; CI pending. Ac
 
 ## Studio automation controls
 Visual step builder, JSON scenario portability, snapshot manager and scoped fault controls implemented in existing Studio; CI pending. Next bot/account/chat management, inspector and final visual system.
+
+## Studio account management
+Private chat bot/user selection, create and attach synthetic accounts, Premium/block settings and bot creation implemented. CI pending. Next group/channel management, keyboards and inspector.
