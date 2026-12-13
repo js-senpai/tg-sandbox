@@ -47,7 +47,7 @@ The SDK is synchronous. Async applications can use asyncio.to_thread to call SDK
 - stop/close terminates an owned process and prevents further requests through that client. Explicit lifecycle cleanup is required; no guarantee of cleanup after an abrupt host crash.
 - config contains local credentials; never log or commit it. Bot API calls do not follow redirects or use proxy configuration. Only explicit loopback URLs are accepted.
 - botApi/bot_api accepts method names and JSON parameters, not arbitrary URLs. Unsupported methods are rejected by the runtime.
-- The current SDK supports the M0 runtime and early M1 callbacks: multiple bot partitions, multiple virtual users/private chats per bot, bounded state, optional SQLite database, no webhook delivery.
+- The SDK wraps the local runtime: multiple bots and users, bounded state, optional SQLite, selected local webhook delivery, media, Business, Mini Apps, Stars and test automation. The sections below describe the supported subsets; no full API parity.
 
 ## Development packaging spike
 
@@ -57,7 +57,7 @@ python scripts/package-sdk.py
 python scripts/test-installed-sdk.py
 ```
 
-The script builds a native Go executable with CGO disabled for the host, packages it into the platform-specific npm runtime package and a platform-tagged Python wheel, and produces SHA-256 manifest data in dist/sdk. It does not publish. The root npm SDK uses optionalDependencies with OS/CPU selectors; the Python wheel includes the executable. Install both npm tarballs locally with npm install --offline --ignore-scripts and the wheel with pip install --no-index --no-deps. The smoke harness does this in isolated temporary environments. After installation use Sandbox.start() without an executable path.
+The script builds a native Go executable with CGO disabled for the host, packages it into the platform-specific npm runtime package and a platform-tagged Python wheel, and produces SHA-256 manifest data in dist/sdk. The offline smoke verifies archive and embedded/installed executable hashes against the manifest as well as the notice bundle. It does not publish. The root npm SDK uses optionalDependencies with OS/CPU selectors; the Python wheel includes the executable. Install both npm tarballs locally with npm install --offline --ignore-scripts and the wheel with pip install --no-index --no-deps. The smoke harness does this in isolated temporary environments. After installation use Sandbox.start() without an executable path.
 
 Native Linux wheel tags are not manylinux certification. macOS and Windows tags are architecture-specific. Actual tested OS/architecture combinations are recorded by CI; additional architectures and release signing are not implied. No public package names or registry release are authorized.
 
@@ -77,11 +77,11 @@ See docs/STATUS.md and the CI runs for verified results. Source-only SDK tests c
 
 A bot sends a message with reply_markup.inline_keyboard containing callback_data buttons. The test client selects a real stored button using message ID, zero-based row and column. This enqueues a callback_query update when subscribed. The bot can answer using answerCallbackQuery and the test can inspect the actual stored answer.
 
-Node: await sandbox.clickButton(messageId, 0, 0); await sandbox.callbacks(). Python: sandbox.click_button(message_id, 0, 0); sandbox.callbacks(). The click returns the callback query object. No arbitrary callback data injection. Current slice supports text and show_alert answers; nonzero cache_time, URL/Web App buttons and expiry are unsupported. State can be persisted via the database option. Studio rendering is deferred.
+Node: await sandbox.clickButton(messageId, 0, 0); await sandbox.callbacks(). Python: sandbox.click_button(message_id, 0, 0); sandbox.callbacks(). The click returns the callback query object. No arbitrary callback data injection. Current slice supports text and show_alert answers; nonzero cache_time, URL/Web App buttons and expiry are unsupported. State can be persisted via the database option. Studio renders supported inline callback buttons.
 
 ## Persistent environments and virtual accounts
 
-The default is ephemeral. Start with databasePath (Node) or database_path (Python) to restore a SQLite environment. One active writer per database; state is persisted before mutations are acknowledged. Credentials rotate on restart. SQLite uses transitional per-bot snapshots and a relational bot registry; no fully normalized entity schema yet.
+The default is ephemeral. Start with databasePath (Node) or database_path (Python) to restore a SQLite environment. One active writer per database; state is persisted before mutations are acknowledged. Credentials rotate on restart. SQLite uses schema-v2 relational identities/memberships and a bot registry alongside per-bot domain snapshots; not every entity is relational.
 
 Node (development SDK):
 ```js
@@ -102,7 +102,7 @@ with Sandbox.start('./sandbox-sdk.exe', database_path='./sandbox.sqlite') as san
     print(sandbox.messages(user_id))
     sandbox.update_user_settings(user_id, blocked=True)
 ```
-New users must initiate a private chat; blocked users cannot interact until explicitly unblocked. The default test user 100001 remains pre-started. Without a chat ID, history returns all messages for this sandbox. Account list methods users() return user, started and blocked. Premium is represented in User.is_premium, not a full subscription simulation. Blocking does not generate my_chat_member events yet. Python retries only transient connection reset/abort on read-only calls, at most twice after the first attempt; mutating methods and getUpdates are never automatically retried. Studio account selection is deferred.
+New users must initiate a private chat; blocked users cannot interact until explicitly unblocked. The default test user 100001 remains pre-started. Without a chat ID, history returns all messages for this sandbox. Account list methods users() return user, started and blocked. Premium is represented in User.is_premium, not a full subscription simulation. Blocking does not generate my_chat_member events yet. Python retries only transient connection reset/abort on read-only calls, at most twice after the first attempt; mutating methods and getUpdates are never automatically retried. Studio provides account selection.
 
 ## Message lifecycle and reply keyboards
 
@@ -149,7 +149,7 @@ with Sandbox.start('./sandbox-sdk.exe', database_path='./sandbox.sqlite') as roo
         print(support.messages())
         print(root.list_bots())
 ```
-Use root.forBot(botId) or root.for_bot(bot_id) to reconnect to an existing bot, including after restart. The ID is exposed as botId/bot_id. A child client is non-owning. Each bot has its own token, queue, filter, history, users, keyboard and callback state. New virtual user IDs are environment-wide; legacy IDs and fixture user 100001 remain partition-local until eligible explicit linking. Maximum 32 bots including default. Group support, bot deletion, manual rotation and remaining BotFather settings are not implemented. The control key gives access to the entire environment, even through a scoped SDK client. Never expose it to untrusted bot code. Tokens rotate on process restart; list methods return profiles only. Studio still displays the default bot.
+Use root.forBot(botId) or root.for_bot(bot_id) to reconnect to an existing bot, including after restart. The ID is exposed as botId/bot_id. A child client is non-owning. Each bot has its own token, queue, filter, history, users, keyboard and callback state. New virtual user IDs are environment-wide; legacy IDs and fixture user 100001 remain partition-local until eligible explicit linking. Maximum 32 bots including default. Bot deletion, manual token rotation and complete BotFather parity are not claimed. Groups and channels have a separate supported subset. The control key gives access to the entire environment, even through a scoped SDK client. Never expose it to untrusted bot code. Tokens rotate on process restart; list methods return profiles only. Studio provides a bot selector.
 
 
 ## Shared virtual users

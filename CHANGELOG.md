@@ -117,3 +117,5 @@
 - Unified bounded JSON parsing for serialized Bot API parameters in query/form/multipart; isolated red/green test passed, full CI pending.
 
 - Verify native npm/Python artifact and installed binary hashes against local build manifest before smoke; four local tests and previous Linux artifact passed; three-host CI pending.
+
+- Consolidated verified RC1 readiness evidence and corrected stale development/SDK/compatibility/security documentation; public release blockers remain open.

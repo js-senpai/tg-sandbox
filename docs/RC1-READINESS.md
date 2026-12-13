@@ -1,0 +1,53 @@
+# RC1 readiness — verified development baseline
+
+Updated 2026-12-13. Candidate evidence refers to source commit `f4518647d55ac27f03dee7d82ef1a735d1c41286` on `integration/relay-release`. This is **not a published RC1, legal clearance, security certification or authorization to distribute**. The evidence does not automatically apply to a later commit. The technical regression suite is green; public redistribution remains blocked.
+
+## Verified technical gates
+
+| Workflow | Run | Result |
+| --- | --- | --- |
+| Foundation checks | [49139024955](https://github.com/js-senpai/tg-sandbox/actions/runs/49139024955) | PASS |
+| Runtime checks | [49139024909](https://github.com/js-senpai/tg-sandbox/actions/runs/49139024909) | PASS |
+| Native SDK lifecycle | [49139024870](https://github.com/js-senpai/tg-sandbox/actions/runs/49139024870) | PASS |
+| Framework compatibility slice | [49139019655](https://github.com/js-senpai/tg-sandbox/actions/runs/49139019655) | PASS |
+| MCP client interoperability | [49139025033](https://github.com/js-senpai/tg-sandbox/actions/runs/49139025033) | PASS |
+| Mini App browser checks | [49139024877](https://github.com/js-senpai/tg-sandbox/actions/runs/49139024877) | PASS |
+| Dependency advisory checks | [49139025119](https://github.com/js-senpai/tg-sandbox/actions/runs/49139025119) | PASS |
+| SDK packaging spike | [49139019588](https://github.com/js-senpai/tg-sandbox/actions/runs/49139019588) | PASS |
+| Database upgrade and rollback | [49139024857](https://github.com/js-senpai/tg-sandbox/actions/runs/49139024857) | PASS |
+
+Runtime job 151159377578 logs explicitly confirm TestObjectParamBoundary, TestSerializedBotAPIJSONBoundaries and TestMultipartSerializedJSONBoundary passed. Both framework jobs (151159360104, 151159360290) passed locked dependency installation, actual framework smoke and native polling; Node also passed simultaneous multi-bot polling. Tested versions and limits are in [COMPATIBILITY.md](COMPATIBILITY.md).
+
+Packaging jobs 151159359791 (Linux x64), 151159360027 (macOS ARM64), and 151159360059 (Windows x64) passed the package-integrity unit tests, build and offline installed SDK smoke. Archive set, archive bytes, embedded/installed runtime bytes and notice hashes are verified by the test scripts against the local build manifest. This is not a signature or independent supply-chain attestation. Platform tags do not establish wider OS/architecture or manylinux support.
+
+Migration and backup-based rollback was verified using the historical v1 source fixture and current v2 runtime on Linux. It is not an arbitrary-version upgrade/downgrade promise. Browser CI and prior contact-sheet review are evidence for the selected routes/widths and motion cases, not independent accessibility certification.
+
+## Public release blockers
+
+| Gate | State | Closure criteria |
+| --- | --- | --- |
+| Generated modernc dependency provenance and redistribution | Open | Determine applicable obligations for the pinned selected code; include all required notices/source/conditions or choose a separately reviewed technical alternative. Comment classification alone is insufficient. |
+| Project license and brand | Owner decision | Review PR #2 and reconcile approved license with source and packaging; confirm original Relay Gate mark/name. No trademark clearance is claimed. |
+| Independent review | Open | Independent review of runtime and browser trust boundaries and accessibility, with findings triaged; current CI does not substitute for this review. |
+| Final candidate verification | Pending | Freeze a specific candidate commit, rerun nine workflows, verify exact artifact hashes and release notes. Do not silently promote an earlier build. |
+| Publication and deployment | Not authorized | Explicit owner approval before public npm/PyPI/GitHub release, production deployment or protected-branch merge. |
+
+## Supported scope
+
+One local synthetic Bot API runtime and shared Node/Python SDKs. Use trusted fixture code and private directories, never production Telegram credentials. Compatibility is limited to the documented verified features, versions and transports. MTProto and full Telegram parity are not claimed. See [security](SECURITY.md), [license review](LICENSE-REVIEW.md), [release checklist](RELEASE-CHECKLIST.md) and [handoff](HANDOFF.md).
+
+## Earlier verified JSON-hardening baseline
+
+Commit `340e210898bf977207b30fcde6a8cef9811f12e1` also passed all nine workflow categories.
+
+| Workflow | Run | Result |
+| --- | --- | --- |
+| Foundation checks | [49138756480](https://github.com/js-senpai/tg-sandbox/actions/runs/49138756480) | PASS |
+| Runtime checks | [49138756592](https://github.com/js-senpai/tg-sandbox/actions/runs/49138756592) | PASS |
+| Native SDK lifecycle | [49138756505](https://github.com/js-senpai/tg-sandbox/actions/runs/49138756505) | PASS |
+| Framework compatibility slice | [49138756530](https://github.com/js-senpai/tg-sandbox/actions/runs/49138756530) | PASS |
+| MCP client interoperability | [49138756489](https://github.com/js-senpai/tg-sandbox/actions/runs/49138756489) | PASS |
+| Mini App browser checks | [49138756485](https://github.com/js-senpai/tg-sandbox/actions/runs/49138756485) | PASS |
+| Dependency advisory checks | [49138756678](https://github.com/js-senpai/tg-sandbox/actions/runs/49138756678) | PASS |
+| SDK packaging spike | [49138756510](https://github.com/js-senpai/tg-sandbox/actions/runs/49138756510) | PASS |
+| Database upgrade and rollback | [49138756777](https://github.com/js-senpai/tg-sandbox/actions/runs/49138756777) | PASS |

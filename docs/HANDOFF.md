@@ -24,10 +24,12 @@ Latest fully green baseline fc0e05d: all nine workflows passed (IDs in STATUS.md
 
 340e210 CI observed 8/9 workflow categories green (IDs in STATUS.md). Added native artifact/embedded/installed executable hash verification against local build manifest; four local tests and real previous Linux archive verification passed. New three-host CI pending. No signature or clearance claim.
 
+Latest fully green baseline f451864: all nine workflows passed (also 340e210). Verified actual runtime JSON tests, three-host package integrity/install steps, and locked native framework jobs. Consolidated evidence and blockers in docs/RC1-READINESS.md; corrected stale docs, no behavior change. Documentation commit CI pending.
+
 Next action in order:
-1. Verify all nine workflows for serialized JSON and new artifact integrity checks; inspect actual runtime tests and packaging on all three hosts. Resolve failures without weakening tests.
-2. Complete applicable modernc provenance/notice obligations and owner license/brand review (Apache-2.0 PR #2 separate); independent review remains open. Do not certify public redistribution from marker classification or hashes.
-3. Final RC1 gate. No publish, deploy or main merge; preserve current runtime, dependency pins and Relay design.
+1. Read docs/RC1-READINESS.md and inspect current HEAD CI. Do not repeat completed technical gates except final candidate regression.
+2. Resolve applicable modernc generated-source redistribution obligations; owner approval of license PR #2 and original Relay Gate name/mark still required. Independent review remains unavailable; do not imply certification. If blocked, document exactly what is missing rather than expanding feature scope.
+3. Freeze final candidate only after remaining gates, verify its own nine workflows/artifacts. No public release, deploy or main merge without explicit authorization. Preserve current architecture, SDK pins and design.
 
 ## Do not restart
 No new runtime, alternative SDK, alternate architecture, redesign, new branding, replacement of existing security gates, or unrelated dependency upgrade. Never overwrite another agent's work. If on another branch, inspect this integration branch and port only the scoped changes; stop before duplicate implementation. Update this handoff and checklist with verified commit and CI IDs before ending work.

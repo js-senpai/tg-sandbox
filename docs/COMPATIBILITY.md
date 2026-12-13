@@ -1,6 +1,6 @@
 # Compatibility target matrix
 
-Four pinned frameworks passed command dispatch, native polling lifecycle, callback button handling, text reply/edit/delete and reply keyboard interaction on Linux through the source SDK adapters. All other targets and broader behavior remain planned / unverified. Configurability alone does not imply compatibility. Pin exact framework versions before testing and publish CI evidence per version, platform and transport.
+Four pinned frameworks passed command dispatch, native polling lifecycle, callback button handling, text reply/edit/delete and reply keyboard interaction on Linux through the source SDK adapters. Other frameworks and broader untested behavior remain planned / unverified; later verified slices are listed below. Configurability alone does not imply compatibility. Pin exact framework versions before testing and publish CI evidence per version, platform and transport.
 
 | Ecosystem | Framework | Integration approach |
 | --- | --- | --- |
@@ -38,11 +38,14 @@ Test suite for each: getMe/init, polling and webhook where supported, command, c
 
 SDK interfaces must be lazy-loaded/optional; never require all frameworks. Document adapter-specific behavior and any unsupported global configuration. Verify sources at pinned versions: https://docs.aiogram.dev/ ; https://docs.python-telegram-bot.org/ ; https://grammy.dev/ ; https://telegraf.js.org/ ; https://gramio.dev/ ; https://pytba.readthedocs.io/ .
 
-## Recurring Stars fixture — pending CI
+## Recurring Stars fixture — historical implementation note
 Four pinned frameworks now have an executable recurring-payment scenario. The harness creates a synthetic subscription link and controls virtual time/cancellation; each framework receives the real checkout, approves it, dispatches initial and renewal successful_payment and acknowledges offsets. The fixture asserts typed recurring flags and expiry in Python, raw fields through native handlers in Node, balance and distinct charges. Does not verify native wrappers for createInvoiceLink/editUserStarSubscription, all supported versions or upstream parity. CI pending.
 
 ## Security-upgrade candidate (2026-12-13)
 Current fixture pins aiogram 3.34.0, aiohttp 3.14.5 and PTB 22.4, with Node framework pins unchanged. Candidate 49106038815 passed the Node job but failed aiogram getMe decoding because Bot API 10.5 now requires BotFullInfo capability flags. Added getMe-only projection with unsupported capabilities explicitly false; native Python regression pending. Historical versioned evidence above is not a claim that the old versions are security-supported or that the new Python versions have passed.
 
 ## Verified upgraded framework slice
-[49112495805](https://github.com/js-senpai/tg-sandbox/actions/runs/49112495805) at 53238833b80bfb3e69d7636fa586bc7ee829f8ea passed both native jobs, including aiogram 3.34.0 (aiohttp 3.14.5), PTB 22.4, Telegraf 4.16.3 and grammY 1.35.0, on Linux with Go 1.27.5. This includes existing command, media, channel, Business where supported, Stars and native polling fixtures. Advisory run 49112495866 passed all five jobs. Exact audited locks are now adopted; their integration regression remains pending. No full Bot API parity claim.
+[49112495805](https://github.com/js-senpai/tg-sandbox/actions/runs/49112495805) at 53238833b80bfb3e69d7636fa586bc7ee829f8ea passed both native jobs, including aiogram 3.34.0 (aiohttp 3.14.5), PTB 22.4, Telegraf 4.16.3 and grammY 1.35.0, on Linux with Go 1.27.5. This includes existing command, media, channel, Business where supported, Stars and native polling fixtures. Advisory run 49112495866 passed all five jobs. Exact audited locks were adopted and the locked integration regression passed at f451864 (see current baseline below). No full Bot API parity claim.
+
+## Current locked integration baseline
+[49139019655](https://github.com/js-senpai/tg-sandbox/actions/runs/49139019655) at f451864 passed both native jobs with committed locks. Telegraf 4.16.3, grammY 1.35.0, aiogram 3.34.0 (aiohttp 3.14.5) and python-telegram-bot 22.4. Linux fixtures only: command/media/channel/Business where supported/Stars and native polling scenarios, Node simultaneous multi-bot polling. Python 3.12 pins are not hash-pinned wheels. See [RC1 readiness](RC1-READINESS.md); no claim of all framework versions, non-Linux framework compatibility or installed-artifact framework tests.

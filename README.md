@@ -6,7 +6,7 @@
 
 TG Sandbox is an independent, local-first Telegram Bot API emulator and developer toolkit designed for Python, Node.js, CI and AI-assisted development.
 
-**Status: pre-alpha.** The project foundation and an initial source-only runtime slice are available; SDK packages and integrations are not released.
+**Status: pre-alpha.** The local runtime, source SDKs and documented integration fixtures are implemented; native development artifacts are tested in CI but not published. See [RC1 readiness](docs/RC1-READINESS.md) for verified evidence and open release gates.
 
 - [Product specification](docs/PRODUCT.md)
 - [Architecture](docs/ARCHITECTURE.md)
@@ -17,9 +17,9 @@ TG Sandbox is an independent, local-first Telegram Bot API emulator and develope
 - [Cloudflare Pages deployment](docs/DEPLOYMENT.md)
 - [Project status](docs/STATUS.md)
 
-## Run the local proof of concept
+## Run the local development runtime
 
-See [local development](docs/LOCAL-DEVELOPMENT.md). Run `go run ./cmd/sandbox`, open the printed Studio URL and use the synthetic control key. The first slice supports one private chat and five Bot API methods, including polling bootstrap, and command updates. Four pinned frameworks passed a limited command-handler roundtrip; see [compatibility](docs/COMPATIBILITY.md).
+See [local development](docs/LOCAL-DEVELOPMENT.md). Run `go run ./cmd/sandbox`, open the printed Studio URL and use the synthetic control key. The runtime supports multiple synthetic bots and chats, polling, selected local webhook delivery, message and media fixtures, and test automation. Four pinned frameworks passed the documented integration scenarios on Linux; see [compatibility](docs/COMPATIBILITY.md) for exact scope. No full Telegram or MTProto compatibility is claimed.
 
 ## Native SDKs (development only)
 

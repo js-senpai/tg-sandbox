@@ -21,6 +21,8 @@ Status: pre-alpha, source development; no publication authorized. Checked items 
 - [ ] RC1 packaging, smoke and security gate; explicit approval for public npm/PyPI, GitHub release, production Cloudflare deployment or main merge.
 
 - [x] All nine workflows green at fc0e05d (STATUS.md).
-- [ ] Serialized JSON security regression on query/form/multipart paths, new full CI pending.
+- [x] Serialized JSON security regression passed at 340e210 and f451864 (runtime 49139024909; actual test logs inspected).
 
-- [ ] Native artifact and installed executable SHA-256 consistency gate added; four local tests and prior Linux archive verification passed, three-host CI pending.
+- [x] Native artifact and installed executable SHA-256 consistency gate passed on all three hosts at f451864 (49139019588).
+- [x] All nine workflows green at f451864; [RC1 readiness](RC1-READINESS.md) records exact evidence and remaining blockers.
+- [ ] Freeze final candidate after remaining release gates; verify its own CI/artifacts. Do not publish earlier artifacts.
