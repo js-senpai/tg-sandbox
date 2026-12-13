@@ -462,3 +462,24 @@ test('scenario JSON import/export is validated and does not execute',async()=>{
   assert.equal(report.passed,false);assert.equal((await root.messages())[0].text,'Привет 👋');
  }finally{await root.stop()}
 });
+
+test('fault SDK rate limits, scope and clear',async()=>{
+ const root=await Sandbox.start({binary});
+ try{
+  const child=await root.createBot({first_name:'Fault',username:'fault_sdk_bot'});
+  try{
+   const rule={method:'sendMessage',kind:'rate_limit',count:2,retry_after:1};
+   assert.deepEqual(await child.setFault(rule),rule);
+   assert.deepEqual(await child.listFaults(),[rule]);
+   assert.deepEqual(await root.listFaults(),[]);
+   await assert.rejects(child.botApi('sendMessage',{chat_id:100001,text:'limited'}),e=>e.status===429&&e.retryAfter===1);
+   assert.equal((await child.listFaults())[0].count,1);
+   assert.deepEqual(await child.messages(),[]);
+   await root.botApi('sendMessage',{chat_id:100001,text:'root ok'});
+   assert.equal(await child.clearFaults(),true);
+   await child.botApi('sendMessage',{chat_id:100001,text:'child ok'});
+   assert.deepEqual(await child.listFaults(),[]);
+   await assert.rejects(child.setFault({...rule,retry_after:0}),/HTTP 400/);
+  }finally{await child.stop()}
+ }finally{await root.stop()}
+});

@@ -498,6 +498,27 @@ class SandboxTests(unittest.TestCase):
             self.assertFalse(root.run_scenario(root.import_scenario(document))["passed"])
             self.assertEqual(root.messages()[0]["text"], "Привет 👋")
 
+
+    def test_fault_sdk_rate_limit(self):
+        with Sandbox.start(BINARY) as root:
+            with root.create_bot("Fault", "fault_sdk_bot") as child:
+                rule = {"method": "sendMessage", "kind": "rate_limit", "count": 2, "retry_after": 1}
+                self.assertEqual(child.set_fault(rule), rule)
+                self.assertEqual(child.list_faults(), [rule])
+                self.assertEqual(root.list_faults(), [])
+                with self.assertRaises(RuntimeError) as caught:
+                    child.bot_api("sendMessage", chat_id=100001, text="limited")
+                self.assertEqual(caught.exception.status, 429)
+                self.assertEqual(caught.exception.retry_after, 1)
+                self.assertEqual(child.list_faults()[0]["count"], 1)
+                self.assertEqual(child.messages(), [])
+                root.bot_api("sendMessage", chat_id=100001, text="root ok")
+                self.assertTrue(child.clear_faults())
+                child.bot_api("sendMessage", chat_id=100001, text="child ok")
+                self.assertEqual(child.list_faults(), [])
+                with self.assertRaisesRegex(RuntimeError, "HTTP 400"):
+                    child.set_fault({**rule, "retry_after": 0})
+
     def test_missing_binary(self):
         with self.assertRaises(OSError):
             Sandbox.start(BINARY + ".missing")

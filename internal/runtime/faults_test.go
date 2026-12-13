@@ -2,6 +2,7 @@ package runtime
 
 import (
  "context"
+ "encoding/json"
  "fmt"
  "net/http/httptest"
  "strings"
@@ -46,4 +47,36 @@ func TestFaultDelayCancellation(t *testing.T){
  sharedGroupPost(t,h,faultPath,`{"method":"getMe","kind":"delay","count":1,"delay_ms":25}`,200)
  start:=time.Now()
  if code,_:=call(t,h,"POST",botPath+"getMe",`{}`,"");code!=200||time.Since(start)<25*time.Millisecond{t.Fatal(code)}
+}
+
+func TestRateLimitConcurrentConsumption(t *testing.T){
+ h:=New("123456:local_test",controlKey).(*server)
+ for _,body:=range []string{
+  `{"method":"sendMessage","kind":"rate_limit","count":1,"retry_after":0}`,
+  `{"method":"sendMessage","kind":"rate_limit","count":1,"retry_after":61}`,
+  `{"method":"sendMessage","kind":"rate_limit","count":1,"retry_after":1,"status":429}`,
+  `{"method":"getMe","kind":"error","count":1,"status":500,"retry_after":1}`,
+ }{sharedGroupPost(t,h,faultPath,body,400)}
+ sharedGroupPost(t,h,faultPath,`{"method":"sendMessage","kind":"rate_limit","count":5,"retry_after":2}`,200)
+ type outcome struct{code int;retry string;body string}
+ results:=make(chan outcome,20)
+ for i:=0;i<20;i++{go func(){
+  r:=httptest.NewRequest("POST",botPath+"sendMessage",strings.NewReader(`{"chat_id":100001,"text":"concurrent"}`))
+  r.Header.Set("Content-Type","application/json")
+  w:=httptest.NewRecorder();h.ServeHTTP(w,r)
+  results<-outcome{w.Code,w.Header().Get("Retry-After"),w.Body.String()}
+ }()}
+ limited,success:=0,0
+ for i:=0;i<20;i++{
+  v:=<-results
+  switch v.code{
+  case 429:
+   limited++
+   var body struct{OK bool;ErrorCode int `json:"error_code"`;Parameters struct{RetryAfter int `json:"retry_after"`} `json:"parameters"`}
+   if json.Unmarshal([]byte(v.body),&body)!=nil||body.OK||body.ErrorCode!=429||body.Parameters.RetryAfter!=2||v.retry!="2"{t.Fatal(v)}
+  case 200:success++
+  default:t.Fatal(v)
+  }
+ }
+ if limited!=5||success!=15||len(h.messages)!=15||len(h.faults)!=0{t.Fatal(limited,success,len(h.messages))}
 }
