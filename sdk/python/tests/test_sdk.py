@@ -318,6 +318,29 @@ class SandboxTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     root.set_group_privacy("true")
 
+    def test_mini_app_launch(self):
+        import hashlib
+        import hmac
+        from urllib.parse import parse_qsl
+        with Sandbox.start(BINARY) as root:
+            url = "http://127.0.0.1:3000/app"
+            with self.assertRaisesRegex(RuntimeError, "HTTP 403"):
+                root.mini_app_launch(100001, url)
+            root.allow_mini_app(url)
+            self.assertEqual(root.mini_app_authorization()["url"], url)
+            launch = root.mini_app_launch(100001, url, auth_date=1700000000, start_param="test", platform="ios", color_scheme="dark", viewport_height=640, viewport_width=390)
+            self.assertEqual(launch["url"], url)
+            self.assertEqual(launch["theme_params"]["bg_color"], "#17212b")
+            pairs = dict(parse_qsl(launch["init_data"]))
+            digest = pairs.pop("hash")
+            secret = hmac.new(b"WebAppData", root.token.encode(), hashlib.sha256).digest()
+            check = "\n".join(f"{k}={pairs[k]}" for k in sorted(pairs))
+            self.assertEqual(digest, hmac.new(secret, check.encode(), hashlib.sha256).hexdigest())
+            self.assertEqual(root.mini_app_init_data(100001, auth_date=1700000000, start_param="test")["init_data"], launch["init_data"])
+            root.allow_mini_app("")
+            with self.assertRaisesRegex(RuntimeError, "HTTP 403"):
+                root.mini_app_launch(100001, url)
+
     def test_missing_binary(self):
         with self.assertRaises(OSError):
             Sandbox.start(BINARY + ".missing")

@@ -286,3 +286,25 @@ test('group SDK shares history and applies moderation',async()=>{
   }finally{await child.stop()}
  }finally{await root.stop()}
 });
+
+test('Mini App launch is scoped and signed',async()=>{
+ const root=await Sandbox.start({binary});
+ try{
+  const url='http://127.0.0.1:3000/app';
+  await assert.rejects(root.miniAppLaunch(100001,url),/HTTP 403/);
+  await root.allowMiniApp(url);
+  assert.equal((await root.miniAppAuthorization()).url,url);
+  const launch=await root.miniAppLaunch(100001,url,{authDate:1700000000,startParam:'test',platform:'ios',colorScheme:'dark',viewportHeight:640,viewportWidth:390});
+  assert.equal(launch.url,url);
+  assert.equal(launch.platform,'ios');
+  assert.equal(launch.theme_params.bg_color,'#17212b');
+  const {createHmac}=require('node:crypto');
+  const p=new URLSearchParams(launch.init_data);
+  const hash=p.get('hash');p.delete('hash');p.sort();
+  const secret=createHmac('sha256','WebAppData').update(root.token).digest();
+  assert.equal(hash,createHmac('sha256',secret).update([...p].map(([k,v])=>k+'='+v).join('\n')).digest('hex'));
+  assert.equal((await root.miniAppInitData(100001,{authDate:1700000000,startParam:'test'})).init_data,launch.init_data);
+  await root.allowMiniApp('');
+  await assert.rejects(root.miniAppLaunch(100001,url),/HTTP 403/);
+ }finally{await root.stop()}
+});
