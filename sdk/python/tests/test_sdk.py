@@ -410,6 +410,29 @@ class SandboxTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "HTTP 409"):
                 root.set_star_subscription_auto_renew(uid, charge, True)
 
+
+    def test_scenario_sdk(self):
+        with Sandbox.start(BINARY) as root:
+            with root.create_bot("Scenario", "scenario_sdk_bot") as child:
+                plan = {"version": 1, "steps": [
+                    {"op": "send_message", "user_id": 100001, "text": "/start"},
+                    {"op": "expect_message", "user_id": 100001, "text": "missing"},
+                ]}
+                report = child.run_scenario(plan)
+                self.assertFalse(report["passed"])
+                self.assertEqual(len(report["steps"]), 2)
+                self.assertEqual(report["steps"][1]["code"], "message_not_found")
+                self.assertEqual([m["text"] for m in child.messages()], ["/start"])
+                self.assertEqual(root.messages(), [])
+                with self.assertRaisesRegex(RuntimeError, "HTTP 400"):
+                    child.run_scenario({**plan, "version": 2})
+                with self.assertRaisesRegex(RuntimeError, "HTTP 400"):
+                    child.run_scenario({"version": 1, "steps": [
+                        {"op": "send_message", "user_id": 100001, "text": "never"},
+                        {"op": "unknown"},
+                    ]})
+                self.assertEqual(len(child.messages()), 1)
+
     def test_missing_binary(self):
         with self.assertRaises(OSError):
             Sandbox.start(BINARY + ".missing")

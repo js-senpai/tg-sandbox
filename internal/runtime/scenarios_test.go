@@ -50,3 +50,17 @@ func TestScenarioScopeAndConcurrency(t *testing.T){
  code,res:=call(t,h,"POST",path,body,controlKey);if code!=200||res["result"].(map[string]any)["passed"]!=true{t.Fatal(code,res)}
  if len(h.messages)!=0{t.Fatal("scope leaked")}
 }
+
+func TestScenarioBusyAndReplyKeyboard(t *testing.T){
+ h:=New("123456:local_test",controlKey).(*server)
+ body:=`{"version":1,"steps":[{"op":"press_reply","user_id":100001,"row":0,"column":0}]}`
+ h.scenarioMu.Lock()
+ code,_:=call(t,h,"POST",scenarioPath,body,controlKey)
+ h.scenarioMu.Unlock()
+ if code!=409{t.Fatal(code)}
+ code,_=call(t,h,"POST",botPath+"sendMessage",`{"chat_id":100001,"text":"Pick","reply_markup":{"keyboard":[[{"text":"Yes"}]],"one_time_keyboard":true}}`,"")
+ if code!=200{t.Fatal(code)}
+ code,res:=call(t,h,"POST",scenarioPath,body,controlKey)
+ if code!=200||res["result"].(map[string]any)["passed"]!=true{t.Fatal(code,res)}
+ if len(h.updates)!=1||h.updates[0].Message.Text!="Yes"||!h.keyboards[100001].Hidden{t.Fatal("reply keyboard action")}
+}

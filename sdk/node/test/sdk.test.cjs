@@ -393,3 +393,22 @@ test('Stars subscriptions SDK cancellation, re-enable and insufficient funds',as
   await assert.rejects(root.setStarSubscriptionAutoRenew(uid,charge,true),/HTTP 409/);
  }finally{await root.stop()}
 });
+
+test('scenario SDK report, scope and invalid plan',async()=>{
+ const root=await Sandbox.start({binary});
+ try{
+  const child=await root.createBot({first_name:'Scenario',username:'scenario_sdk_bot'});
+  try{
+   const plan={version:1,steps:[{op:'send_message',user_id:100001,text:'/start'},{op:'expect_message',user_id:100001,text:'missing'}]};
+   const report=await child.runScenario(plan);
+   assert.equal(report.passed,false);
+   assert.equal(report.steps.length,2);
+   assert.equal(report.steps[1].code,'message_not_found');
+   assert.deepEqual((await child.messages()).map(m=>m.text),['/start']);
+   assert.deepEqual(await root.messages(),[]);
+   await assert.rejects(child.runScenario({...plan,version:2}),/HTTP 400/);
+   await assert.rejects(child.runScenario({version:1,steps:[{op:'send_message',user_id:100001,text:'never'},{op:'unknown'}]}),/HTTP 400/);
+   assert.equal((await child.messages()).length,1);
+  }finally{await child.stop()}
+ }finally{await root.stop()}
+});
