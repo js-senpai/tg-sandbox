@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import {mkdir} from 'node:fs/promises';
+import {join} from 'node:path';
 import {chromium} from 'playwright';
 import {Sandbox} from '../../sdk/node/index.mjs';
 const sandbox=await Sandbox.start({binary:process.env.TG_SANDBOX_BINARY});
@@ -311,6 +313,8 @@ try{
  assert.equal(await page.locator('#business-loaded').evaluate(el=>el.disabled),true);
  assert.equal(await page.locator('#business-owner-save').isDisabled(),true);
  // Test actual navigation and responsive bounds, not just a static mockup.
+ const screenshotDir=process.env.TG_SANDBOX_SCREENSHOT_DIR;
+ if(screenshotDir)await mkdir(screenshotDir,{recursive:true});
  await openView('workspace-view');
  await openView('automation');
  await page.goBack();
@@ -322,6 +326,12 @@ try{
    await openView(id);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,'Horizontal overflow '+id+' at '+width);
    assert.equal(await page.locator('#connection').isVisible(),true);
+   if(screenshotDir&&(width===1440||width===390)){
+    // Synthetic fixtures only; signed init data and control key stay hidden.
+    assert.equal(await page.locator('#key').inputValue(),'');
+    assert.equal(await page.locator('#mini-init-data').inputValue(),'');
+    await page.screenshot({path:join(screenshotDir,id+'-'+width+'.png'),animations:'disabled',fullPage:true});
+   }
   }
  }
  await page.setViewportSize({width:1440,height:900});

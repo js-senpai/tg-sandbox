@@ -24,3 +24,11 @@ jobs:
       - run: node compatibility/browser/studio.mjs
         env:
           TG_SANDBOX_BINARY: ${{ github.workspace }}/sandbox
+          TG_SANDBOX_SCREENSHOT_DIR: ${{ runner.temp }}/tg-studio-screenshots
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: studio-responsive-screenshots
+          path: ${{ runner.temp }}/tg-studio-screenshots/*.png
+          retention-days: 7
+          if-no-files-found: error
