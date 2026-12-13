@@ -52,6 +52,38 @@ try{
  assert.deepEqual(await child.messages(),[]);
  assert.equal(await page.locator('#key').inputValue(),'');
  assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);
+ // Account manager uses a separate explicit chat scope.
+ await page.locator('#workspace-bot').selectOption(String(child.botId));
+ await page.locator('#user-name').fill('Browser Fixture');
+ await page.locator('#user-username').fill('browser_fixture');
+ await page.locator('#user-create').click();
+ await page.waitForFunction(()=>document.querySelector('#account-status').textContent.includes('User created'));
+ const account=(await child.users()).find(a=>a.user.username==='browser_fixture');
+ assert.ok(account);
+ await page.locator('#workspace-user').selectOption(String(account.user.id));
+ await page.locator('#user-premium').check();
+ await page.locator('#user-settings-save').click();
+ await page.waitForFunction(()=>document.querySelector('#account-status').textContent.includes('Settings saved'));
+ assert.equal((await child.users()).find(a=>a.user.id===account.user.id).user.is_premium,true);
+ await page.locator('#message').fill('/start browser');
+ await page.locator('#send').click();
+ await page.waitForFunction(()=>document.querySelector('#messages').textContent.includes('/start browser'));
+ assert.equal((await child.messages(account.user.id))[0].text,'/start browser');
+ assert.deepEqual(await sandbox.messages(),[]);
+ await page.locator('#workspace-user').selectOption('100001');
+ await page.waitForFunction(()=>!document.querySelector('#messages').textContent.includes('/start browser'));
+ await page.locator('#workspace-bot').selectOption(String(sandbox.botId));
+ await page.locator('#attach-user-id').fill(String(account.user.id));
+ await page.locator('#attach-source-bot').selectOption(String(child.botId));
+ await page.locator('#user-attach').click();
+ await page.waitForFunction(()=>document.querySelector('#account-status').textContent.includes('User attached'));
+ assert.equal((await sandbox.users()).find(a=>a.user.id===account.user.id).user.is_premium,true);
+ await page.locator('#bot-name').fill('New Studio Bot');
+ await page.locator('#bot-username').fill('new_studio_fixture_bot');
+ await page.locator('#bot-create').click();
+ await page.waitForFunction(()=>document.querySelector('#account-status').textContent.includes('Bot created'));
+ assert.ok((await sandbox.bots()).some(b=>b.username==='new_studio_fixture_bot'));
+ assert.ok(!(await page.locator('body').innerText()).includes(sandbox.token));
  assert.deepEqual(errors,[]);
  console.log('Studio automation: scoped scenario, JSON validation, faults and restore passed');
 }finally{if(browser)await browser.close();await sandbox.stop()}
