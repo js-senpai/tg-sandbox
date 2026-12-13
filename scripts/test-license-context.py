@@ -34,5 +34,40 @@ class LicenseContextTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 collect_context(path, row)
 
+    def test_lexical_context_distinguishes_literals_and_block_comments(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'selected.go'
+            raw = (b'package example\n'
+                   b'var x = `raw\n// GNU General Public License private literal\n`\n'
+                   b'var y = "// GNU General Public License hidden"\n'
+                   b'/* copyright\n * GNU Lesser General Public License\n */ var secret = 123\n'
+                   b'var z = 1 // GNU General Public License\n')
+            path.write_bytes(raw)
+            row = {'sha256': hashlib.sha256(raw).hexdigest(), 'bytes': len(raw),
+                   'markers': {'gnu-license': {'first_lines': [3, 5, 7, 9], 'count': 4}}}
+            report = collect_context(path, row)
+            self.assertEqual(report['marker_context'], [
+                {'line': 3, 'kinds': ['string-literal']},
+                {'line': 5, 'kinds': ['string-literal']},
+                {'line': 7, 'kinds': ['block-comment']},
+                {'line': 9, 'kinds': ['line-comment']}])
+            self.assertIn('GNU Lesser General Public License', str(report['comments']))
+            self.assertNotIn('private literal', str(report['comments']))
+            self.assertNotIn('hidden', str(report['comments']))
+            self.assertNotIn('var secret', str(report['comments']))
+            self.assertNotIn('var z', str(report['comments']))
+            self.assertTrue(report['partial'])
+
+    def test_escaped_quote_does_not_open_comment(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'selected.go'
+            raw = b'var s = "escaped \\" // GNU General Public License hidden" // visible\n'
+            path.write_bytes(raw)
+            row = {'sha256': hashlib.sha256(raw).hexdigest(), 'bytes': len(raw),
+                   'markers': {'gnu-license': {'first_lines': [1], 'count': 1}}}
+            report = collect_context(path, row)
+            self.assertEqual(report['marker_context'], [{'line': 1, 'kinds': ['string-literal']}])
+            self.assertEqual([c['text'] for c in report['comments']], ['// visible'])
+
 if __name__ == '__main__':
     unittest.main()

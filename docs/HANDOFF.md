@@ -18,10 +18,12 @@ Expanded notice bundle verified on Linux, macOS and Windows at 3639a0e (packagin
 
 Latest fully green baseline cddab67: all eight workflows succeeded (IDs in STATUS.md). Inspected three selected-license-context archives; five source hashes and marker positions matched provenance. GCC Runtime Library Exception and LGPL header leads observed; Windows SQLite and Linux contexts partial. No public clearance. Added ninth workflow for actual historical v1 binary -> current v2 migration and backup-based rollback, pending execution.
 
+Latest fully green baseline c0a5efa: all nine workflows succeeded, including real v1 -> v2 migration and backup-based rollback on Linux (49131176957, verified log). Windows SQLite context still lacks six GNU-marker classifications. Improved collector now reports lexical marker categories (line/block comment, literal, code or unclassified) without exporting literal values or code; local red/green four tests, new CI and actual context review pending.
+
 Next action in order:
-1. Inspect all nine workflows including Database upgrade and rollback; verify actual test steps and resolve failures without weakening assertions. Scope is one historical unreleased fixture on Linux, not all older versions or direct downgrade.
-2. Resolve remaining modernc generated source provenance (especially partial Windows SQLite context), review applicable notices/conditions, license/brand review (Relay Gate; owner name approval and Apache-2.0 PR #2 still separate). Independent review where available. Do not infer clearance from comments.
-3. Final RC1 packaging, smoke/security checks and independent review. No publish, deploy or main merge. Preserve existing runtime/SDK and Relay design.
+1. Inspect nine workflows, especially packaging and new selected-license-context.json classification on all three hosts. Resolve actual upstream source provenance and applicable notices/conditions, not merely marker locations. No clearance assumption.
+2. Review remaining security/release gates and documentation against actual implementation, complete owner license/brand review (Relay Gate and Apache-2.0 PR #2 separate) and independent QA where available. RC1 final packaging, smoke and security checks. No publish, deploy or main merge.
+3. Preserve current runtime, SDK, dependency pins and Relay design.
 
 ## Do not restart
 No new runtime, alternative SDK, alternate architecture, redesign, new branding, replacement of existing security gates, or unrelated dependency upgrade. Never overwrite another agent's work. If on another branch, inspect this integration branch and port only the scoped changes; stop before duplicate implementation. Update this handoff and checklist with verified commit and CI IDs before ending work.
