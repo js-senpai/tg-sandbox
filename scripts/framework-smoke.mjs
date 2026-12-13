@@ -151,6 +151,28 @@ for(const kind of cases){
   await api(channelPath+'/messages',{user_id:channelOwner,text:'After departure'},true);
   assert.deepEqual(await api('/bot'+token+'/getUpdates',{}),[]);
   console.log(kind+': native channel post/edit dispatch, posting rights, metadata, deletion and departure verified');
+  await api('/bot'+token+'/getUpdates',{allowed_updates:['message','pre_checkout_query']});
+  await api('/sandbox/v1/payments/balance',{user_id:100001,balance:100},true);
+  async function paymentPhase(phase){
+   fixture=spawn(cmd,args,{env:{...process.env,TG_TEST_API_ROOT:root,TG_TEST_BOT_TOKEN:token,TG_TEST_PAYMENT:phase},stdio:['ignore','pipe','pipe']});
+   let log='';fixture.stdout.on('data',s=>{log+=s});fixture.stderr.on('data',s=>{log+=s});
+   const timer=setTimeout(()=>fixture.kill('SIGKILL'),30000);
+   let code;try{[code]=await once(fixture,'exit')}finally{clearTimeout(timer)}
+   console.log(log.replaceAll(token,'[synthetic-token]').replaceAll(key,'[control-key]'));
+   assert.equal(code,0,kind+' payment '+phase+' failed');
+  }
+  await paymentPhase('invoice');
+  const invoice=(await api('/sandbox/v1/messages?chat_id=100001',null,true)).at(-1);
+  assert.equal(invoice.invoice.total_amount,25);
+  await api('/sandbox/v1/payments/checkout',{user_id:100001,message_id:invoice.message_id},true);
+  await paymentPhase('settle');
+  const receipts=(await api('/sandbox/v1/messages?chat_id=100001',null,true)).slice(-2);
+  assert.equal(receipts[0].successful_payment.invoice_payload,'framework-order');
+  assert.equal(receipts[1].refunded_payment.telegram_payment_charge_id,receipts[0].successful_payment.telegram_payment_charge_id);
+  assert.equal((await api('/sandbox/v1/payments/balance?user_id=100001',null,true)).balance,100);
+  assert.equal((await api('/bot'+token+'/getMyStarBalance',{})).amount,0);
+  assert.deepEqual(await api('/bot'+token+'/getUpdates',{}),[]);
+  console.log(kind+': native Stars invoice, checkout, receipt, refund and acknowledgement verified');
  }finally{
   if(fixture?.exitCode===null&&fixture?.signalCode===null)fixture.kill('SIGKILL');
   child.kill('SIGTERM');

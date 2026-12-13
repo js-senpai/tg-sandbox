@@ -335,12 +335,84 @@ async def channel_fixture(kind):
     else:
         raise ValueError("Unknown fixture")
 
+async def payment_fixture(kind):
+    phase = os.environ["TG_TEST_PAYMENT"]
+    handled = []
+
+    async def receive(bot, update):
+        if update.pre_checkout_query:
+            q = update.pre_checkout_query
+            assert q.invoice_payload == "framework-order" and q.total_amount == 25
+            await bot.answer_pre_checkout_query(q.id, True)
+            handled.append("checkout")
+        elif update.message and update.message.successful_payment:
+            p = update.message.successful_payment
+            assert p.total_amount == 25
+            assert (await bot.get_my_star_balance()).amount == 25
+            await bot.refund_star_payment(user_id=100001, telegram_payment_charge_id=p.telegram_payment_charge_id)
+            handled.append("paid")
+        elif update.message and update.message.refunded_payment:
+            assert update.message.refunded_payment.total_amount == 25
+            handled.append("refunded")
+
+    async def run(bot, dispatch, price):
+        if phase == "invoice":
+            m = await bot.send_invoice(chat_id=100001, title="Framework item", description="Local only", payload="framework-order", currency="XTR", provider_token="", prices=[price])
+            assert m.invoice.currency == "XTR"
+            return
+        offset = 0
+        for _ in range(3):
+            updates = await bot.get_updates(offset=offset, timeout=1, allowed_updates=["message", "pre_checkout_query"])
+            assert len(updates) == 1
+            await dispatch(updates[0])
+            offset = updates[0].update_id + 1
+        assert handled == ["checkout", "paid", "refunded"]
+        assert not await bot.get_updates(offset=offset, timeout=0)
+
+    if kind == "aiogram":
+        from aiogram import Bot, Dispatcher
+        from aiogram.types import LabeledPrice
+        from aiogram.client.session.aiohttp import AiohttpSession
+        from aiogram.client.telegram import TelegramAPIServer
+        async with Bot(token=TOKEN, session=AiohttpSession(api=TelegramAPIServer.from_base(ROOT))) as bot:
+            dp = Dispatcher()
+
+            @dp.pre_checkout_query()
+            async def checkout(query, event_update):
+                await receive(bot, event_update)
+
+            @dp.message()
+            async def receipt(message, event_update):
+                await receive(bot, event_update)
+
+            async def dispatch(update):
+                await dp.feed_update(bot, update)
+
+            await run(bot, dispatch, LabeledPrice(label="Item", amount=25))
+    elif kind == "ptb":
+        from telegram import Update, LabeledPrice
+        from telegram.ext import Application, TypeHandler
+        app = (Application.builder().token(TOKEN)
+               .base_url(ROOT + "/bot")
+               .base_file_url(ROOT + "/file/bot").build())
+
+        async def dispatch(update, context):
+            await receive(context.bot, update)
+
+        app.add_handler(TypeHandler(Update, dispatch))
+        async with app:
+            await run(app.bot, app.process_update, LabeledPrice("Item", 25))
+    else:
+        raise ValueError("Unknown fixture")
+
 if __name__ == "__main__":
     kind = sys.argv[1]
     fixtures = {"aiogram": aiogram_business, "ptb": ptb_business} if BUSINESS_ID else {"aiogram": aiogram_fixture, "ptb": ptb_fixture}
     if os.environ.get("TG_TEST_WEBHOOK") == "1":
         fixtures = {"aiogram": aiogram_webhook, "ptb": ptb_webhook}
-    if os.environ.get("TG_TEST_CHANNEL_ID"):
+    if os.environ.get("TG_TEST_PAYMENT"):
+        asyncio.run(payment_fixture(kind))
+    elif os.environ.get("TG_TEST_CHANNEL_ID"):
         asyncio.run(channel_fixture(kind))
     elif os.environ.get("TG_TEST_GROUP_ID"):
         asyncio.run(group_fixture(kind))

@@ -356,6 +356,32 @@ class SandboxTests(unittest.TestCase):
                 self.assertEqual(root.mini_app_storage(uid, url, "get_keys"), [])
                 self.assertEqual(root.messages(), [])
 
+    def test_stars_sdk(self):
+        with Sandbox.start(BINARY) as root:
+            uid = root.create_user("Buyer")["user"]["id"]
+            root.send_message("/start", uid)
+            with root.create_bot("Payment", "payment_sdk_bot") as child:
+                child.attach_user(uid, root.bot_id)
+                self.assertEqual(root.set_stars_balance(uid, 100)["available"], 100)
+                self.assertEqual(child.stars_balance(uid)["balance"], 0)
+                invoice = root.send_stars_invoice(uid, title="SDK item", description="Local", payload="sdk-order", label="Item", amount=25)
+                query = root.checkout_invoice(uid, invoice["message_id"])
+                self.assertEqual(root.stars_balance(uid)["reserved"], 25)
+                self.assertEqual(root.advance_payment_clock(10)["expired_checkouts"], 1)
+                with self.assertRaisesRegex(RuntimeError, "HTTP 400"):
+                    root.answer_pre_checkout(query["id"], True)
+                query = root.checkout_invoice(uid, invoice["message_id"])
+                root.answer_pre_checkout(query["id"], True)
+                self.assertEqual(root.my_star_balance()["amount"], 25)
+                charge = root.messages(uid)[-1]["successful_payment"]["telegram_payment_charge_id"]
+                with self.assertRaisesRegex(RuntimeError, "HTTP 400"):
+                    child.refund_star_payment(uid, charge)
+                root.refund_star_payment(uid, charge)
+                self.assertEqual(root.stars_balance(uid)["balance"], 100)
+                self.assertEqual(len(root.star_transactions()["transactions"]), 2)
+                self.assertEqual(root.star_transactions(offset=1, limit=1)["transactions"][0]["receiver"]["user"]["id"], uid)
+                self.assertGreater(root.payment_clock()["unix_time"], 0)
+
     def test_missing_binary(self):
         with self.assertRaises(OSError):
             Sandbox.start(BINARY + ".missing")

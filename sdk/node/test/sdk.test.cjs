@@ -336,3 +336,34 @@ test('WebApp CloudStorage through native runtime and scoped SDK',async()=>{
   }finally{await child.stop()}
  }finally{await root.stop()}
 });
+
+test('Stars SDK funds, expiry, settlement, refunds and scope',async()=>{
+ const root=await Sandbox.start({binary});
+ try{
+  const child=await root.createBot({first_name:'Payment',username:'payment_sdk_bot'});
+  try{
+   const uid=(await root.createUser({first_name:'Buyer'})).user.id;
+   await child.attachUser(uid,root.botId);
+   await root.sendMessage('/start',uid);
+   await child.sendMessage('/start',uid);
+   assert.equal((await root.setStarsBalance(uid,100)).available,100);
+   assert.equal((await child.starsBalance(uid)).balance,0);
+   const invoice=await root.sendStarsInvoice(uid,{title:'SDK item',description:'Local',payload:'sdk-order',label:'Item',amount:25});
+   const first=await root.checkoutInvoice(uid,invoice.message_id);
+   assert.equal((await root.starsBalance(uid)).reserved,25);
+   assert.equal((await root.advancePaymentClock(10)).expired_checkouts,1);
+   await assert.rejects(root.answerPreCheckout(first.id,true),/HTTP 400/);
+   const query=await root.checkoutInvoice(uid,invoice.message_id);
+   await root.answerPreCheckout(query.id,true);
+   assert.equal((await root.myStarBalance()).amount,25);
+   const charge=(await root.messages(uid)).at(-1).successful_payment.telegram_payment_charge_id;
+   await assert.rejects(child.refundStarPayment(uid,charge),/HTTP 400/);
+   await root.refundStarPayment(uid,charge);
+   assert.equal((await root.starsBalance(uid)).balance,100);
+   assert.equal((await root.starTransactions()).transactions.length,2);
+   assert.equal((await root.starTransactions({offset:1,limit:1})).transactions[0].receiver.user.id,uid);
+   assert.ok((await root.paymentClock()).unix_time>0);
+   await assert.rejects(root.setStarsBalance(uid,-1));
+  }finally{await child.stop()}
+ }finally{await root.stop()}
+});

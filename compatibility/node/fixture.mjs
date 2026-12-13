@@ -10,7 +10,50 @@ assert.match(token,/^123456:[a-f0-9]+$/);
 const kind=process.argv[2];
 const reply='reply from '+kind;
 const businessId=process.env.TG_TEST_BUSINESS_ID;
-if(process.env.TG_TEST_CHANNEL_ID){
+if(process.env.TG_TEST_PAYMENT){
+ const phase=process.env.TG_TEST_PAYMENT;
+ const params={chat_id:100001,title:'Framework item',description:'Local only',payload:'framework-order',currency:'XTR',provider_token:'',prices:[{label:'Item',amount:25}]};
+ let bot,call;
+ if(kind==='telegraf'){
+  bot=new Telegraf(token,{telegram:{apiRoot:root}});
+  bot.botInfo=await bot.telegram.getMe();
+  call=(method,p)=>bot.telegram.callApi(method,p);
+ }else if(kind==='grammy'){
+  bot=new Bot(token,{client:{apiRoot:root}});await bot.init();
+  call=(method,p)=>bot.api.raw[method](p);
+ }else throw Error('Unknown fixture');
+ if(phase==='invoice'){
+  const m=await call('sendInvoice',params);
+  assert.equal(m.invoice.currency,'XTR');
+ }else{
+  let handled=[];
+  bot.on('pre_checkout_query',async ctx=>{
+   const q=ctx.update.pre_checkout_query;
+   assert.equal(q.invoice_payload,'framework-order');
+   assert.equal(q.total_amount,25);
+   await call('answerPreCheckoutQuery',{pre_checkout_query_id:q.id,ok:true});
+   handled.push('checkout');
+  });
+  bot.on('message',async ctx=>{
+   const m=ctx.update.message;
+   if(m.successful_payment){
+    assert.equal(m.successful_payment.total_amount,25);
+    assert.equal((await call('getMyStarBalance',{})).amount,25);
+    await call('refundStarPayment',{user_id:100001,telegram_payment_charge_id:m.successful_payment.telegram_payment_charge_id});
+    handled.push('paid');
+   }else if(m.refunded_payment){assert.equal(m.refunded_payment.total_amount,25);handled.push('refunded')}
+  });
+  let offset=0;
+  for(let i=0;i<3;i++){
+   const updates=await call('getUpdates',{offset,timeout:1,allowed_updates:['message','pre_checkout_query']});
+   assert.equal(updates.length,1);
+   await bot.handleUpdate(updates[0]);
+   offset=updates[0].update_id+1;
+  }
+  assert.deepEqual(handled,['checkout','paid','refunded']);
+  assert.deepEqual(await call('getUpdates',{offset,timeout:0}),[]);
+ }
+}else if(process.env.TG_TEST_CHANNEL_ID){
  const channelId=Number(process.env.TG_TEST_CHANNEL_ID);
  assert.ok(Number.isSafeInteger(channelId)&&channelId<0);
  let bot,api,getUpdates,handled=[];
