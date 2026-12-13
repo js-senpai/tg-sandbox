@@ -185,3 +185,6 @@ Private chat bot/user selection, create and attach synthetic accounts, Premium/b
 
 ## Studio groups and keyboards
 Group/channel management and private keyboard interaction implemented, CI pending. Next API inspector and Business/Mini App controls.
+
+## API inspector
+Metadata-only bounded request journal and Studio filters implemented; CI pending. No raw payload viewer or outbound delivery tracing. Next profile and advanced feature controls.

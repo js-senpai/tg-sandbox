@@ -85,6 +85,10 @@ type Update struct {
 type server struct {
  mu sync.Mutex
  scenarioMu sync.Mutex
+ traceMu sync.Mutex
+ traceEntries []apiTraceEntry
+ traceCursor int
+ traceSeq uint64
  savedSnapshots map[string][]byte
  faults map[string]faultRule
  activeFaultDelays int
@@ -179,6 +183,7 @@ func (s *server) ServeHTTP(w http.ResponseWriter,r *http.Request) {
  if strings.HasPrefix(r.URL.Path,"/sandbox/v1/"){
   if !equal(r.Header.Get("Authorization"),"Bearer "+s.key)||s.key==""{fail(w,401,"Unauthorized");return}
   if s.registry!=nil&&(r.URL.Path=="/sandbox/v1/bots"||strings.HasPrefix(r.URL.Path,"/sandbox/v1/bots/")){s.controlBots(w,r);return}
+  if r.URL.Path=="/sandbox/v1/api-traces"{s.controlAPITraces(w,r);return}
   if r.URL.Path=="/sandbox/v1/faults"{s.controlFaults(w,r);return}
   if r.URL.Path=="/sandbox/v1/snapshots"{s.controlSnapshots(w,r);return}
   if r.URL.Path=="/sandbox/v1/scenarios/validate"{s.validateScenario(w,r);return}
@@ -226,7 +231,20 @@ func (s *server) ServeHTTP(w http.ResponseWriter,r *http.Request) {
   fail(w,401,"Unauthorized");return
  }
  if r.Method!="POST"&&r.Method!="GET"{fail(w,405,"Method not allowed");return}
+ tw:=&traceWriter{ResponseWriter:w}
+ entry:=newAPITrace(r,parts[1])
+ started:=time.Now()
+ defer func(){
+  entry.DurationMS=time.Since(started).Milliseconds()
+  entry.Status=tw.status
+  entry.ResponseBytes=tw.bytes
+  entry.Cancelled=r.Context().Err()!=nil
+  s.appendAPITrace(entry)
+ }()
+ w=tw
  if rule,ok:=s.takeFault(parts[1]);ok{
+  entry.Fault=rule.Kind
+  entry.RetryAfter=rule.RetryAfter
   if rule.Kind=="delay"{defer s.finishFaultDelay()}
   if !applyFault(w,r,rule){return}
  }

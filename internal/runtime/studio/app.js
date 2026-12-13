@@ -8,15 +8,15 @@ const activeChat=()=>workspaceGroup||workspaceUser;
 const activity=[];
 function record(text){activity.unshift(new Date().toLocaleTimeString()+'  '+text);$('activity').textContent=activity.slice(0,12).join('\n');}
 function status(text){$('status').textContent=text;}
-function connected(value){isConnected=value;$('connection').textContent=value?'Local runtime connected':'Disconnected';$('message').disabled=!value||toolsBusy||chatSending||!workspaceUser;$('send').disabled=!value||toolsBusy||chatSending||!workspaceUser;$('workspace-controls').disabled=!value||toolsBusy||chatSending;$('automation-controls').disabled=!value||toolsBusy||chatSending;$('scenario-run').disabled=!value||toolsBusy||chatSending;$('connect').querySelector?.('button')?.toggleAttribute('disabled',toolsBusy);}
-const controlRoutes=new Set(['messages','bots','users','groups','groups/privacy','callbacks','keyboards','scenarios/run','scenarios/validate','snapshots','faults']);
+function connected(value){isConnected=value;$('connection').textContent=value?'Local runtime connected':'Disconnected';$('message').disabled=!value||toolsBusy||chatSending||!workspaceUser;$('send').disabled=!value||toolsBusy||chatSending||!workspaceUser;$('workspace-controls').disabled=!value||toolsBusy||chatSending;$('trace-controls').disabled=!value||toolsBusy||chatSending;$('automation-controls').disabled=!value||toolsBusy||chatSending;$('scenario-run').disabled=!value||toolsBusy||chatSending;$('connect').querySelector?.('button')?.toggleAttribute('disabled',toolsBusy);}
+const controlRoutes=new Set(['messages','bots','users','groups','groups/privacy','callbacks','keyboards','scenarios/run','scenarios/validate','snapshots','faults','api-traces']);
 const safeID=value=>/^[1-9][0-9]*$/.test(String(value))&&Number.isSafeInteger(Number(value));
 const safeGroupID=value=>/^-[1-9][0-9]*$/.test(String(value))&&Number.isSafeInteger(Number(value));
 async function api(method,body,path='messages',scope='',raw=false,chat=''){
  const accountRoute=/^users\/([1-9][0-9]*)\/(settings|attach)$/.exec(path);
  const groupRoute=/^groups\/(-[1-9][0-9]*)(?:\/(members|messages|attach))?$/.exec(path);
  const dynamic=(accountRoute&&safeID(accountRoute[1]))||(groupRoute&&safeGroupID(groupRoute[1]));
- if((!controlRoutes.has(path)&&!dynamic)||scope&&(!safeID(scope)||!(dynamic||['messages','users','groups','groups/privacy','callbacks','keyboards','scenarios/run','scenarios/validate','faults'].includes(path)))||chat&&(method!=='GET'||!((path==='messages'&&(safeID(chat)||safeGroupID(chat)))||(path==='keyboards'&&safeID(chat)))))throw Error('Invalid local control route');
+ if((!controlRoutes.has(path)&&!dynamic)||scope&&(!safeID(scope)||!(dynamic||['messages','users','groups','groups/privacy','callbacks','keyboards','scenarios/run','scenarios/validate','faults','api-traces'].includes(path)))||chat&&(method!=='GET'||!((path==='messages'&&(safeID(chat)||safeGroupID(chat)))||(path==='keyboards'&&safeID(chat)))))throw Error('Invalid local control route');
  const url='/sandbox/v1/'+(scope?'bots/'+scope+'/':'')+path+(chat?'?chat_id='+chat:'');
  const res=await fetch(url,{method,headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},credentials:'same-origin',redirect:'error',...(body!==undefined?{body:raw?body:JSON.stringify(body)}:{})});
  if(!res.ok)throw Error('Request failed (HTTP '+res.status+')');
@@ -53,7 +53,7 @@ $('connect').addEventListener('submit',async e=>{
  e.preventDefault();if(busy||toolsBusy||chatSending)return;
  key=$('key').value;$('key').value='';busy=true;connected(false);
  try{
-  await loadBots();await loadAccounts();await loadGroups();await loadWorkspaceHistory();await loadSnapshots();await loadFaults();
+  await loadBots();await loadAccounts();await loadGroups();await loadWorkspaceHistory();await loadSnapshots();await loadFaults();await loadTraces();
   connected(true);status('Connected');setText('account-status','Workspace ready');$('automation-status').textContent='Ready · local control API';record('Control API connected');
  }catch(err){key='';connected(false);status(err.message);$('automation-status').textContent='Connection failed.'}
  finally{busy=false}
@@ -134,6 +134,7 @@ async function loadBots(){
  botID=bots.some(b=>String(b.id)===old)?old:String(bots[0]?.id??'');
  select.value=botID;
  workspaceBot=fillBotSelect('workspace-bot',workspaceBot);
+ traceBot=fillBotSelect('trace-bot',traceBot);
  fillBotSelect('attach-source-bot',$('attach-source-bot').value,workspaceBot);
 }
 async function loadSnapshots(){
@@ -385,4 +386,42 @@ function interact(path,body){
   await loadWorkspaceHistory();setText('interaction-status',text);record(text);
  });
 }
+let traceBot='',traceEntries=[];
+function renderTraces(){
+ const method=$('trace-method').value.trim().toLowerCase(),filter=$('trace-status-filter').value;
+ const matching=traceEntries.filter(e=>{
+  if(method&&!e.method.toLowerCase().includes(method))return false;
+  if(!filter)return true;
+  return filter.endsWith('xx')?Math.floor(e.http_status/100)===Number(filter[0]):e.http_status===Number(filter);
+ });
+ const rows=$('trace-rows');rows.replaceChildren();
+ for(const e of matching){
+  const row=document.createElement('tr');
+  const values=[
+   '#'+e.id+' · '+new Date(e.started_at_ms).toLocaleTimeString(),
+   e.http_method+' '+e.method,
+   e.http_status===0?'No response':String(e.http_status),
+   e.duration_ms+' ms',
+   e.format+' · '+(e.request_bytes<0?'unknown':e.request_bytes+' B')+' / '+e.response_bytes+' B',
+   [e.fault,e.retry_after?'retry '+e.retry_after+' s':'',e.cancelled?'cancelled':''].filter(Boolean).join(' · ')||'—'
+  ];
+  for(const value of values){const cell=document.createElement('td');cell.textContent=value;row.append(cell)}
+  rows.append(row);
+ }
+ setText('trace-summary',matching.length+' matching · '+traceEntries.length+' retained · bot '+traceBot);
+}
+async function loadTraces(){
+ traceEntries=await api('GET',undefined,'api-traces',traceBot);renderTraces();
+}
+$('trace-bot').addEventListener('change',()=>{
+ const next=$('trace-bot').value;
+ void withTools('trace-summary',async()=>{traceBot=next;traceEntries=[];renderTraces();await loadTraces()});
+});
+$('trace-method').addEventListener('input',renderTraces);
+$('trace-status-filter').addEventListener('change',renderTraces);
+$('trace-refresh').addEventListener('click',()=>withTools('trace-summary',loadTraces));
+$('trace-clear').addEventListener('click',()=>{
+ if(!isConnected||toolsBusy||chatSending||!confirm('Clear request metadata for the selected bot?'))return;
+ return withTools('trace-summary',async()=>{await api('POST',{clear:true},'api-traces',traceBot);await loadTraces()});
+});
 setInterval(refresh,800);
