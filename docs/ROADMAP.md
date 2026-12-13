@@ -233,3 +233,6 @@ Python and npm advisory checks passed after dependency upgrades; Go scanner comp
 
 ## Role projection and lock capture
 All five dependency advisory jobs passed at cc3801b. Corrected BotFullInfo test typing and newer aiogram role projection requirements. CI captures audited lock candidates; commit reviewed generated locks and switch fixture tests/audits to them after successful checks. Full regression remains open.
+
+## Reproducibility and license inventory
+5323883 all eight CI workflows passed. Reviewed exact audited lock candidates; one-time verified read-only transfer pending, then locked CI install. Collect candidate notices for actual linked native modules across packaging hosts, review and bundle approved notices before public distribution. License PR #2 remains unmerged.

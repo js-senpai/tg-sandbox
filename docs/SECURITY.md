@@ -23,3 +23,6 @@ Review actual advisory results, upgrade the build compiler/dependencies and rete
 
 ### Third advisory run
 All five jobs in [49106368726](https://github.com/js-senpai/tg-sandbox/actions/runs/49106368726) passed on cc3801b, including Go 1.27.5 with govulncheck 1.11.0. No advisory waivers. This is point-in-time evidence, not a security guarantee. The separate functional regressions are not yet green. CI now captures the audited npm dependency lockfiles and exact Python 3.12 Linux dependency versions after successful scans. Review those generated artifacts before adopting them; they are not yet committed locks. Python capture uses an isolated environment and pip check before auditing the exact pinned graph.
+
+### Verified baseline and lock handoff
+All eight workflows at 5323883 passed, including advisory run 49112495866 and all native framework regressions. Reviewed four successful lock artifacts. A restricted read-only transfer workflow verifies exact SHA-256 before emitting only the four public dependency manifests; no repository write access. Lock adoption and identical-graph retest remain pending.

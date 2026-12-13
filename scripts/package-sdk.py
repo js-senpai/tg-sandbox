@@ -42,6 +42,9 @@ def main():
         binary = work / filename
         run(["go", "build", "-trimpath", "-o", binary, "./cmd/sandbox"], env=env)
         binary.chmod(0o755)
+        review_dir = os.environ.get("TG_SANDBOX_LICENSE_REVIEW_DIR")
+        if review_dir:
+            run([sys.executable, ROOT / "scripts" / "license-inventory.py", binary, review_dir], env=env)
         node_stage = work / "node-sdk"
         shutil.copytree(ROOT / "sdk" / "node", node_stage, ignore=shutil.ignore_patterns("test", "node_modules"))
         package = json.loads((node_stage / "package.json").read_text(encoding="utf-8"))
