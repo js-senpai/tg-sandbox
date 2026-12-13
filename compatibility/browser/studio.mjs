@@ -11,11 +11,20 @@ try{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  console.log('Studio checkpoint: connect Studio');
  await page.goto(sandbox.studioUrl);
+ const openView=async id=>{
+  await page.locator('#nav-'+id).click();
+  await page.waitForFunction(id=>!document.getElementById(id).hidden,id);
+  assert.equal(await page.locator('#nav-'+id).getAttribute('aria-current'),'page');
+  assert.equal(await page.locator('[data-workspace-view]:visible').count(),1);
+ };
+ assert.equal(await page.locator('#workspace-view').isVisible(),true);
+ assert.equal(await page.locator('#automation').isVisible(),false);
  assert.equal(await page.locator('#scenario-run').isDisabled(),true);
  await page.locator('#key').fill(sandbox.config.control_key);
  await page.locator('#connect button').click();
  await page.waitForFunction(()=>!document.querySelector('#scenario-run').disabled);
  await page.locator('#automation-bot').selectOption(String(child.botId));
+ await openView('automation');
  await page.locator('#snapshot-name').fill('baseline');
  await page.locator('#snapshot-create').click();
  await page.waitForFunction(()=>document.querySelector('#snapshot-list').textContent.includes('baseline'));
@@ -56,6 +65,7 @@ try{
  assert.equal(await page.evaluate(()=>localStorage.length+sessionStorage.length),0);
  // Account manager uses a separate explicit chat scope.
  console.log('Studio checkpoint: accounts');
+ await openView('workspace-view');
  await page.locator('#workspace-bot').selectOption(String(child.botId));
  await page.locator('#user-name').fill('Browser Fixture');
  await page.locator('#user-username').fill('browser_fixture');
@@ -89,6 +99,7 @@ try{
  assert.ok((await sandbox.listBots()).some(b=>b.username==='new_studio_fixture_bot'));
  assert.ok(!(await page.locator('body').innerText()).includes(sandbox.token));
  console.log('Studio checkpoint: bot configuration');
+ await openView('bot-configuration');
  await page.locator('#profile-bot').selectOption(String(child.botId));
  await page.locator('#profile-language').fill('uk');
  await page.locator('#profile-load').click();
@@ -103,6 +114,7 @@ try{
  await page.waitForFunction(()=>document.querySelector('#profile-status').textContent.includes('Commands saved'));
  assert.deepEqual(await child.botApi('getMyCommands',{language_code:'uk'}),[{command:'start',description:'Start'}]);
  console.log('Studio checkpoint: business controls');
+ await openView('business-workspace');
  await page.locator('#business-bot').selectOption(String(child.botId));
  await page.locator('#business-load').click();
  await page.waitForFunction(()=>document.querySelector('#business-status').textContent.includes('Business settings loaded'));
@@ -139,6 +151,7 @@ try{
  await page.waitForFunction(()=>document.querySelector('#business-status').textContent.includes('Clock advanced'));
  await assert.rejects(child.botApi('sendMessage',{business_connection_id:conn.id,chat_id:100001,text:'Expired'}),/HTTP 403/);
  console.log('Studio checkpoint: groups and channels');
+ await openView('workspace-view');
  // Groups, channels and private keyboards use the selected workspace bot.
  await page.locator('#workspace-user').selectOption(String(account.user.id));
  await page.locator('#group-title').fill('Studio Group');
@@ -185,6 +198,7 @@ try{
  assert.equal((await sandbox.messages(100001)).at(-1).text,'Yes');
  await page.waitForFunction(()=>document.querySelector('#reply-keyboard').querySelectorAll('button').length===0);
  console.log('Studio checkpoint: API journal');
+ await openView('api-inspector');
  // Metadata-only API inspector uses independent bot selection.
  await page.locator('#trace-bot').selectOption(String(sandbox.botId));
  await page.locator('#trace-method').fill('sendMessage');
@@ -199,6 +213,7 @@ try{
  await page.locator('#trace-clear').click();
  await page.waitForFunction(()=>document.querySelector('#trace-summary').textContent.includes('0 matching'));
  console.log('Studio checkpoint: Mini App controls');
+ await openView('mini-app-workspace');
  await page.locator('#mini-bot').selectOption(String(child.botId));
  await page.locator('#mini-load').click();
  await page.waitForFunction(()=>document.querySelector('#mini-status').textContent.includes('Mini App settings loaded'));
@@ -240,6 +255,7 @@ try{
  assert.equal((await child.miniAppAuthorization()).url,'');
  assert.equal(await page.locator('#mini-init-data').inputValue(),'');
  console.log('Studio checkpoint: virtual Stars');
+ await openView('stars-workspace');
  await page.locator('#stars-bot').selectOption(String(child.botId));
  await page.locator('#stars-load').click();
  await page.waitForFunction(()=>document.querySelector('#stars-status').textContent.includes('Stars settings loaded'));
@@ -294,6 +310,22 @@ try{
  assert.equal(await page.locator('#stars-balance-save').isDisabled(),true);
  assert.equal(await page.locator('#business-loaded').evaluate(el=>el.disabled),true);
  assert.equal(await page.locator('#business-owner-save').isDisabled(),true);
+ // Test actual navigation and responsive bounds, not just a static mockup.
+ await openView('workspace-view');
+ await openView('automation');
+ await page.goBack();
+ await page.waitForFunction(()=>!document.querySelector('#workspace-view').hidden);
+ assert.equal(await page.locator('#nav-workspace-view').getAttribute('aria-current'),'page');
+ for(const width of [1440,768,390]){
+  await page.setViewportSize({width,height:900});
+  for(const id of ['workspace-view','automation','api-inspector','bot-configuration','business-workspace','mini-app-workspace','stars-workspace']){
+   await openView(id);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true,'Horizontal overflow '+id+' at '+width);
+   assert.equal(await page.locator('#connection').isVisible(),true);
+  }
+ }
+ await page.setViewportSize({width:1440,height:900});
+ await openView('workspace-view');
  assert.deepEqual(errors,[]);
  console.log('Studio automation: scoped scenario, JSON validation, faults and restore passed');
 }finally{if(browser)await browser.close();await sandbox.stop()}
