@@ -75,25 +75,50 @@ func toolsList()[]tool{
  name:=schema(object{"name":object{"type":"string","pattern":"^[A-Za-z0-9_-]{1,64}$"}},"name")
  method:=str();count:=integer(1,100)
  faults:=schema(object{"method":method,"count":count,"kind":object{"enum":[]string{"error","delay","rate_limit"}},"status":object{"enum":[]int{500,503}},"delay_ms":integer(1,2000),"retry_after":integer(1,60)},"method","count","kind")
- return []tool{
+ list:=[]tool{
  {"health","Read local runtime readiness and protocol version.",empty},
- {"messages_list","Read root bot history; optional chat ID. Returns an error if history exceeds response limit.",schema(object{"chat_id":object{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}})},
- {"message_send","Inject a synthetic private user message in the root bot.",schema(object{"user_id":integer(1,9007199254740991),"text":str()},"user_id","text")},
+ {"bots_list","List virtual bot profiles without credentials.",empty},
+ {"bot_create","Create a synthetic bot and return its profile, without credentials.",schema(object{"first_name":str(),"username":str()},"first_name","username")},
+ {"messages_list","Read selected bot history; optional chat ID. Returns an error if history exceeds response limit.",schema(object{"chat_id":object{"type":"integer","minimum":-9007199254740991,"maximum":9007199254740991}})},
+ {"message_send","Inject a synthetic private user message in the selected bot.",schema(object{"user_id":integer(1,9007199254740991),"text":str()},"user_id","text")},
  {"scenario_validate","Validate a version-1 plan without executing it.",planSchema()},
- {"scenario_run","Execute a version-1 plan on the root bot. Earlier successful steps remain on failure.",planSchema()},
+ {"scenario_run","Execute a version-1 plan on the selected bot. Earlier successful steps remain on failure.",planSchema()},
  {"snapshot_list","List in-memory environment checkpoints.",empty},
  {"snapshot_create","Capture all bots; stop external clients and polling first.",name},
  {"snapshot_restore","Restore all bots with unchanged topology. Stop external clients first; rewinds offsets and clears fault/URL permissions.",name},
  {"snapshot_delete","Delete a named in-memory checkpoint.",name},
- {"fault_list","List pending root bot fault rules.",empty},
- {"fault_set","Set a finite root bot error, delay or rate-limit rule.",faults},
- {"fault_clear","Clear pending root bot fault rules.",empty},
+ {"fault_list","List pending selected bot fault rules.",empty},
+ {"fault_set","Set a finite selected bot error, delay or rate-limit rule.",faults},
+ {"fault_clear","Clear pending selected bot fault rules.",empty},
  }
+ for i:=range list{
+  if scopedTool(list[i].Name){
+   props:=list[i].InputSchema["properties"].(object)
+   copyProps:=object{}
+   for k,v:=range props{copyProps[k]=v}
+   copyProps["bot_id"]=integer(1,9007199254740991)
+   copied:=object{}
+   for k,v:=range list[i].InputSchema{copied[k]=v}
+   copied["properties"]=copyProps
+   list[i].InputSchema=copied
+  }
+ }
+ return list
+}
+func scopedTool(name string)bool{
+ switch name{case "messages_list","message_send","scenario_validate","scenario_run","fault_list","fault_set","fault_clear":return true}
+ return false
 }
 func knownTool(name string)bool{for _,t:=range toolsList(){if t.Name==name{return true}};return false}
 func keysAllowed(args map[string]json.RawMessage,allowed ...string)bool{
  for k:=range args{found:=false;for _,v:=range allowed{if k==v{found=true;break}};if !found{return false}}
  return true
+}
+type publicBot struct{
+ ID int64 `json:"id"`
+ IsBot bool `json:"is_bot"`
+ FirstName string `json:"first_name"`
+ Username string `json:"username,omitempty"`
 }
 func(c *client)invoke(name string,raw json.RawMessage)(json.RawMessage,error){
  if len(raw)==0{raw=json.RawMessage("{}")}
@@ -101,7 +126,27 @@ func(c *client)invoke(name string,raw json.RawMessage)(json.RawMessage,error){
  if len(raw)>maxRequest||json.Unmarshal(raw,&args)!=nil||args==nil{return nil,errors.New("invalid tool arguments")}
  base:="/sandbox/v1/"
  invalid:=errors.New("invalid tool arguments")
+ if v,ok:=args["bot_id"];ok{
+  var id int64
+  if !scopedTool(name)||json.Unmarshal(v,&id)!=nil||id<1||id>9007199254740991{return nil,invalid}
+  base+="bots/"+strconv.FormatInt(id,10)+"/"
+  delete(args,"bot_id")
+  var err error
+  raw,err=json.Marshal(args);if err!=nil{return nil,invalid}
+ }
  switch name{
+ case "bots_list":
+  if len(args)!=0{return nil,invalid}
+  data,err:=c.request(base+"bots",nil);if err!=nil{return nil,err}
+  var bots []publicBot
+  if json.Unmarshal(data,&bots)!=nil||bots==nil{return nil,errors.New("invalid bot profile response")}
+  return json.Marshal(bots)
+ case "bot_create":
+  if !keysAllowed(args,"first_name","username")||len(args)!=2{return nil,invalid}
+  data,err:=c.request(base+"bots",raw);if err!=nil{return nil,err}
+  var result struct{Bot publicBot `json:"bot"`}
+  if json.Unmarshal(data,&result)!=nil||result.Bot.ID<1{return nil,errors.New("invalid bot profile response")}
+  return json.Marshal(result.Bot)
  case "health","snapshot_list","fault_list","fault_clear":
   if len(args)!=0{return nil,invalid}
   switch name{case "health":return c.request("/health",nil);case "snapshot_list":return c.request(base+"snapshots",nil);case "fault_list":return c.request(base+"faults",nil);default:return c.request(base+"faults",json.RawMessage(`{"clear":true}`))}

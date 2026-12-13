@@ -170,3 +170,6 @@ Scripted 429 and native fault controls implemented; CI pending. Time-window algo
 
 ## Local MCP adapter v1
 Source-only stdio command and 12 bounded tools implemented; CI pending. Official client interoperability, scoped bot support, packaging and host setup remain to verify.
+
+## MCP multi-bot tools
+Scoped tools and official client fixture added; CI pending. Host templates are not compatibility certification. Next verify interoperability and expand Studio functional surfaces.

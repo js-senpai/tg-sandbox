@@ -103,3 +103,5 @@ Nonresolving reserved-domain template identifiers are per-bot and persisted. Lin
 
 ### MCP first slice
 Separate source-only Go stdio adapter attaches to existing runtime with private environment configuration and fixed root Control API routes. Implements a narrow 2025-06-18 JSON-RPC tools subset using standard library; official Go MCP SDK integration remains a follow-up, not a compatibility claim. No arbitrary URLs, shell, files, raw Bot API or token retrieval. Bound I/O, disable redirects and proxies. Snapshot operations cover whole fixed-topology environment; other tools target root bot. See MCP.md.
+
+MCP scope extension: optional numeric bot_id is removed from forwarded arguments and converted only into a fixed scoped control route. Bot creation projects public profile fields, never token. Snapshots remain environment-wide. Test-only official TypeScript client subprocess fixture; no new runtime dependencies.
