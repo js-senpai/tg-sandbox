@@ -1,12 +1,15 @@
 # Framework compatibility slice
 
-Initial historical fixture versions: Telegraf 4.16.3, grammY 1.35.0, aiogram 3.18.0, python-telegram-bot 21.11.1. Current security candidate pins aiogram 3.34.0, aiohttp 3.14.5 and python-telegram-bot 22.4; see CI before treating the new versions as verified. This checks real API methods and command-handler dispatch in each framework against the same compiled Go runtime in separate local processes. Additional polling fixtures exercise actual framework-owned polling loops through source SDK adapters, two commands and a callback button with answer and clean shutdown. Full compatibility, latest releases, framework tests using installed artifacts and non-Linux framework CI remain unverified. Transitive lockfiles and OS/version matrix remain release work.
+Initial historical fixture versions: Telegraf 4.16.3, grammY 1.35.0, aiogram 3.18.0, python-telegram-bot 21.11.1. Current tested versions: Telegraf 4.16.3, grammY 1.35.0, aiogram 3.34.0, aiohttp 3.14.5 and python-telegram-bot 22.4; native CI passed at 5323883 (49112495805). This checks real API methods and command-handler dispatch in each framework against the same compiled Go runtime in separate local processes. Additional polling fixtures exercise actual framework-owned polling loops through source SDK adapters, two commands and a callback button with answer and clean shutdown. Full compatibility, latest releases, framework tests using installed artifacts and non-Linux framework CI remain unverified. Linux fixtures now install committed npm lockfiles and exact Python 3.12 pins from audited artifacts; locked regression is pending. Python pins are platform-scoped and do not include wheel hashes. Wider OS/version matrices remain release work.
 
 ```sh
 go build ./cmd/sandbox
-npm install --prefix compatibility/node --ignore-scripts --no-audit --no-fund
+npm ci --prefix compatibility/node --ignore-scripts --no-audit --no-fund
 node scripts/framework-smoke.mjs node
-python -m pip install -r compatibility/python/requirements.txt
+python -m venv .venv
+. .venv/bin/activate
+python -m pip install --only-binary=:all: --no-deps -r compatibility/python/requirements-linux-py312.lock
+python -m pip check
 node scripts/framework-smoke.mjs python
 ```
 No production credentials are used. The runtime binds loopback and never forwards to Telegram. CI installs dependencies from registries; subsequent local execution requires no Telegram account.

@@ -26,3 +26,6 @@ All five jobs in [49106368726](https://github.com/js-senpai/tg-sandbox/actions/r
 
 ### Verified baseline and lock handoff
 All eight workflows at 5323883 passed, including advisory run 49112495866 and all native framework regressions. Reviewed four successful lock artifacts. A restricted read-only transfer workflow verifies exact SHA-256 before emitting only the four public dependency manifests; no repository write access. Lock adoption and identical-graph retest remain pending.
+
+### Audited lock adoption
+All four original locks from successful run 49112495866 are now committed byte-for-byte (verified Git blob identities against independently calculated hashes). Read-only transfer 49115971740 passed; temporary workflow removed. Integration and advisory jobs use the same npm ci locks and exact Linux Python 3.12 version snapshot with --no-deps, binary wheels, pip check and exact freeze comparison. The Python lock is a version pin set, not a hash-pinned wheel supply chain. Audit tool dependencies, OS/browser components and caller applications are outside this graph. New locked CI results pending. License collection review remains separate.

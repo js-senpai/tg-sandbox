@@ -43,3 +43,6 @@ Four pinned frameworks now have an executable recurring-payment scenario. The ha
 
 ## Security-upgrade candidate (2026-12-13)
 Current fixture pins aiogram 3.34.0, aiohttp 3.14.5 and PTB 22.4, with Node framework pins unchanged. Candidate 49106038815 passed the Node job but failed aiogram getMe decoding because Bot API 10.5 now requires BotFullInfo capability flags. Added getMe-only projection with unsupported capabilities explicitly false; native Python regression pending. Historical versioned evidence above is not a claim that the old versions are security-supported or that the new Python versions have passed.
+
+## Verified upgraded framework slice
+[49112495805](https://github.com/js-senpai/tg-sandbox/actions/runs/49112495805) at 53238833b80bfb3e69d7636fa586bc7ee829f8ea passed both native jobs, including aiogram 3.34.0 (aiohttp 3.14.5), PTB 22.4, Telegraf 4.16.3 and grammY 1.35.0, on Linux with Go 1.27.5. This includes existing command, media, channel, Business where supported, Stars and native polling fixtures. Advisory run 49112495866 passed all five jobs. Exact audited locks are now adopted; their integration regression remains pending. No full Bot API parity claim.

@@ -14,7 +14,7 @@ test('landing and documentation describe implemented development features withou
  assert.match(docs,/plain HTML, CSS and JavaScript/);
  assert.doesNotMatch(docs,/embedded React|No SDK, webhook/);
  const compat=render(pages.find(p=>p.path==='/compatibility/'),cfg);
- for(const version of ['4.16.3','1.35.0','3.18.0','21.11.1'])assert.ok(compat.includes(version),version);
+ for(const version of ['4.16.3','1.35.0','3.34.0','22.4'])assert.ok(compat.includes(version),version);
  assert.match(compat,/48975084736/);
  assert.match(compat,/MTProto/);
  for(const html of [home,docs,compat])assert.doesNotMatch(html,/<iframe|<script(?! type="application\/ld\+json">)|<img[^>]+src="https?:/i);
@@ -44,7 +44,7 @@ test('plain-text knowledge is linked, bounded to tested scope, and preview canno
   const index=await readFile(join(out,'llms.txt'),'utf8');
   const full=await readFile(join(out,'llms-full.txt'),'utf8');
   assert.match(index,/https:\/\/example.com\/llms-full\.txt/);
-  for(const word of ['Telegraf','4.16.3','grammY','1.35.0','aiogram','3.18.0','21.11.1','MTProto','pre-alpha','not released','no real money'])assert.ok(full.toLowerCase().includes(word.toLowerCase()),word);
+  for(const word of ['Telegraf','4.16.3','grammY','1.35.0','aiogram','3.34.0','22.4','MTProto','pre-alpha','not released','no real money'])assert.ok(full.toLowerCase().includes(word.toLowerCase()),word);
   assert.doesNotMatch(full,/<script|npm install tg-sandbox|pip install tg-sandbox/i);
   const headers=await readFile(join(out,'_headers'),'utf8');
   assert.match(headers,/Content-Security-Policy: default-src 'none'/);
