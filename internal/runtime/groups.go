@@ -132,7 +132,7 @@ func(s *server)groupMemberWire(id int64,m GroupMembership,kind string)map[string
  if status=="creator"{result["is_anonymous"]=false}
  if status=="administrator"{
   result["is_anonymous"]=false;result["can_be_edited"]=m.PromotedBy==s.bot.ID;result["can_manage_chat"]=true
-  for _,name:=range []string{"can_delete_messages","can_manage_video_chats","can_restrict_members","can_promote_members","can_change_info","can_invite_users","can_post_stories","can_edit_stories","can_delete_stories","can_pin_messages","can_manage_topics"}{result[name]=false}
+  for _,name:=range []string{"can_delete_messages","can_manage_video_chats","can_restrict_members","can_promote_members","can_change_info","can_invite_users","can_post_stories","can_edit_stories","can_delete_stories","can_send_welcome_messages","can_pin_messages","can_manage_topics"}{result[name]=false}
   result["can_delete_messages"]=m.Rights.CanDeleteMessages;result["can_restrict_members"]=m.Rights.CanRestrictMembers;result["can_promote_members"]=m.Rights.CanPromoteMembers;result["can_change_info"]=m.Rights.CanChangeInfo
   if kind=="channel"{result["can_post_messages"]=m.Rights.CanPostMessages;result["can_edit_messages"]=m.Rights.CanEditMessages}
  }

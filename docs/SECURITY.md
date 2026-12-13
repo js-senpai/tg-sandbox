@@ -20,3 +20,6 @@ Review actual advisory results, upgrade the build compiler/dependencies and rete
 
 ### Second advisory run
 49106038814 passed Python and all three npm checks; govulncheck v1.1.4 crashed on Go 1.27.5. Upgrade scanner to v1.11.0 without reducing analysis scope or suppressing findings. Await actual Go results before claiming remediation. Native aiogram compatibility also required a getMe BotFullInfo response correction, not dependency downgrades.
+
+### Third advisory run
+All five jobs in [49106368726](https://github.com/js-senpai/tg-sandbox/actions/runs/49106368726) passed on cc3801b, including Go 1.27.5 with govulncheck 1.11.0. No advisory waivers. This is point-in-time evidence, not a security guarantee. The separate functional regressions are not yet green. CI now captures the audited npm dependency lockfiles and exact Python 3.12 Linux dependency versions after successful scans. Review those generated artifacts before adopting them; they are not yet committed locks. Python capture uses an isolated environment and pip check before auditing the exact pinned graph.

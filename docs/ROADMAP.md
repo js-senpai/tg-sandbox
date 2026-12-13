@@ -230,3 +230,6 @@ Updated Go toolchain and vulnerable fixture dependency pins in response to obser
 
 ## Post-upgrade recovery
 Python and npm advisory checks passed after dependency upgrades; Go scanner compatibility and native aiogram BotFullInfo decoding required follow-up. Updated scanner and getMe contract; verify all eight workflows before dependency lock and release work.
+
+## Role projection and lock capture
+All five dependency advisory jobs passed at cc3801b. Corrected BotFullInfo test typing and newer aiogram role projection requirements. CI captures audited lock candidates; commit reviewed generated locks and switch fixture tests/audits to them after successful checks. Full regression remains open.

@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — 2026-12-13
+- Added required unsupported-role permission flags to chat membership responses, corrected BotFullInfo test typing and added audited dependency lock capture (CI pending).
 - Updated getMe to the BotFullInfo capability projection and the Go advisory scanner to v1.11.0 after post-upgrade CI failures (verification pending).
 - Raised source/build minimum to Go 1.27.5, upgraded Python/MCP compatibility fixture dependencies following advisory failures, and recorded compiler version in package manifests (CI pending).
 - Added SQLite private-file/sidecar checks and independent dependency advisory CI (pending verification).
