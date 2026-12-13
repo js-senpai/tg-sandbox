@@ -14,3 +14,5 @@
 - [ ] Status/changelog updated
 - [ ] All relevant gates run or blockers disclosed
 
+
+- [ ] Original branding only; applicable third-party notices preserved (or not applicable).

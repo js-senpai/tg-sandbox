@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — 2026-12-13
+- Integrate the owner-requested Apache-2.0 project license and original-brand policy, include scoped project licensing in development packages and limit public CI SDK uploads to manifests; verification pending.
 - Freeze internal technical RC1 source e2744cf with all nine CI categories and three-platform exact artifact checks passing; record release notes and hashes. No version change or publication.
 - Reject invalid UTF-8 in decoded Bot API query/form keys and values before mutation; preserve valid Unicode and duplicate-parameter handling (integration CI pending).
 - Refine Relay Studio keyboard navigation, skip-link visibility, mobile header and API Inspector keyboard scrolling; align workspace numbering (CI pending).

@@ -311,3 +311,7 @@ Authenticated GET /sandbox/v1/faults (also /sandbox/v1/bots/{bot_id}/faults) lis
 
 ### Finite rate-limit rules and SDK
 POST fault rule {method:'sendMessage',kind:'rate_limit',count:2,retry_after:1} returns 429 before mutation for the next two calls, with Telegram-shaped parameters.retry_after and HTTP Retry-After (seconds, 1–60). It is a finite scripted response, not a time-window rate limiter; the caller decides when to retry. Node `listFaults()`, `setFault(rule)`, `clearFaults()`; Python `list_faults()`, `set_fault(rule)`, `clear_faults()`. Node HTTP errors expose status and optional retryAfter; Python RuntimeError exposes status and optional retry_after. No automatic mutation retry. Native framework fixtures check rate limit exception metadata and explicitly wait/retry, verifying a single successful message. CI pending.
+
+## Project license and development artifact retention
+
+Original TG Sandbox code is Apache-2.0. Native npm and wheel components also have separate third-party license obligations. Packaging includes LICENSE and a scoped PROJECT-LICENSE.md plus existing notice bundles. In the public repository, packaging CI verifies builds and offline installation on runners and uploads only SHA-256 SDK manifests (not newly built native package archives) until public distribution is cleared. Existing historical artifacts are not a private channel. No public release authorized.

@@ -16,7 +16,7 @@ Owner scope decision (2026-12-13): keep one proportionate license/brand checklis
 - [x] Foundation static tests and preflight passed 49125464709 and 49125571253; final candidate rerun required. Accurate public compatibility and LLM/SEO output retained.
 - [x] Chromium motion, reduced-motion/no-JS, 16 routes x 4 widths and no external requests passed 49125951557; contact sheets inspected (12 public/14 Studio). Independent accessibility/visual review remains open.
 - [x] All eight integrated workflows green at 70aa3f9; evidence in HANDOFF.md and STATUS.md. Final candidate regression and independent review remain open.
-- [ ] Reconcile Apache-2.0 project license (PR #2) and package metadata; retain original mark/name and independent-project disclaimer. No trademark clearance claim.
+- [ ] Verify project license reconciliation in new archives: owner-requested Apache-2.0 and brand policy integrated selectively from PR #2 in c96b789; metadata and exact project LICENSE inclusion wired, CI pending. No trademark or third-party redistribution clearance claim.
 - [x] All eight workflow categories green at cddab67 (IDs in STATUS.md); selected GNU-marker contexts matched provenance reports, legal review remains open.
 - [x] Real historical v1 -> current v2 migration and backup-based rollback passed on Linux at c0a5efa (49131176957), including old binary rejection and preserved upgraded file.
 - [x] All nine workflows green at c0a5efa (STATUS.md); final candidate rerun after further changes required.
@@ -48,3 +48,5 @@ Owner scope decision (2026-12-13): keep one proportionate license/brand checklis
 - [x] Candidate release notes and exact artifact hashes recorded in [RC1-CANDIDATE.md](RC1-CANDIDATE.md); internal RC1 designation, alpha package metadata unchanged.
 
 - [x] Local private acceptance of exact frozen Linux candidate: offline Node/Python install, matching installed executable and notice hashes, 11 scoped checks passed; [evidence](RC1-CANDIDATE.md). Independent QA remains open; no broader platform acceptance claim.
+
+- [ ] Verify manifest-only public CI packaging output and actual archive license checks on three hosts. Existing historical artifacts not deleted. No public native package distribution before the existing gate is resolved.
