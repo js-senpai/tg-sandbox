@@ -12,8 +12,9 @@ function storageOperation(op){
  throw Error('Invalid storage operation');
 }
 
-export async function launchMiniAppBrowser(sandbox,browser,{userId,url,buttonText='Open app',launchOptions={}}={}){
+export async function launchMiniAppBrowser(sandbox,browser,{userId,url,buttonText='Open app',launchOptions={},onInvoiceCheckout}={}){
  if(!Number.isSafeInteger(userId)||userId<1||typeof buttonText!=='string'||!buttonText.trim()||Array.from(buttonText).length>64)throw Error('Invalid Mini App browser options');
+ if(onInvoiceCheckout!==undefined&&typeof onInvoiceCheckout!=='function')throw Error('Invalid invoice checkout handler');
  if(typeof url!=='string')throw Error('Invalid Mini App URL');
  const destination=new URL(url);
  if(destination.origin===new URL(sandbox.apiRoot).origin)throw Error('Mini App must use a separate local origin from the runtime');
@@ -24,7 +25,7 @@ export async function launchMiniAppBrowser(sandbox,browser,{userId,url,buttonTex
  const bridge=source.replace('export function installWebApp(','function installWebApp(');
  if(bridge===source)throw Error('WebApp preload unavailable');
  const context=await browser.newContext({viewport:{width:manifest.viewport_width,height:manifest.viewport_height},serviceWorkers:'block',acceptDownloads:false});
- let page,closed=false,submitted=false,delivery=null,pending=0,calls=0,firstNavigation=true;
+ let page,closed=false,submitted=false,delivery=null,pending=0,calls=0,firstNavigation=true,invoicePending=false,invoiceCalls=0;
  const isSource=({page:p,frame})=>!closed&&p===page&&frame===page.mainFrame()&&frame.url()===url;
  try{
   page=await context.newPage();
@@ -63,10 +64,28 @@ export async function launchMiniAppBrowser(sandbox,browser,{userId,url,buttonTex
    delivery=sandbox.submitMiniAppData(userId,url,data,buttonText);
    try{await delivery;return true}catch{throw Error('Local data delivery failed')}
   });
+  // Payment is opt-in. The app supplies only a local link; the trusted
+  // host owns the bot, user, URL and settlement decision.
+  if(onInvoiceCheckout)await page.exposeBinding('__tgSandboxInvoice',async(src,link)=>{
+   if(!isSource(src)||submitted||invoicePending||invoiceCalls>=128||typeof link!=='string'||link.trim()!==link||!/^https:\/\/tg-sandbox\.invalid\/invoice\/[1-9][0-9]{0,15}-[1-9][0-9]{0,15}$/.test(link))throw Error('Local invoice unavailable');
+   invoicePending=true;invoiceCalls++;
+   try{
+    const {message_id,pre_checkout_query}=await sandbox.checkoutInvoiceLink(userId,link,url);
+    if(closed)throw Error('Mini App browser is closed');
+    // The handler can drive a real bot or an explicit fixture. It cannot
+    // supply the final status: only persisted runtime state is authoritative.
+    try{await onInvoiceCheckout(Object.freeze({link,messageId:message_id,preCheckoutQuery:pre_checkout_query}))}catch{ /* Query actual state even if the trusted handler failed. */ }
+    if(closed)throw Error('Mini App browser is closed');
+    const {status}=await sandbox.invoiceLinkStatus(userId,message_id,pre_checkout_query.id,url);
+    if(!['paid','failed','pending'].includes(status))throw Error('Invalid local invoice status');
+    return status;
+   }catch{throw Error('Local invoice operation failed')}
+   finally{invoicePending=false}
+  });
   // Exact top-level app document only. The manifest contains no token or
   // control key; bindings close over the scope in this trusted Node process.
   const preload='(()=>{if(window.top!==window||location.href!=='+JSON.stringify(url)+')return;\n'+bridge+'\n'+
-   'let handoff=null;const host=installWebApp('+JSON.stringify(manifest)+',{onStorage:op=>window.__tgSandboxStorage(op),onSendData:data=>{handoff=window.__tgSandboxSend(data);handoff.catch(()=>{});}});'+
+   'let handoff=null;const host=installWebApp('+JSON.stringify(manifest)+',{onStorage:op=>window.__tgSandboxStorage(op),onSendData:data=>{handoff=window.__tgSandboxSend(data);handoff.catch(()=>{});}'+(onInvoiceCheckout?',onInvoice:link=>window.__tgSandboxInvoice(link)':'')+'});'+
    'Object.defineProperty(window,"__tgSandboxHost",{value:host});Object.defineProperty(window,"__tgSandboxFlush",{value:()=>{if(!handoff)throw Error("No data submitted");return handoff;}});})();';
   await page.addInitScript({content:preload});
   const response=await page.goto(url,{waitUntil:'domcontentloaded'});

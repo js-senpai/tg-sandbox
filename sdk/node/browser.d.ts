@@ -1,5 +1,5 @@
 import type {Browser,Page} from 'playwright';
-import type {Sandbox,MiniAppLaunchOptions,Message} from './index.js';
+import type {Sandbox,MiniAppLaunchOptions,Message,StarsPreCheckout} from './index.js';
 import type {WebAppHost} from './webapp.js';
 export interface MiniAppBrowserSession {
  readonly page: Page;
@@ -11,4 +11,5 @@ export interface MiniAppBrowserSession {
  flushData():Promise<Message>;
  close():Promise<void>;
 }
-export function launchMiniAppBrowser(sandbox:Sandbox,browser:Browser,options:{userId:number;url:string;buttonText?:string;launchOptions?:MiniAppLaunchOptions}):Promise<MiniAppBrowserSession>;
+export interface MiniAppInvoiceCheckout { readonly link:string; readonly messageId:number; readonly preCheckoutQuery:StarsPreCheckout; }
+export function launchMiniAppBrowser(sandbox:Sandbox,browser:Browser,options:{userId:number;url:string;buttonText?:string;launchOptions?:MiniAppLaunchOptions;onInvoiceCheckout?:(checkout:MiniAppInvoiceCheckout)=>void|Promise<void>}):Promise<MiniAppBrowserSession>;

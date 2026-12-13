@@ -131,3 +131,6 @@ Matched native helpers and four real framework Stars scenarios added; CI pending
 
 ## Invoice links
 Synthetic persistent invoice links, atomic checkout/status, native SDK and explicit WebApp openInvoice host facade implemented; CI pending. Next wire trusted browser runner and actual Chromium payment scenario, then subscriptions.
+
+## Browser invoice checkout
+Opt-in trusted browser checkout handler and real Chromium payment regression implemented; CI pending. Next verify browser and full regression gates, then virtual recurring subscription fixtures.

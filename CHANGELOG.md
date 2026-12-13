@@ -1,6 +1,7 @@
 # Changelog
 
-## Unreleased — 2026-12-12
+## Unreleased — 2026-12-13
+- Wired opt-in trusted browser invoice checkout to virtual Stars and runtime-derived invoice closure; real Chromium regression added (CI pending).
 - Added synthetic local invoice links, scoped checkout/status and explicit WebApp invoice callback (CI pending).
 - Added matched Stars SDK helpers and native framework payment scenarios (CI pending).
 - Added virtual Stars refunds, chronological transaction history and deterministic checkout expiration (CI pending).
