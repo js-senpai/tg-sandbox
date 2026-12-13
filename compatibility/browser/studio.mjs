@@ -123,6 +123,19 @@ try{
  await page.waitForFunction(()=>document.querySelector('#messages').textContent.includes('Yes'));
  assert.equal((await sandbox.messages(100001)).at(-1).text,'Yes');
  await page.waitForFunction(()=>document.querySelector('#reply-keyboard').querySelectorAll('button').length===0);
+ // Metadata-only API inspector uses independent bot selection.
+ await page.locator('#trace-bot').selectOption(String(sandbox.botId));
+ await page.locator('#trace-method').fill('sendMessage');
+ await page.locator('#trace-refresh').click();
+ await page.waitForFunction(()=>document.querySelector('#trace-table').textContent.includes('sendMessage'));
+ assert.ok(!(await page.locator('#trace-table').innerText()).includes('Reply menu'));
+ await page.locator('#trace-bot').selectOption(String(child.botId));
+ await page.locator('#trace-status-filter').selectOption('429');
+ await page.locator('#trace-refresh').click();
+ await page.waitForFunction(()=>document.querySelector('#trace-table').textContent.includes('429'));
+ page.once('dialog',d=>d.accept());
+ await page.locator('#trace-clear').click();
+ await page.waitForFunction(()=>document.querySelector('#trace-summary').textContent.includes('0 matching'));
  assert.deepEqual(errors,[]);
  console.log('Studio automation: scoped scenario, JSON validation, faults and restore passed');
 }finally{if(browser)await browser.close();await sandbox.stop()}
