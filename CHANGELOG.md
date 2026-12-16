@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased — 2026-12-13
+## Unreleased — 2026-12-16
+- Align public site, README, source quickstarts and developer knowledge with published source-only RC1; document registry release gates (verification pending).
+
+## v0.1.0-rc.1 — 2026-12-16
+- First public source-only prerelease; signed squash merge b24f0e6, no attached binaries or registry packages. Manual Pages site deployed; automatic deployments disabled.
+
+### Historical implementation and preparation
 - Prepare the proposed source-only RC with actionable Node.js/Python local build instructions and explicit native registry distribution limits (2026-12-16; verification pending).
 - Integrate the owner-requested Apache-2.0 project license and original-brand policy, include scoped project licensing in development packages and limit public CI SDK uploads to manifests; verification pending.
 - Freeze internal technical RC1 source e2744cf with all nine CI categories and three-platform exact artifact checks passing; record release notes and hashes. No version change or publication.
