@@ -1,0 +1,13 @@
+# GitHub-only publish workflow — build-only stage
+
+Stacked on PR #6 at dcf1fb4f18576eec3a10b584e34fed7e4d1abba4. Target the registry preflight branch for review to avoid restarting its running matrix. Merge to main through reviewed PRs only, with PR #6 first; do not merge this stacked branch directly into protected main without review. The owner requested preparation, not actual registry publication.
+
+## Implemented scope
+- .github/workflows/publish.yml is deliberately build-only. PR execution runs five offline contract tests and read-only official npm/PyPI endpoint checks. HTTP 404 is not name ownership or reservation. HTTP errors other than 404 and network errors are unverified. No credentials or package contents sent.
+- After this workflow and its preflight dependency reach main, the Actions manual dispatch can build the fixed public RC1 tag v0.1.0-rc.1. The workflow checks out the tag, verifies exact expected SHA b24f0e640fd1474901c87eba1a615df4637c7b4e before build, and copies the reviewed preflight harness into that source checkout. The build uses released source, not arbitrary input or current SDK code. Record only manifest and name observations. The build-only manual job is Linux; the separate PR #6 matrix provides platform checks.
+- All action refs in this new workflow are full commit SHAs resolved from the existing v4/v5 action release refs. Permissions are contents: read. No id-token, npm publish, twine upload, protected environment creation, registry tokens, or package archive uploads. No automatic publish trigger. Existing native distribution gate remains open.
+
+## Verification and next stage
+Prior evidence: first Linux registry-preflight run 49867970459 succeeded. RC1 tag packaging rerun 49858994424 now passed all three platform jobs; tag SDK rerun 49858994586 still had macOS queued at inspection. PR #5 Foundation and PR packaging checks passed; macOS SDK remained queued. PR #6 expanded matrix run 49868782813 in progress. New workflow PR checks and manual dispatch are not yet verified; manual dispatch requires default-branch workflow availability.
+
+After name ownership, exact platform checks and owner-approved distribution scope: review native dependency obligations or approve source-only wrappers; prepare actual release metadata, exact tested publishable artifacts, protected environments and staged npm bootstrap/Trusted Publishing plus PyPI Trusted Publishing. Grant id-token only to actual approved publish jobs. Verify exact artifacts again before registry submission. Do not create a placeholder or upload to a test registry without approval. No local publishing. Keep current release tag and production site unchanged.
