@@ -23,3 +23,6 @@ Handoff format: task ID; role; branch/base/head; summary; changed paths; design 
 Codex reads AGENTS.md and .codex/agents/*.toml. Cursor reads .cursor/rules and .cursor/agents. Claude Code reads CLAUDE.md and .claude/agents. Antigravity reads GEMINI.md/AGENTS.md and .agents/agents. Start in the repo root and instruct the primary session to act as Team Lead. Exact delegation availability varies by installed host/version and permissions. The definitions do not automatically start agents or confer permissions.
 Sources: https://developers.openai.com/codex/subagents ; https://cursor.com/docs/subagents ; https://cursor.com/docs/rules ; https://code.claude.com/docs/en/sub-agents ; https://antigravity.google/docs/subagents/ .
 
+
+## Canonical continuation gate
+Read docs/HANDOFF.md and docs/RELEASE-CHECKLIST.md before delegating or implementing. Verify current branch/HEAD and actual CI; do not repeat completed work from stale branch status. Update the handoff with verified evidence and next action at the end of each task.

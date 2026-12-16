@@ -1,0 +1,8 @@
+{
+  "name": "tg-sandbox-mcp-compatibility",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2"
+  }
+}

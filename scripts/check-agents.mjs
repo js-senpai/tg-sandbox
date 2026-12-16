@@ -7,3 +7,7 @@ for(const [dir,ext] of [['.codex/agents','.toml'],['.claude/agents','.md'],['.cu
 }
 console.log('Agent roster parity: 7 roles across 4 hosts');
 
+
+for(const file of ['AGENTS.md','CLAUDE.md','.cursor/rules/project.mdc','.agents/rules/project.md','docs/agents/WORKFLOW.md']){const text=readFileSync(file,'utf8');assert.ok(text.includes('docs/HANDOFF.md')&&text.includes('docs/RELEASE-CHECKLIST.md'),file);}
+for(const file of ['docs/HANDOFF.md','docs/RELEASE-CHECKLIST.md'])assert.ok(readFileSync(file,'utf8').length>100,file);
+console.log('Canonical handoff and release checklist references verified');

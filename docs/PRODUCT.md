@@ -23,3 +23,7 @@ Every method has a registry status: unsupported, schema-only, simulated, verifie
 
 References: https://core.telegram.org/bots/api ; https://core.telegram.org/bots/webapps ; https://core.telegram.org/bots/payments-stars ; https://core.telegram.org/api/bots/business ; https://github.com/tdlib/telegram-bot-api .
 
+
+## Brand and license
+
+Original project code is Apache-2.0; third-party components retain their licenses. Follow [brand policy](TRADEMARKS.md): original or appropriately licensed generic visuals, fictional identities, plain-text compatibility references only; no official or confusingly similar third-party logos.

@@ -1,0 +1,4 @@
+# Python SDK (unreleased)
+Requires Python 3.10+ and an explicitly built Go executable. The development wheel spike can bundle a platform runtime; explicit binary path works from source.
+Use PYTHONPATH=sdk/python for source imports. Build with go build -o sandbox-sdk.exe ./cmd/sandbox. Use with Sandbox.start('./sandbox-sdk.exe') as sandbox. sandbox.token and sandbox.adapters.aiogram() (optional aiogram dependency) configure a Bot; sandbox.adapters.ptb() supplies base_url/base_file_url to ApplicationBuilder. send_message(), messages() and bot_api() are synchronous. Async apps may call them via asyncio.to_thread. Attach via Sandbox.attach(sandbox.config); close does not terminate an attached instance. Keep config private. Installed development wheels may use Sandbox.start() to resolve the embedded executable. Package name provisional; do not publish.
+
