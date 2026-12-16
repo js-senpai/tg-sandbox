@@ -15,7 +15,11 @@ permissions:
   contents: read
 jobs:
   source-wrapper:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -35,7 +39,7 @@ jobs:
       - run: python scripts/registry-preflight.py
       - uses: actions/upload-artifact@v4
         with:
-          name: registry-preflight-manifest
+          name: registry-preflight-manifest-${{ matrix.os }}
           path: dist/registry-preflight/manifest.json
           if-no-files-found: error
           retention-days: 7

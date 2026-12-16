@@ -2,12 +2,15 @@
 import hashlib
 import json
 import os
+import platform
+import re
 from pathlib import Path
 import shutil
 import subprocess
 import sys
 import tarfile
 import tempfile
+import tomllib
 import zipfile
 from email.parser import BytesParser
 
@@ -32,6 +35,7 @@ Python 3.10+: from tg_sandbox import Sandbox;
 use with Sandbox.start('/absolute/path/to/sandbox-sdk.exe') as sandbox.
 Always stop owned runtimes. Use synthetic credentials; never production tokens.
 Docs: https://tg-sandbox.pages.dev/docs/
+The optional Python aiogram extra retains the source SDK's dependency range.
 No full Telegram Bot API or MTProto parity is claimed.
 Project code: Apache-2.0. This wrapper does not distribute the Go executable.
 """
@@ -74,7 +78,11 @@ def inspect_wheel(archive, source, license_bytes):
         require(wheel.read(next(iter(license_names))) == license_bytes, "Python license mismatch")
         meta = BytesParser().parsebytes(wheel.read(prefix + "METADATA"))
         require(meta["Name"] == "tg-sandbox" and meta["Version"] == PY_VERSION and meta["License"] == "Apache-2.0", "Unexpected Python identity")
-        require(not meta.get_all("Requires-Dist"), "Unexpected Python wheel dependencies")
+        requirements = meta.get_all("Requires-Dist", [])
+        require(meta.get_all("Provides-Extra", []) == ["aiogram"], "Unexpected Python extras")
+        require(len(requirements) == 1 and re.fullmatch(
+            r"""aiogram(?:<4,>=3|>=3,<4)\s*;\s*extra\s*==\s*["']aiogram["']""",
+            requirements[0]), "Unexpected Python wheel dependencies")
         info = BytesParser().parsebytes(wheel.read(prefix + "WHEEL"))
         require(info["Root-Is-Purelib"] == "true" and info.get_all("Tag") == ["py3-none-any"], "Wheel must be pure Python")
 
@@ -112,11 +120,15 @@ def main():
         (python_stage / "tg_sandbox" / "__init__.py").write_bytes(source)
         (python_stage / "LICENSE").write_bytes(license_bytes)
         (python_stage / "README.md").write_text(README, encoding="utf-8")
+        python_meta = tomllib.loads((ROOT / "sdk" / "python" / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+        require(python_meta.get("dependencies") == [] and python_meta.get("optional-dependencies") == {"aiogram": ["aiogram>=3,<4"]},
+                "Source Python dependency declaration changed; review preflight metadata")
         (python_stage / "pyproject.toml").write_text(
             '[build-system]\nrequires = ["setuptools==75.8.0", "wheel==0.45.1"]\nbuild-backend = "setuptools.build_meta"\n\n'
             '[project]\nname = "tg-sandbox"\nversion = "' + PY_VERSION + '"\n'
             'description = "Unpublished source-only SDK candidate for TG Sandbox"\nreadme = "README.md"\n'
             'license = {text = "Apache-2.0"}\nrequires-python = ">=3.10"\ndependencies = []\n\n'
+            '[project.optional-dependencies]\naiogram = ["aiogram>=3,<4"]\n\n'
             '[project.urls]\nHomepage = "https://tg-sandbox.pages.dev/"\nRepository = "https://github.com/js-senpai/tg-sandbox"\n\n'
             '[tool.setuptools.packages.find]\ninclude = ["tg_sandbox"]\n',
             encoding="utf-8")
@@ -169,8 +181,12 @@ with Sandbox.start(os.environ['PREFLIGHT_BINARY']) as s:
         manifest = {
             "mode": "source-wrapper-only; unpublished; no native runtime in packages",
             "commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
+            "host": {"os": platform.system(), "arch": platform.machine(),
+                     "python": platform.python_version(),
+                     "node": subprocess.check_output([node, "--version"], text=True).strip(),
+                     "go": subprocess.check_output(["go", "env", "GOVERSION"], text=True).strip()},
             "artifacts": {p.name: digest(p) for p in (tgz, wheel)},
-            "checks": ["exact archive members", "project license", "no bundled runtime", "offline installs", "explicit runtime path", "getMe and /start roundtrip"],
+            "checks": ["exact archive members", "project license", "no bundled runtime", "aiogram extra metadata", "offline base installs", "explicit runtime path", "getMe and /start roundtrip"],
             "runtime_test_sha256": digest(binary),
             "publication": "disabled",
         }
