@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — 2026-12-13
+- Prepare the proposed source-only RC with actionable Node.js/Python local build instructions and explicit native registry distribution limits (2026-12-16; verification pending).
 - Integrate the owner-requested Apache-2.0 project license and original-brand policy, include scoped project licensing in development packages and limit public CI SDK uploads to manifests; verification pending.
 - Freeze internal technical RC1 source e2744cf with all nine CI categories and three-platform exact artifact checks passing; record release notes and hashes. No version change or publication.
 - Reject invalid UTF-8 in decoded Bot API query/form keys and values before mutation; preserve valid Unicode and duplicate-parameter handling (integration CI pending).

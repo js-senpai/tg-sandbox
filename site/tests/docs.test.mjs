@@ -25,3 +25,16 @@ test('documentation portal has real routes, language counterparts and truthful r
 });
 
 test('language installation pages have distinct titles',()=>{const node=pages.find(p=>p.path==='/docs/installation/node/');const python=pages.find(p=>p.path==='/docs/installation/python/');assert.match(node.title,/Node\.js/);assert.match(python.title,/Python/);assert.notEqual(node.title,python.title);});
+
+
+test('source installation is actionable while native distribution remains unpublished',()=>{
+ for(const lang of ['node','python']){
+  const page=pages.find(p=>p.path==='/docs/installation/'+lang+'/');
+  assert.match(page.body,/go build -mod=readonly -o sandbox-sdk\.exe \.\/cmd\/sandbox/);
+  assert.ok(page.body.includes(lang==='node'?'node first-test.mjs':'python first-test.py'));
+  assert.ok(page.body.includes(lang==='node'?'./sdk/node/index.mjs':'from tg_sandbox import Sandbox'));
+  assert.match(page.body,/no public runtime binary, npm package or PyPI wheel has been released/i);
+  assert.match(page.body,/only SDK hash manifests/);
+  assert.doesNotMatch(page.body,/Installation not available yet|(?:npm install|pip install)\s+tg-sandbox/i);
+ }
+});

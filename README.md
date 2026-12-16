@@ -23,7 +23,7 @@ See [local development](docs/LOCAL-DEVELOPMENT.md). Run `go run ./cmd/sandbox`, 
 
 ## Native SDKs (development only)
 
-See [SDK development and packaging guide](docs/SDK.md). Native Node.js and Python wrappers can start and attach to the same Go runtime; platform artifact builds are available in development CI. The packages have not been published.
+See [SDK development and packaging guide](docs/SDK.md). Native Node.js and Python wrappers can start and attach to the same Go runtime; platform packages are built and tested on CI runners; only SDK hash manifests are retained. Build the runtime locally and use the source SDKs. See [source release preparation](docs/SOURCE-RELEASE.md). The packages have not been published.
 
 ## Preview the website
 

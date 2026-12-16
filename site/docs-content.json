@@ -42,7 +42,7 @@
         {
           "id": "release-status",
           "title": "Release status",
-          "body": "<aside class=\"docs-note\"><strong>Installation not available yet</strong><p>TG Sandbox is pre-alpha. No published runtime binary, npm package or PyPI wheel is available in this repository. Package names, minimum versions and installation commands will be added only after release verification.</p></aside>"
+          "body": "<aside class=\"docs-note\"><strong>Build from source today</strong><p>TG Sandbox is pre-alpha. Source builds are available now; no public runtime binary, npm package or PyPI wheel has been released. Use the repository instructions below, not similarly named registry packages.</p></aside>"
         },
         {
           "id": "requirements",
@@ -52,12 +52,12 @@
         {
           "id": "distribution",
           "title": "Native distribution",
-          "body": "<p>Native npm platform packages are staged and tested offline on Linux x64, macOS ARM64 and Windows x64. They are unpublished development artifacts. The SDK uses the same Go runtime.</p><p><a href=\"https://github.com/js-senpai/tg-sandbox/blob/integration/relay-release/docs/SDK.md\">Source SDK instructions and supported API</a>.</p>"
+          "body": "<p>Native npm platform packages are staged and tested offline on Linux x64, macOS ARM64 and Windows x64. CI builds and installs them on runners but retains only SDK hash manifests, not downloadable native packages. The SDK uses the same Go runtime.</p><p><a href=\"https://github.com/js-senpai/tg-sandbox/blob/integration/relay-release/docs/SDK.md\">Source SDK instructions and supported API</a>.</p>"
         },
         {
           "id": "available-now",
-          "title": "What you can do now",
-          "body": "<p>Follow the <a href=\"/docs/#quick-path\">source quickstart</a> and <a href=\"/docs/integration/node/\">framework configuration examples</a>. Do not install similarly named packages from a registry. The website is not a Bot API endpoint.</p>"
+          "title": "Build and run your first test",
+          "body": "<p>Run these commands in a terminal. The initial Go dependency download may require internet access. After building, the sandbox itself runs locally without Telegram access.</p><pre><code>git clone --branch integration/relay-release https://github.com/js-senpai/tg-sandbox.git\ncd tg-sandbox\ngo build -mod=readonly -o sandbox-sdk.exe ./cmd/sandbox</code></pre><p>From the repository root, save the following as <code>first-test.mjs</code>:</p><pre><code>import { Sandbox } from './sdk/node/index.mjs';\n\nconst sandbox = await Sandbox.start({ binary: './sandbox-sdk.exe' });\ntry {\n  await sandbox.sendMessage('/start');\n  console.log(await sandbox.messages());\n} finally {\n  await sandbox.stop();\n}</code></pre><p>Run <code>node first-test.mjs</code>. The message history includes the synthetic /start message. The SDK stops its owned runtime on exit from this example. On Windows, use a Python command that resolves your installed Python 3 interpreter. The .exe suffix is an explicit filename on every platform.</p><p>Use the <a href=\"/docs/integration/node/\">framework configuration examples</a> next. No registry install or production token is required.</p>"
         },
         {
           "id": "next",
@@ -77,7 +77,7 @@
         {
           "id": "release-status",
           "title": "Release status",
-          "body": "<aside class=\"docs-note\"><strong>Installation not available yet</strong><p>TG Sandbox is pre-alpha. No published runtime binary, npm package or PyPI wheel is available in this repository. Package names, minimum versions and installation commands will be added only after release verification.</p></aside>"
+          "body": "<aside class=\"docs-note\"><strong>Build from source today</strong><p>TG Sandbox is pre-alpha. Source builds are available now; no public runtime binary, npm package or PyPI wheel has been released. Use the repository instructions below, not similarly named registry packages.</p></aside>"
         },
         {
           "id": "requirements",
@@ -87,12 +87,12 @@
         {
           "id": "distribution",
           "title": "Native distribution",
-          "body": "<p>Native Python wheels are staged and tested offline on Linux x64, macOS ARM64 and Windows x64. They are unpublished development artifacts. The SDK uses the same Go runtime.</p><p><a href=\"https://github.com/js-senpai/tg-sandbox/blob/integration/relay-release/docs/SDK.md\">Source SDK instructions and supported API</a>.</p>"
+          "body": "<p>Native Python wheels are staged and tested offline on Linux x64, macOS ARM64 and Windows x64. CI builds and installs them on runners but retains only SDK hash manifests, not downloadable native packages. The SDK uses the same Go runtime.</p><p><a href=\"https://github.com/js-senpai/tg-sandbox/blob/integration/relay-release/docs/SDK.md\">Source SDK instructions and supported API</a>.</p>"
         },
         {
           "id": "available-now",
-          "title": "What you can do now",
-          "body": "<p>Follow the <a href=\"/docs/#quick-path\">source quickstart</a> and <a href=\"/docs/integration/python/\">framework configuration examples</a>. Do not install similarly named packages from a registry. The website is not a Bot API endpoint.</p>"
+          "title": "Build and run your first test",
+          "body": "<p>Run these commands in a terminal. The initial Go dependency download may require internet access. After building, the sandbox itself runs locally without Telegram access.</p><pre><code>git clone --branch integration/relay-release https://github.com/js-senpai/tg-sandbox.git\ncd tg-sandbox\ngo build -mod=readonly -o sandbox-sdk.exe ./cmd/sandbox</code></pre><p>From the repository root, save the following as <code>first-test.py</code>:</p><pre><code>import sys\nsys.path.insert(0, 'sdk/python')\nfrom tg_sandbox import Sandbox\n\nwith Sandbox.start('./sandbox-sdk.exe') as sandbox:\n    sandbox.send_message('/start')\n    print(sandbox.messages())</code></pre><p>Run <code>python first-test.py</code>. The message history includes the synthetic /start message. The SDK stops its owned runtime on exit from this example. On Windows, use a Python command that resolves your installed Python 3 interpreter. The .exe suffix is an explicit filename on every platform.</p><p>Use the <a href=\"/docs/integration/python/\">framework configuration examples</a> next. No registry install or production token is required.</p>"
         },
         {
           "id": "next",
@@ -392,8 +392,8 @@
       "sections": [
         {
           "id": "not-installable",
-          "title": "Package not found",
-          "body": "<aside class=\"docs-note\"><strong>Installation not available yet</strong><p>TG Sandbox is pre-alpha. No published runtime binary, npm package or PyPI wheel is available in this repository. Package names, minimum versions and installation commands will be added only after release verification.</p></aside><p>Do not install similarly named packages as substitutes. Follow the <a href=\"https://github.com/js-senpai/tg-sandbox\">repository</a> for verified releases.</p>"
+          "title": "Source build or registry installation?",
+          "body": "<aside class=\"docs-note\"><strong>Build from source today</strong><p>TG Sandbox is pre-alpha. Source builds are available now; no public runtime binary, npm package or PyPI wheel has been released. Use the repository instructions below, not similarly named registry packages.</p></aside><p>Do not install similarly named packages as substitutes. Follow the <a href=\"https://github.com/js-senpai/tg-sandbox\">repository</a> for verified releases.</p>"
         },
         {
           "id": "connection",
