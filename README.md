@@ -47,6 +47,8 @@ Node.js 22+ (in a test project):
 npm install tg-sandbox@0.1.0-rc.1
 ```
 
+**npm storefront note:** the default `latest` tag currently points to a temporary staged placeholder. Use the exact RC1 install above until the registry tag is corrected; see the [actual RC1 package page](https://www.npmjs.com/package/tg-sandbox/v/0.1.0-rc.1).
+
 Use `await Sandbox.start({ binary: '/absolute/path/to/sandbox-sdk.exe' })` after importing `Sandbox` from `tg-sandbox`.
 
 Python 3.10+ (in an activated isolated virtual environment):
