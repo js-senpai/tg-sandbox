@@ -13,7 +13,9 @@ test('documentation portal has real routes, language counterparts and truthful r
   assert.match(html,/Native binaries are not released/i);
   assert.doesNotMatch(html,/pre-alpha|runtime and SDKs are not yet released/i);
   assert.match(html,/<link rel="stylesheet" href="\/assets\/docs.css">/);
-  assert.doesNotMatch(html,/<script|(?:npm install|pip install)\s+tg-sandbox/i);
+  assert.doesNotMatch(html,/<script|npm install\s+tg-sandbox/i);
+  if(path==='/docs/installation/python/')assert.match(html,/python -m pip install tg-sandbox==0\.1\.0rc1/);
+  else assert.doesNotMatch(html,/pip install\s+tg-sandbox/i);
   for(const match of page.body.matchAll(/href="(\/docs\/[^"#]*)"/g))assert.ok(pages.some(p=>p.path===match[1]),match[1]);
   for(const match of page.body.matchAll(/href="#([^"]+)"/g))assert.ok(page.body.includes('id="'+match[1]+'"'),match[1]);
  }
@@ -38,26 +40,28 @@ test('source installation is actionable while native distribution remains unpubl
   assert.ok(page.body.includes(lang==='node'?'./sdk/node/index.mjs':'from tg_sandbox import Sandbox'));
   assert.match(page.body,/No public runtime binary is distributed/i);
   assert.match(page.body,/only SDK hash manifests/);
-  assert.doesNotMatch(page.body,/Installation not available yet|(?:npm install|pip install)\s+tg-sandbox/i);
+  assert.doesNotMatch(page.body,/Installation not available yet|npm install\s+tg-sandbox/i);
+  if(lang==='python')assert.match(page.body,/python -m pip install tg-sandbox==0\.1\.0rc1/);
  }
 });
 
 
-test('registry preparation is discoverable without claiming availability',()=>{
+test('registry publication and verified Python install are accurately described',()=>{
  const intro=pages.find(p=>p.path==='/docs/');
  assert.match(intro.body,/id="registry-release"/);
  assert.match(intro.body,/CI-tested on Linux, macOS and Windows; explicit local runtime required/);
- assert.match(intro.body,/PyPI 0\.1\.0rc1<\/a> upload succeeded and the public wheel hash was/);
- assert.match(intro.body,/independently verified/);
- assert.match(intro.body,/npm 0\.1\.0-rc\.1 was staged for owner approval/);
- assert.match(intro.body,/Public installation verification is pending/);
+ assert.match(intro.body,/Both source-wrapper RC1 packages are public/);
+ assert.match(intro.body,/npm 0\.1\.0-rc\.1/);
+ assert.match(intro.body,/PyPI clean installation and local runtime smoke passed on Linux/);
+ assert.match(intro.body,/npm public install smoke is pending/);
  assert.match(intro.body,/REGISTRY-PUBLISHING\.md/);
  for(const lang of ['node','python']){
   const page=pages.find(p=>p.path==='/docs/installation/'+lang+'/');
   assert.match(page.body,/three-platform preflight/);
   assert.match(page.body,/href="\/docs\/#registry-release"/);
-  assert.doesNotMatch(page.body,/(?:npm install|pip install)\s+tg-sandbox/i);
+  assert.doesNotMatch(page.body,/npm install\s+tg-sandbox/i);
+  if(lang==='python')assert.match(page.body,/python -m pip install tg-sandbox==0\.1\.0rc1/);
  }
  assert.match(pages.find(p=>p.path==='/').body,/href="\/docs\/#registry-release"/);
- assert.match(pages.find(p=>p.path==='/roadmap/').body,/npm 0\.1\.0-rc\.1 staged for approval/);
+ assert.match(pages.find(p=>p.path==='/roadmap/').body,/Both public RC1 downloads verified/);
 });

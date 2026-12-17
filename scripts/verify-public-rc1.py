@@ -11,6 +11,7 @@ import urllib.request
 import zipfile
 
 PY_SHA = "0ac1891ebc2bd3817666e2f44777633eb9a8e31afa41a70bbd327587cab6fdb0"
+NPM_SHA256 = "d31321f653712af0ee05c8b965d57721da9bd328cd29054d118eaeac9e0a84a1"
 NPM_SHA1 = "4f4000f5ba633254d7d95a9662717dab46708b75"
 WHEEL = "tg_sandbox-0.1.0rc1-py3-none-any.whl"
 TGZ = "tg-sandbox-0.1.0-rc.1.tgz"
@@ -55,20 +56,20 @@ def verify_python(wheel_out=None):
     print("PYPI_PUBLIC_DOWNLOAD_VERIFIED sha256=" + PY_SHA, flush=True)
 
 
-def verify_npm():
+def verify_npm(tarball_out=None):
     try:
         meta = json.loads(get("https://registry.npmjs.org/tg-sandbox/0.1.0-rc.1", "registry.npmjs.org"))
     except urllib.error.HTTPError as error:
         if error.code != 404:
             raise
-        print("NPM_PUBLIC_VERSION_NOT_FOUND: owner approval/availability pending", flush=True)
-        return
+        raise RuntimeError("Previously verified npm RC1 is no longer available") from error
     require(meta["name"] == "tg-sandbox" and meta["version"] == "0.1.0-rc.1", "Wrong npm package/version")
     dist = meta["dist"]
     require(dist["shasum"] == NPM_SHA1, "npm metadata differs from stage log")
     require(dist["tarball"] == "https://registry.npmjs.org/tg-sandbox/-/" + TGZ, "Unexpected npm download URL")
     data = get(dist["tarball"], "registry.npmjs.org")
     require(hashlib.sha1(data).hexdigest() == NPM_SHA1, "npm stage SHA-1 mismatch")
+    require(hashlib.sha256(data).hexdigest() == NPM_SHA256, "npm public SHA-256 mismatch")
     import base64
     require(dist["integrity"] == "sha512-" + base64.b64encode(hashlib.sha512(data).digest()).decode(), "npm SHA-512 integrity mismatch")
     names = {"package/" + f for f in ("index.cjs", "index.mjs", "index.d.ts", "webapp.mjs", "webapp.d.ts", "browser.mjs", "browser.d.ts", "LICENSE", "README.md", "package.json")}
@@ -78,13 +79,18 @@ def verify_npm():
         pkg = json.load(archive.extractfile("package/package.json"))
         require(pkg["name"] == "tg-sandbox" and pkg["version"] == "0.1.0-rc.1" and not pkg.get("private"), "Unexpected npm identity")
         require(not any(k in pkg for k in ("scripts", "dependencies", "optionalDependencies", "bundledDependencies", "bundleDependencies", "peerDependencies")), "Unexpected npm scripts/dependencies")
-    print("NPM_PUBLIC_DOWNLOAD_VERIFIED sha256=" + hashlib.sha256(data).hexdigest(), flush=True)
+    if tarball_out is not None:
+        require(tarball_out.name == TGZ, "Unexpected npm output filename")
+        with tarball_out.open("xb") as file:
+            file.write(data)
+    print("NPM_PUBLIC_DOWNLOAD_VERIFIED sha256=" + NPM_SHA256, flush=True)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--wheel-out", type=Path, help="Save only the hash-verified public PyPI wheel for isolated install testing")
+    parser.add_argument("--tarball-out", type=Path, help="Save only the hash-verified public npm tarball for isolated install testing")
     args = parser.parse_args()
-    verify_npm()
+    verify_npm(args.tarball_out)
     verify_python(args.wheel_out)
     print("Read-only registry observations complete. No package code executed or publication attempted.", flush=True)

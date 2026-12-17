@@ -11,7 +11,7 @@ test('product tour and integration storytelling are static, truthful and navigab
   assert.match(html,/STUDIO CONCEPT/i);
   assert.match(html,/Conceptual configuration/);
   assert.match(html,/Examples above are conceptual/);
-  assert.match(html,/PyPI RC1 download verified; npm RC1 staged for approval/);
+  assert.match(html,/Both RC1 registry downloads verified; PyPI Linux install passed/);
   assert.match(html,/Native binaries are not released/);
   assert.match(html,/No MCP calls are executed/);
   assert.match(html,/href="\/#studio-tour"/);
