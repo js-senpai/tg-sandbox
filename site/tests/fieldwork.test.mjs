@@ -9,7 +9,8 @@ test('Original rebrand provides an original mark and a complete scroll narrative
  for(const id of ['fieldwork','story','product-experience','studio-tour','capabilities','architecture','integrations','agent-loop','roadmap','faq']) assert.ok(html.includes('id="'+id+'"'),id);
  for(const phase of ['arrange','act','assert']) assert.ok(html.includes('data-chapter="'+phase+'"'),phase);
  assert.match(html,/class="story-instrument"/);
- assert.match(html,/not yet released/);
+ assert.match(html,/v0\.1\.0-rc\.1 source preview/);
+ assert.match(html,/Native packages are not released/);
  assert.match(html,/No real bot or API connection/);
  const logo=await readFile(new URL('../assets/logo.svg',import.meta.url),'utf8');
  assert.match(logo,/Relay Gate/);

@@ -9,7 +9,9 @@ test('documentation portal has real routes, language counterparts and truthful r
   const html=render(page,siteConfig({}));
   assert.match(html,/aria-label="Documentation navigation"/);
   assert.match(html,/aria-label="On this page"/);
-  assert.match(html,/pre-alpha/i);
+  assert.match(html,/v0\.1\.0-rc\.1/);
+  assert.match(html,/registry packages are not released/i);
+  assert.doesNotMatch(html,/pre-alpha|runtime and SDKs are not yet released/i);
   assert.match(html,/<link rel="stylesheet" href="\/assets\/docs.css">/);
   assert.doesNotMatch(html,/<script|(?:npm install|pip install)\s+tg-sandbox/i);
   for(const match of page.body.matchAll(/href="(\/docs\/[^"#]*)"/g))assert.ok(pages.some(p=>p.path===match[1]),match[1]);
@@ -30,6 +32,7 @@ test('language installation pages have distinct titles',()=>{const node=pages.fi
 test('source installation is actionable while native distribution remains unpublished',()=>{
  for(const lang of ['node','python']){
   const page=pages.find(p=>p.path==='/docs/installation/'+lang+'/');
+  assert.match(page.body,/git clone --branch v0\.1\.0-rc\.1/);
   assert.match(page.body,/go build -mod=readonly -o sandbox-sdk\.exe \.\/cmd\/sandbox/);
   assert.ok(page.body.includes(lang==='node'?'node first-test.mjs':'python first-test.py'));
   assert.ok(page.body.includes(lang==='node'?'./sdk/node/index.mjs':'from tg_sandbox import Sandbox'));

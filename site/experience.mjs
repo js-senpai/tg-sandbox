@@ -28,6 +28,6 @@ export function renderExperience(){
     <div class="exp-bottom"><div id="exp-result" role="status" aria-live="polite"><span class="exp-result-icon" aria-hidden="true">◈</span><div><small>EXPECTED OUTCOME</small><strong id="exp-outcome">Ready to explore</strong><p id="exp-summary">Select a fixture and run the demonstration.</p></div></div><div class="exp-boundary">NO REAL TOKENS<br>NO EXTERNAL REQUESTS<br>NO REAL TEST RESULTS</div></div>
     <noscript><p class="exp-noscript">The demonstration controls need JavaScript. The intended flow is input → fixture evaluation → example response → expected outcome. Callback, restricted business reply and transient retry are illustrative cases.</p></noscript>
   </div>
-  <div class="exp-foot"><p>No real bot or API connection. Synthetic browser-only demonstration; runtime and SDKs are not yet released.</p><a href="/#studio-tour">Explore the proposed Studio ↗</a></div>
+  <div class="exp-foot"><p>No real bot or API connection. Synthetic browser-only demonstration; the source preview runs separately on your machine.</p><a href="/#studio-tour">Explore the proposed Studio ↗</a></div>
 </section>`;
 }

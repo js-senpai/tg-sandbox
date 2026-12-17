@@ -1,7 +1,7 @@
 import {docsPages} from './docs.mjs';
 import {readFileSync} from 'node:fs';
 export const repo='https://github.com/js-senpai/tg-sandbox';
-const source=repo+'/blob/integration/relay-release/';
+const source=repo+'/blob/v0.1.0-rc.1/';
 export const capabilities=[
  ['01','Conversations','Create virtual bots and users. Test private conversations, shared groups, channels and supported interactive keyboards.'],
  ['02','Scenario & Snapshot automation','Build repeatable scenarios, check expected replies and restore a fixed-topology environment.'],
@@ -17,7 +17,7 @@ export const pages=[
 {path:'/',title:'TG Sandbox — Local Telegram Bot API testing',description:'A source-only local Telegram Bot API emulator for Python, Node.js, CI and AI agents. Simulate chats, Mini Apps, Business and virtual payments.',body:readFileSync(new URL('./landing.html',import.meta.url),'utf8')},
 ...docsPages,
 {path:'/compatibility/',title:'Verified framework compatibility — TG Sandbox',description:'Pinned real-framework test evidence for Telegraf, grammY, aiogram and python-telegram-bot, plus unsupported integration boundaries.',body:`<article class="doc"><p class="eyebrow">Documentation / 02</p><h1>Framework compatibility</h1><p class="lede">Versioned executable evidence, not a blanket compatibility guarantee.</p><h2>Verified source-only slice</h2><p>Node.js 22 and Python 3.12 on Linux. Native polling, command dispatch, inline callbacks, text reply/edit/delete and reply keyboard interaction were exercised with actual framework handlers.</p><div class="table-wrap"><table><thead><tr><th scope="col">Framework</th><th scope="col">Tested version</th><th scope="col">Ecosystem</th><th scope="col">Status</th></tr></thead><tbody>${versionRows}</tbody></table></div><p><a href="${repo}/actions/runs/49112495805">Verified upgraded framework CI</a> · <a href="${repo}/actions/runs/48975084736">Initial framework CI</a> · <a href="${repo}/actions/runs/48978234192">Message lifecycle CI</a> · <a href="${repo}/actions/runs/49103118414">Workspace redesign framework regression</a></p><h2>Other targets</h2><p>node-telegram-bot-api, NestJS / Telegraf module integration, GramIO and pyTelegramBotAPI remain unverified as independent integrations. Configurable API roots alone do not establish compatibility. Framework coverage outside Linux and broader version ranges is unverified.</p><h2>MTProto is separate</h2><p>GramJS, Telethon, Pyrogram and TDLib use MTProto rather than the HTTP Bot API. They are not supported adapters.</p><p><a href="${source}docs/COMPATIBILITY.md">Full coverage and test strategy</a>.</p></article>`},
-{path:'/roadmap/',title:'Development roadmap — TG Sandbox',description:'Implemented development milestones and remaining design, documentation, security and release gates.',body:`<article class="doc"><p class="eyebrow">Documentation / 03</p><h1>Development roadmap</h1><p class="lede">Core testing surfaces are implemented on the development branch. Release remains gated by verification.</p><h2>Implemented in development</h2><ul><li>Local Go runtime, scoped synthetic accounts, chats, supported media and webhooks.</li><li>Native Node.js and Python SDKs; selected framework integration tests.</li><li>Scenarios, snapshots, faults, bounded request inspector and experimental MCP tools.</li><li>Business, Mini App console and virtual Stars fixtures.</li><li>Responsive seven-workspace Studio and Relay public design (integration verification pending).</li></ul><h2>Remaining release gates</h2><ol><li>Visual review of real Studio and landing screenshots.</li><li>Public documentation, SEO and LLM-readable content.</li><li>Static Cloudflare Pages deployment preparation.</li><li>Security, license, brand and release regression review.</li><li>Owner-approved release and deployment; no published package or production launch implied.</li></ol><p><a href="${source}docs/ROADMAP.md">Engineering roadmap</a> · <a href="${source}docs/STATUS.md">Implementation status and CI evidence</a></p></article>`}
+{path:'/roadmap/',title:'Development roadmap — TG Sandbox',description:'Implemented development milestones and remaining design, documentation, security and release gates.',body:`<article class="doc"><p class="eyebrow">Documentation / 03</p><h1>Development roadmap</h1><p class="lede">Core testing surfaces are available in the public source-only release candidate. Native distribution remains gated by verification.</p><h2>Implemented in development</h2><ul><li>Local Go runtime, scoped synthetic accounts, chats, supported media and webhooks.</li><li>Native Node.js and Python SDKs; selected framework integration tests.</li><li>Scenarios, snapshots, faults, bounded request inspector and experimental MCP tools.</li><li>Business, Mini App console and virtual Stars fixtures.</li><li>Responsive seven-workspace Studio and Relay public design.</li></ul><h2>Public source preview</h2><p><a href="https://github.com/js-senpai/tg-sandbox/releases/tag/v0.1.0-rc.1">v0.1.0-rc.1</a> and the static website are public. No precompiled binaries or registry packages.</p><h2>Remaining distribution gates</h2><ol><li>Complete target-platform verification.</li><li>Resolve native dependency redistribution obligations and retain notices.</li><li>Approve package names, versions and registry publication separately.</li></ol><p><a href="${source}docs/ROADMAP.md">Engineering roadmap</a> · <a href="${source}docs/STATUS.md">Implementation status and CI evidence</a></p></article>`}
 ];
 
 export function knowledge(origin=''){
@@ -25,7 +25,7 @@ export function knowledge(origin=''){
  return [
   '# TG Sandbox — developer knowledge',
   '',
-  '> Independent pre-alpha, source-only local Telegram Bot API testing environment. Runtime and SDK packages are not released. Not affiliated with Telegram.',
+  '> Independent source-only release candidate v0.1.0-rc.1 for local Telegram Bot API testing. Native binaries and registry packages are not released. Not affiliated with Telegram.',
   '',
   '## What it does',
   '',
@@ -44,10 +44,10 @@ export function knowledge(origin=''){
   '',
   '## Source quickstart',
   '',
-  'Development checkout; Go 1.27.5 or a newer supported security-patched release. No public installation command or published release is available.',
+  'Source release checkout; Go 1.27.5 or a newer supported security-patched release. Build locally; registry packages are not released.',
   '',
   '```sh',
-  'git clone --branch integration/relay-release https://github.com/js-senpai/tg-sandbox.git',
+  'git clone --branch v0.1.0-rc.1 https://github.com/js-senpai/tg-sandbox.git',
   'cd tg-sandbox',
   'go run ./cmd/sandbox',
   '```',
@@ -72,7 +72,7 @@ export function knowledge(origin=''){
   '',
   '## Release status',
   '',
-  'Development only. Integrated visual regression, license/brand and release review remain gates. No deployment, package availability, or search/AI citation guarantee is implied.',
+  'Public source preview v0.1.0-rc.1: https://github.com/js-senpai/tg-sandbox/releases/tag/v0.1.0-rc.1. Native distribution remains gated by license obligations and platform verification. Search/AI citation is not guaranteed.',
   ''
  ].join('\n');
 }
