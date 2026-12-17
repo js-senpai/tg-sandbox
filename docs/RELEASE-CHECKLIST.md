@@ -24,7 +24,9 @@ Updated 2026-12-16. Canonical branch: integration/relay-release. The internal te
 - [x] Source-only prerelease v0.1.0-rc.1 published, no attached assets.
 - [x] Owner-authorized manual static Pages deployment to https://tg-sandbox.pages.dev; keep automatic deployments disabled.
 - [ ] Retry cancelled macOS SDK and packaging checks on released SHA; Linux and Windows passed. No independent QA.
-- [ ] Approve native or source-wrapper-only registry scope, names and versions; satisfy applicable distribution obligations and test exact publishable artifacts before publication.
+- [x] Owner-approved source-wrapper-only RC1: npm and PyPI both published; public exact downloads and clean Linux runtime tests passed (50051336121). No native redistribution clearance.
+- [ ] Future OIDC workflow exact CI and protected merge; owner configures npm Trusted Publisher before next approved release, verifies actual stage/approval, then revokes bootstrap token.
+- [ ] Verify canonical Pages deployment fb763306-faed-493f-a223-44bcd7604597 serves PR9 main commit and correct install docs.
 
 ## Scope and evidence
 
