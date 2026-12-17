@@ -31,7 +31,7 @@ export function renderIntegrations(){
 <span class="code-key">apiRoot</span>      = local sandbox address
 <span class="code-key">token</span>        = synthetic credential
 <span class="code-key">test</span>         = arrange → act → assert</code></pre></div><p class="fine">Targets: Telegraf, grammY. Not verified support.</p></article>
-  </div><p class="fine integration-note">No released SDK syntax or installation commands are shown. Package names and actual APIs remain subject to implementation and verification.</p><a href="/compatibility/">See the framework compatibility targets ↗</a>
+  </div><p class="fine integration-note">Conceptual configuration only. See documentation for executable source SDK examples. Registry packages are not released.</p><a href="/compatibility/">See the framework compatibility targets ↗</a>
 </section>`;
 }
 
@@ -49,7 +49,7 @@ export function renderAgentLoop(){
 
 export function renderFaq(){
   return `<section class="section faq" id="faq"><div class="section-head"><p class="eyebrow">QUESTIONS / PROJECT STATUS</p><h2>What to know before you build.</h2></div><div class="faq-list">
-  <details><summary>Can I install TG Sandbox today?</summary><p>No. The project is pre-alpha; the public site and technical plans are available, but the runtime and SDK packages have not been released.</p></details>
+  <details><summary>Can I install TG Sandbox today?</summary><p>Yes, build the public source preview locally. Native binaries and registry packages are not released.</p></details>
   <details><summary>Is this an official Telegram product?</summary><p>No. TG Sandbox is an independent project, not affiliated with, endorsed by or sponsored by Telegram.</p></details>
   <details><summary>Will it require real bot tokens?</summary><p>The proposed local workflow uses synthetic credentials and no automatic fallback to the real Telegram API. The runtime is not yet available.</p></details>
   <details><summary>Does it support MTProto or every Bot API method?</summary><p>No verified compatibility is claimed. MTProto is a separate research area. Method and framework support will depend on versioned executable tests.</p></details>
