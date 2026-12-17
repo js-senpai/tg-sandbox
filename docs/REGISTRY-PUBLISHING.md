@@ -1,6 +1,6 @@
 # Registry publishing through GitHub Actions
 
-**Status (2026-12-17):** the [source-only RC1](https://github.com/js-senpai/tg-sandbox/releases/tag/v0.1.0-rc.1) is public. The proposed npm and PyPI packages are not published. [Source-wrapper preflight](https://github.com/js-senpai/tg-sandbox/actions/runs/50011020707) passed on Linux, macOS and Windows; the candidates require a locally built Go executable and contain no runtime binary. The initial source-wrapper distribution is proposed, not a substitute for approval of native distribution. PR #7 prepares a build-only workflow. It has no registry upload jobs or publishing permissions. No local publishing is required or intended.
+**Status (2026-12-17):** source RC1 is public. [Manual release run](https://github.com/js-senpai/tg-sandbox/actions/runs/50045462654) on protected main successfully uploaded [PyPI 0.1.0rc1](https://pypi.org/project/tg-sandbox/0.1.0rc1/) and staged npm 0.1.0-rc.1 with tag next, stage ID 8c33ac14-5192-4bbb-aac0-84b50dcfaee4. All three build/test platforms passed. No native runtime is bundled. npm MFA approval and public installation verification remain outstanding. Do not run publish-both again. The instructions below are setup/history; the first submission is already complete.
 
 ## Maintainer setup (no upload)
 
@@ -23,11 +23,11 @@ Enable MFA on PyPI. In [account publishing settings](https://pypi.org/manage/acc
 
 Enable MFA on npm. For a new npm package, plan a staged first release via GitHub Actions using an appropriately scoped, short-lived stage-only granular token if needed. Do not create a placeholder, upload a stage or create a token now. When the first upload is separately authorized and the reviewed publisher is ready, store the bootstrap secret only in the npm-publish environment, stage the exact approved artifact with npm stage publish, and approve it on npmjs.com with MFA. Review npm's current requirements for first-package creation; staging can create a public placeholder. Once the package exists, configure its Trusted Publisher using the npm column above, verify OIDC works, and revoke/remove the bootstrap token. Prefer stage-only trust for human approval of public releases; enable direct publishing only by explicit decision. Use the npm CLI version supported by the current official staging/OIDC instructions. Do not set the stable latest tag for an RC.
 
-## Build-only workflow
+## Historical build-only workflow (superseded by PR #8)
 
 After PR #7 is merged, open [Actions](https://github.com/js-senpai/tg-sandbox/actions), select **Publish packages (build only)** and Run workflow on main. Use source_tag v0.1.0-rc.1 and expected_sha b24f0e640fd1474901c87eba1a615df4637c7b4e. This checks the immutable source tag, runs registry name observations and builds/test-installs the source wrappers. Review the registry-release-build-only-manifest and registry-name-observations artifacts. Only manifests are retained; no package or executable is uploaded to a registry. This manual run is not yet verified. HTTP 404 is not name ownership or guaranteed availability.
 
-## Future publishing gates (not implemented)
+## Historical publishing design (implemented in PR #8; remaining verification below)
 
 Approve exact distribution scope and applicable obligations, package name ownership, release versions and publication. Implement separate protected publishing jobs on main using pinned actions, short-lived OIDC credentials only in the publishing jobs, exact artifact hash verification, and approval before any registry upload. Test the approved Python artifact in TestPyPI first if authorized. Verify registry versions and clean-install roundtrips before changing public installation instructions. Do not auto-publish from pull requests, pushes or release tags. Preserve the source tag. Native binaries remain gated by applicable third-party redistribution obligations; no change to the Apache-2.0 project license.
 
@@ -36,5 +36,9 @@ Official references: [npm Trusted Publishing](https://docs.npmjs.com/trusted-pub
 See [release checklist](RELEASE-CHECKLIST.md), [registry release plan](plans/2026-12-16-registry-release.md) and [handoff](HANDOFF.md).
 
 
-## First publication implementation (review pending)
+## First publication implementation (merged; first run succeeded)
 Owner requested first publication to both registries. After the new release workflow passes CI and merges, open Actions → **Publish packages (RC1)** → Run workflow on main. Keep the fixed RC1 tag and SHA. Select build-only (default), stage-npm, testpypi, publish-pypi or publish-both. The upload modes require the exact publishable source-wrapper packages to pass all three OS checks; only the Linux artifacts are handed to isolated publishing jobs. npm stages with the npm-publish environment secret NPM_TOKEN and the next dist-tag; approve on npmjs.com using MFA. PyPI uses the pypi environment and pending Trusted Publisher (no API token). The optional TestPyPI mode needs its separate pending publisher. Existing registry projects cause the first-release workflow to stop; verify ownership before adapting it for subsequent releases or retrying a partial success. Do not rerun a successful upload blindly. The earlier setup section describes the historical build-only state. This is not evidence of successful publication.
+
+
+## Current maintainer actions
+Approve the existing npm stage on npmjs.com; do not create a second stage. Confirm the exact versions and artifact digests from public registry endpoints using the read-only Verify RC1 registry downloads workflow. The npm stage log recorded SHA-1 4f4000f5ba633254d7d95a9662717dab46708b75; the PyPI publish attestation recorded SHA-256 0ac1891ebc2bd3817666e2f44777633eb9a8e31afa41a70bbd327587cab6fdb0. Configure npm Trusted Publisher after approval, then revoke bootstrap credentials only after a successful OIDC verification. Future publishing requires a reviewed workflow for subsequent versions; first-release name guard intentionally rejects existing packages. TestPyPI was skipped. Public install verification is pending; do not add install commands yet.

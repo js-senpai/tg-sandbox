@@ -10,7 +10,7 @@ test('documentation portal has real routes, language counterparts and truthful r
   assert.match(html,/aria-label="Documentation navigation"/);
   assert.match(html,/aria-label="On this page"/);
   assert.match(html,/v0\.1\.0-rc\.1/);
-  assert.match(html,/registry packages are not released/i);
+  assert.match(html,/Native binaries are not released/i);
   assert.doesNotMatch(html,/pre-alpha|runtime and SDKs are not yet released/i);
   assert.match(html,/<link rel="stylesheet" href="\/assets\/docs.css">/);
   assert.doesNotMatch(html,/<script|(?:npm install|pip install)\s+tg-sandbox/i);
@@ -36,7 +36,7 @@ test('source installation is actionable while native distribution remains unpubl
   assert.match(page.body,/go build -mod=readonly -o sandbox-sdk\.exe \.\/cmd\/sandbox/);
   assert.ok(page.body.includes(lang==='node'?'node first-test.mjs':'python first-test.py'));
   assert.ok(page.body.includes(lang==='node'?'./sdk/node/index.mjs':'from tg_sandbox import Sandbox'));
-  assert.match(page.body,/no public runtime binary, npm package or PyPI wheel has been released/i);
+  assert.match(page.body,/No public runtime binary is distributed/i);
   assert.match(page.body,/only SDK hash manifests/);
   assert.doesNotMatch(page.body,/Installation not available yet|(?:npm install|pip install)\s+tg-sandbox/i);
  }
@@ -46,8 +46,10 @@ test('source installation is actionable while native distribution remains unpubl
 test('registry preparation is discoverable without claiming availability',()=>{
  const intro=pages.find(p=>p.path==='/docs/');
  assert.match(intro.body,/id="registry-release"/);
- assert.match(intro.body,/CI-tested on Linux, macOS and Windows; unpublished/);
- assert.match(intro.body,/actual uploads are disabled/);
+ assert.match(intro.body,/CI-tested on Linux, macOS and Windows; explicit local runtime required/);
+ assert.match(intro.body,/PyPI 0\.1\.0rc1<\/a> upload succeeded/);
+ assert.match(intro.body,/npm 0\.1\.0-rc\.1 was staged for owner approval/);
+ assert.match(intro.body,/Public installation verification is pending/);
  assert.match(intro.body,/REGISTRY-PUBLISHING\.md/);
  for(const lang of ['node','python']){
   const page=pages.find(p=>p.path==='/docs/installation/'+lang+'/');
@@ -56,5 +58,5 @@ test('registry preparation is discoverable without claiming availability',()=>{
   assert.doesNotMatch(page.body,/(?:npm install|pip install)\s+tg-sandbox/i);
  }
  assert.match(pages.find(p=>p.path==='/').body,/href="\/docs\/#registry-release"/);
- assert.match(pages.find(p=>p.path==='/roadmap/').body,/Build-only GitHub Actions preparation is not registry publication/);
+ assert.match(pages.find(p=>p.path==='/roadmap/').body,/npm 0\.1\.0-rc\.1 staged for approval/);
 });

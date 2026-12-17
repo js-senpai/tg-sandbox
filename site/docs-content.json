@@ -24,12 +24,12 @@
         {
           "id": "availability",
           "title": "What is available today?",
-          "body": "<div class=\"docs-table\"><table><thead><tr><th>Component</th><th>Status</th></tr></thead><tbody><tr><td>Relay website demonstration</td><td>Illustrative only</td></tr><tr><td>Go runtime and native SDKs</td><td>Source preview available; native packages unpublished</td></tr><tr><td>Studio, Business, MCP, Mini Apps, virtual Stars</td><td>Implemented supported slices; see evidence</td></tr><tr><td>npm / PyPI source-wrapper candidates</td><td>CI-tested on Linux, macOS and Windows; unpublished, explicit local runtime required</td></tr><tr><td>Registry publication</td><td>Build-only preparation; uploads disabled</td></tr></tbody></table></div><p><a href=\"/docs/features/\">Capabilities</a> · <a href=\"/compatibility/\">Verified framework versions</a></p>"
+          "body": "<div class=\"docs-table\"><table><thead><tr><th>Component</th><th>Status</th></tr></thead><tbody><tr><td>Relay website demonstration</td><td>Illustrative only</td></tr><tr><td>Go runtime and native SDKs</td><td>Source preview available; native packages unpublished</td></tr><tr><td>Studio, Business, MCP, Mini Apps, virtual Stars</td><td>Implemented supported slices; see evidence</td></tr><tr><td>npm / PyPI source-wrapper candidates</td><td>CI-tested on Linux, macOS and Windows; explicit local runtime required</td></tr><tr><td>Registry publication</td><td>PyPI uploaded; npm staged; public install verification pending.</td></tr></tbody></table></div><p><a href=\"/docs/features/\">Capabilities</a> · <a href=\"/compatibility/\">Verified framework versions</a></p>"
         },
         {
           "id": "registry-release",
           "title": "Package release status",
-          "body": "<p><strong>Source RC1 is available now.</strong> The proposed <code>tg-sandbox</code> npm and PyPI wrappers have passed <a href=\"https://github.com/js-senpai/tg-sandbox/actions/runs/50011020707\">three-platform build and offline installation checks</a>. They do not bundle or download a Go runtime. Build the runtime from the pinned source release for current usage.</p><p>Registry packages are not released. GitHub Actions publication is being prepared; actual uploads are disabled until the release scope and approvals are complete. <a href=\"https://github.com/js-senpai/tg-sandbox/blob/main/docs/REGISTRY-PUBLISHING.md\">Maintainer publishing guide</a> · <a href=\"https://github.com/js-senpai/tg-sandbox/releases/tag/v0.1.0-rc.1\">Current source release</a>.</p>"
+          "body": "<p><strong>Source RC1 is available now.</strong> The <code>tg-sandbox</code> npm and PyPI wrappers passed <a href=\"https://github.com/js-senpai/tg-sandbox/actions/runs/50045462654\">three-platform build and offline installation checks</a>. They do not bundle or download a Go runtime. Build the runtime from the pinned source release.</p><p><a href=\"https://pypi.org/project/tg-sandbox/0.1.0rc1/\">PyPI 0.1.0rc1</a> upload succeeded in GitHub Actions; npm 0.1.0-rc.1 was staged for owner approval with the next tag. Public installation verification is pending. Native binaries are not released. <a href=\"https://github.com/js-senpai/tg-sandbox/blob/main/docs/REGISTRY-PUBLISHING.md\">Maintainer publishing guide</a> · <a href=\"https://github.com/js-senpai/tg-sandbox/releases/tag/v0.1.0-rc.1\">Current source release</a>.</p>"
         },
         {
           "id": "where-next",
@@ -47,7 +47,7 @@
         {
           "id": "release-status",
           "title": "Release status",
-          "body": "<aside class=\"docs-note\"><strong>Build from source today</strong><p>TG Sandbox v0.1.0-rc.1 is a source-only release candidate; no public runtime binary, npm package or PyPI wheel has been released. Use the repository instructions below, not similarly named registry packages.</p></aside>"
+          "body": "<aside class=\"docs-note\"><strong>Build the local runtime from source</strong><p>TG Sandbox v0.1.0-rc.1 is a source-only release candidate. The npm wrapper was staged for owner approval; public version availability is not yet verified. No public runtime binary is distributed. Use the repository quickstart below for the verified source path.</p></aside>"
         },
         {
           "id": "requirements",
@@ -57,7 +57,7 @@
         {
           "id": "distribution",
           "title": "Native distribution",
-          "body": "<p>Native npm platform packages are staged and tested offline on Linux x64, macOS ARM64 and Windows x64. CI builds and installs them on runners but retains only SDK hash manifests, not downloadable native packages. The SDK uses the same Go runtime.</p><p><a href=\"https://github.com/js-senpai/tg-sandbox/blob/v0.1.0-rc.1/docs/SDK.md\">Source SDK instructions and supported API</a>.</p><p><strong>Registry preparation:</strong> the npm source-wrapper candidate (0.1.0-rc.1) passed <a href=\"https://github.com/js-senpai/tg-sandbox/actions/runs/50011020707\">three-platform preflight</a> with a separately built runtime. It is not available in the registry. Follow the source quickstart below; see the <a href=\"/docs/#registry-release\">release status</a>.</p>"
+          "body": "<p>Native npm platform packages are staged and tested offline on Linux x64, macOS ARM64 and Windows x64. CI builds and installs them on runners but retains only SDK hash manifests, not downloadable native packages. The SDK uses the same Go runtime.</p><p><a href=\"https://github.com/js-senpai/tg-sandbox/blob/v0.1.0-rc.1/docs/SDK.md\">Source SDK instructions and supported API</a>.</p><p><strong>Registry status:</strong> the npm 0.1.0-rc.1 source wrapper passed <a href=\"https://github.com/js-senpai/tg-sandbox/actions/runs/50045462654\">three-platform preflight</a> with a separately built runtime. Staged for approval. Public installation verification is pending. See the <a href=\"/docs/#registry-release\">release status</a>.</p>"
         },
         {
           "id": "available-now",
@@ -82,7 +82,7 @@
         {
           "id": "release-status",
           "title": "Release status",
-          "body": "<aside class=\"docs-note\"><strong>Build from source today</strong><p>TG Sandbox v0.1.0-rc.1 is a source-only release candidate; no public runtime binary, npm package or PyPI wheel has been released. Use the repository instructions below, not similarly named registry packages.</p></aside>"
+          "body": "<aside class=\"docs-note\"><strong>Build the local runtime from source</strong><p>TG Sandbox v0.1.0-rc.1 is a source-only release candidate. The <a href=\"https://pypi.org/project/tg-sandbox/0.1.0rc1/\">PyPI 0.1.0rc1</a> wrapper upload succeeded; public installation verification is pending. No public runtime binary is distributed. Use the repository quickstart below for the verified source path.</p></aside>"
         },
         {
           "id": "requirements",
@@ -92,7 +92,7 @@
         {
           "id": "distribution",
           "title": "Native distribution",
-          "body": "<p>Native Python wheels are staged and tested offline on Linux x64, macOS ARM64 and Windows x64. CI builds and installs them on runners but retains only SDK hash manifests, not downloadable native packages. The SDK uses the same Go runtime.</p><p><a href=\"https://github.com/js-senpai/tg-sandbox/blob/v0.1.0-rc.1/docs/SDK.md\">Source SDK instructions and supported API</a>.</p><p><strong>Registry preparation:</strong> the pure Python wheel candidate (0.1.0rc1) passed <a href=\"https://github.com/js-senpai/tg-sandbox/actions/runs/50011020707\">three-platform preflight</a> with a separately built runtime. It is not available in the registry. Follow the source quickstart below; see the <a href=\"/docs/#registry-release\">release status</a>.</p>"
+          "body": "<p>Native Python wheels are staged and tested offline on Linux x64, macOS ARM64 and Windows x64. CI builds and installs them on runners but retains only SDK hash manifests, not downloadable native packages. The SDK uses the same Go runtime.</p><p><a href=\"https://github.com/js-senpai/tg-sandbox/blob/v0.1.0-rc.1/docs/SDK.md\">Source SDK instructions and supported API</a>.</p><p><strong>Registry status:</strong> the pure Python 0.1.0rc1 source wrapper passed <a href=\"https://github.com/js-senpai/tg-sandbox/actions/runs/50045462654\">three-platform preflight</a> with a separately built runtime. Upload succeeded. Public installation verification is pending. See the <a href=\"/docs/#registry-release\">release status</a>.</p>"
         },
         {
           "id": "available-now",
