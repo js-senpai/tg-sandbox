@@ -31,7 +31,7 @@ Open the printed local Studio URL and use the synthetic control key. See [local 
 
 ## Node.js and Python source SDKs
 
-See [SDK development and packaging guide](docs/SDK.md). Native Node.js and Python wrappers can start and attach to the same Go runtime; platform packages are built and tested on CI runners; only SDK hash manifests are retained. Build the runtime locally and use the source SDKs. See [source release preparation](docs/SOURCE-RELEASE.md). The packages have not been published.
+See [SDK development and packaging guide](docs/SDK.md). Native Node.js and Python wrappers can start and attach to the same Go runtime; platform packages are built and tested on CI runners; only SDK hash manifests are retained. Build the runtime locally and use the source SDKs. See [source release preparation](docs/SOURCE-RELEASE.md). The packages have not been published. Source-wrapper candidates passed [three-platform build and offline installation preflight](https://github.com/js-senpai/tg-sandbox/actions/runs/50011020707). They require a separately built Go runtime. See [GitHub Actions publishing setup](docs/REGISTRY-PUBLISHING.md) for maintainer configuration and remaining gates; the publisher is build-only, not a live registry uploader.
 
 ## Preview the website
 

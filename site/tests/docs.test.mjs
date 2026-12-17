@@ -41,3 +41,20 @@ test('source installation is actionable while native distribution remains unpubl
   assert.doesNotMatch(page.body,/Installation not available yet|(?:npm install|pip install)\s+tg-sandbox/i);
  }
 });
+
+
+test('registry preparation is discoverable without claiming availability',()=>{
+ const intro=pages.find(p=>p.path==='/docs/');
+ assert.match(intro.body,/id="registry-release"/);
+ assert.match(intro.body,/CI-tested on Linux, macOS and Windows; unpublished/);
+ assert.match(intro.body,/actual uploads are disabled/);
+ assert.match(intro.body,/REGISTRY-PUBLISHING\.md/);
+ for(const lang of ['node','python']){
+  const page=pages.find(p=>p.path==='/docs/installation/'+lang+'/');
+  assert.match(page.body,/three-platform preflight/);
+  assert.match(page.body,/href="\/docs\/#registry-release"/);
+  assert.doesNotMatch(page.body,/(?:npm install|pip install)\s+tg-sandbox/i);
+ }
+ assert.match(pages.find(p=>p.path==='/').body,/href="\/docs\/#registry-release"/);
+ assert.match(pages.find(p=>p.path==='/roadmap/').body,/Build-only GitHub Actions preparation is not registry publication/);
+});

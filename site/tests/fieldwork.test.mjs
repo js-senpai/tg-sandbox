@@ -24,3 +24,14 @@ test('scroll director clamps progress and selects stable narrative stages',async
  assert.equal(chapterAt(.5),'act');
  assert.equal(chapterAt(1),'assert');
 });
+
+
+test('roadmap separates available RC1 features from unpublished distribution',()=>{
+ const html=render(pages[0],siteConfig({}));
+ const block=html.match(/<section class="roadmap band" id="roadmap">[\s\S]*?<\/section>/)?.[0];
+ assert.ok(block);
+ assert.equal((block.match(/<span>AVAILABLE IN RC1<\/span>/g)||[]).length,3);
+ assert.doesNotMatch(block,/IN DEVELOPMENT/);
+ assert.match(block,/<h3>npm &amp; PyPI distribution<\/h3>[\s\S]*?<span>IN PROGRESS<\/span>/);
+ assert.match(block,/Native packages are not released/);
+});
