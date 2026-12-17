@@ -6,7 +6,7 @@
 
 TG Sandbox is an independent, local-first Telegram Bot API emulator and developer toolkit designed for Python, Node.js, CI and AI-assisted development.
 
-**Status: public source-only release candidate v0.1.0-rc.1.** Build the local Go runtime and use the Node.js or Python SDK from source. No public npm/PyPI packages or precompiled binaries are available. See [release checklist](docs/RELEASE-CHECKLIST.md) for remaining distribution gates.
+**Status: public source-only release candidate v0.1.0-rc.1.** Build the local Go runtime and use the Node.js or Python SDK from source. [PyPI RC1](https://pypi.org/project/tg-sandbox/0.1.0rc1/) and [npm RC1](https://www.npmjs.com/package/tg-sandbox/v/0.1.0-rc.1) are published and hash-verified. [Both clean Linux installations and local runtime smoke tests passed](https://github.com/js-senpai/tg-sandbox/actions/runs/50051336121). No precompiled binaries are distributed. See [release checklist](docs/RELEASE-CHECKLIST.md) for remaining distribution gates.
 
 - [Product specification](docs/PRODUCT.md)
 - [Architecture](docs/ARCHITECTURE.md)
@@ -31,7 +31,31 @@ Open the printed local Studio URL and use the synthetic control key. See [local 
 
 ## Node.js and Python source SDKs
 
-See [SDK development and packaging guide](docs/SDK.md). Native Node.js and Python wrappers can start and attach to the same Go runtime; platform packages are built and tested on CI runners; only SDK hash manifests are retained. Build the runtime locally and use the source SDKs. See [source release preparation](docs/SOURCE-RELEASE.md). The packages have not been published. Source-wrapper candidates passed [three-platform build and offline installation preflight](https://github.com/js-senpai/tg-sandbox/actions/runs/50011020707). They require a separately built Go runtime. See [GitHub Actions publishing setup](docs/REGISTRY-PUBLISHING.md) for maintainer configuration and remaining gates; the publisher is build-only, not a live registry uploader.
+See [SDK development and packaging guide](docs/SDK.md). Native Node.js and Python wrappers can start and attach to the same Go runtime; platform packages are built and tested on CI runners; only SDK hash manifests are retained. Build the runtime locally and use the source SDKs. See [source release preparation](docs/SOURCE-RELEASE.md). The exact source-wrapper candidates passed [three-platform build and offline installation tests](https://github.com/js-senpai/tg-sandbox/actions/runs/50045462654). They require a separately built Go runtime. Both public versions and hashes were verified; do not repeat the initial upload. See [maintainer publishing setup](docs/REGISTRY-PUBLISHING.md) for verification and next steps.
+
+## Install the published RC1 wrappers
+
+Build the matching local runtime from the pinned source first:
+
+```sh
+go build -mod=readonly -o sandbox-sdk.exe ./cmd/sandbox
+```
+
+Node.js 22+ (in a test project):
+
+```sh
+npm install tg-sandbox@0.1.0-rc.1
+```
+
+Use `await Sandbox.start({ binary: '/absolute/path/to/sandbox-sdk.exe' })` after importing `Sandbox` from `tg-sandbox`.
+
+Python 3.10+ (in an activated isolated virtual environment):
+
+```sh
+python -m pip install tg-sandbox==0.1.0rc1
+```
+
+Use `Sandbox.start('/absolute/path/to/sandbox-sdk.exe')` with the locally built executable. No binary is bundled. Both wrappers require an explicit local executable path. See the [Node.js](https://tg-sandbox.pages.dev/docs/installation/node/) and [Python](https://tg-sandbox.pages.dev/docs/installation/python/) quickstarts.
 
 ## Preview the website
 
@@ -45,7 +69,7 @@ python -m http.server 8080 --directory site/dist
 
 Open http://localhost:8080. Set SITE_URL to the actual HTTPS production origin when building for deployment.
 
-Independent project; not affiliated with Telegram. Original project code is licensed under [Apache License 2.0](LICENSE). Third-party components retain their own licenses; public native redistribution remains gated as described in the [release checklist](docs/RELEASE-CHECKLIST.md). See the [brand policy](docs/TRADEMARKS.md). Registry package names remain provisional. See [registry release plan](docs/plans/2026-12-16-registry-release.md) and [agent handoff](docs/HANDOFF.md).
+Independent project; not affiliated with Telegram. Original project code is licensed under [Apache License 2.0](LICENSE). Third-party components retain their own licenses; public native redistribution remains gated as described in the [release checklist](docs/RELEASE-CHECKLIST.md). See the [brand policy](docs/TRADEMARKS.md). The published registry name is tg-sandbox. See [registry release plan](docs/plans/2026-12-16-registry-release.md) and [agent handoff](docs/HANDOFF.md).
 
 
 

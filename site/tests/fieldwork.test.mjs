@@ -26,12 +26,12 @@ test('scroll director clamps progress and selects stable narrative stages',async
 });
 
 
-test('roadmap separates available RC1 features from unpublished distribution',()=>{
+test('roadmap marks verified source-wrapper distribution available without native binaries',()=>{
  const html=render(pages[0],siteConfig({}));
  const block=html.match(/<section class="roadmap band" id="roadmap">[\s\S]*?<\/section>/)?.[0];
  assert.ok(block);
- assert.equal((block.match(/<span>AVAILABLE IN RC1<\/span>/g)||[]).length,3);
+ assert.equal((block.match(/<span>AVAILABLE IN RC1<\/span>/g)||[]).length,4);
  assert.doesNotMatch(block,/IN DEVELOPMENT/);
- assert.match(block,/<h3>npm &amp; PyPI distribution<\/h3>[\s\S]*?<span>IN PROGRESS<\/span>/);
+ assert.match(block,/<h3>npm &amp; PyPI distribution<\/h3>[\s\S]*?<span>AVAILABLE IN RC1<\/span>/);
  assert.match(block,/Native packages are not released/);
 });

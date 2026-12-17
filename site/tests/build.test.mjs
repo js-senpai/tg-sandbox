@@ -4,7 +4,7 @@ test('semantic pages, truthful status, no JS dependency',()=>{const cfg=siteConf
 test('build outputs linked files and production sitemap; preview removes sitemap',async()=>{const out=await mkdtemp(join(tmpdir(),'tg-site-'));try{await build(out,{SITE_URL:'https://example.com'});for(const p of pages)await access(join(out,p.path,'index.html'));for(const p of [...publicAssets.map(a=>'assets/'+a),'404.html','llms.txt','robots.txt','_headers'])await access(join(out,p));const sitemap=await readFile(join(out,'sitemap.xml'),'utf8');for(const p of pages)assert.ok(sitemap.includes('https://example.com'+p.path));await build(out,{SITE_URL:'https://example.com',CF_PAGES_BRANCH:'preview'});await assert.rejects(access(join(out,'sitemap.xml')));assert.match(await readFile(join(out,'_headers'),'utf8'),/X-Robots-Tag: noindex/);}finally{await rm(out,{recursive:true,force:true});}});
 
 
-test('landing and documentation describe the source preview without claiming registry publication',()=>{
+test('landing and documentation describe verified RC1 distribution',()=>{
  const cfg=siteConfig({});
  const home=render(pages.find(p=>p.path==='/'),cfg);
  assert.match(home,/v0\.1\.0-rc\.1/);
@@ -47,8 +47,9 @@ test('plain-text knowledge is linked, bounded to tested scope, and preview canno
   const full=await readFile(join(out,'llms-full.txt'),'utf8');
   assert.match(index,/https:\/\/example.com\/llms-full\.txt/);
   for(const word of ['Telegraf','4.16.3','grammY','1.35.0','aiogram','3.34.0','22.4','MTProto','v0.1.0-rc.1','not released','no real money'])assert.ok(full.toLowerCase().includes(word.toLowerCase()),word);
-  assert.match(full,/Unpublished source-wrapper candidates/);
-  assert.match(full,/actual publication requires separate approval/);
+  assert.match(full,/Source wrappers for npm/);
+  assert.match(full,/Both RC1 registry downloads and clean Linux runtime tests passed/);
+  assert.doesNotMatch(full,/npm public install smoke pending/);
   assert.match(full,/REGISTRY-PUBLISHING\.md/);
   assert.doesNotMatch(full,/<script|npm install tg-sandbox|pip install tg-sandbox/i);
   const headers=await readFile(join(out,'_headers'),'utf8');

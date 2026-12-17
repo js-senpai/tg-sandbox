@@ -11,7 +11,8 @@ test('product tour and integration storytelling are static, truthful and navigab
   assert.match(html,/STUDIO CONCEPT/i);
   assert.match(html,/Conceptual configuration/);
   assert.match(html,/Examples above are conceptual/);
-  assert.match(html,/Registry packages are not released/);
+  assert.match(html,/Both RC1 registry downloads and clean Linux runtime tests passed/);
+  assert.match(html,/Native binaries are not released/);
   assert.match(html,/No MCP calls are executed/);
   assert.match(html,/href="\/#studio-tour"/);
   assert.doesNotMatch(html.replace(/<script type="module" src="\/assets\/experience\.mjs"><\/script>/g,''),/<script|<iframe|<form\b/i);
