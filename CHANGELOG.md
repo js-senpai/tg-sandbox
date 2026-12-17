@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — 2026-12-17
+- Verify both published RC1 source wrappers by public SHA-256, clean Linux installation and runtime smoke; document exact install commands (site CI pending).
 - Record successful first PyPI upload and npm staging; prepare read-only registry download verification and align public status (CI pending).
 - Prepare owner-authorized protected first source-wrapper registry submission (CI and actual upload pending).
 - Document verified source-wrapper candidates and proposed GitHub-only publishing setup on the site, README and maintainer guide; preserve source installation and unpublished status (CI pending).
