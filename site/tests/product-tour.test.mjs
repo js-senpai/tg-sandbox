@@ -10,7 +10,8 @@ test('product tour and integration storytelling are static, truthful and navigab
   for(const id of ['studio-chat','studio-inspector','studio-business']) assert.ok(html.includes('id="'+id+'"'),id);
   assert.match(html,/STUDIO CONCEPT/i);
   assert.match(html,/Conceptual configuration/);
-  assert.match(html,/No released SDK syntax/);
+  assert.match(html,/Examples above are conceptual/);
+  assert.match(html,/Registry packages are not released/);
   assert.match(html,/No MCP calls are executed/);
   assert.match(html,/href="\/#studio-tour"/);
   assert.doesNotMatch(html.replace(/<script type="module" src="\/assets\/experience\.mjs"><\/script>/g,''),/<script|<iframe|<form\b/i);
