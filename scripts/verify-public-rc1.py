@@ -1,7 +1,9 @@
 """Read-only verification of the exact first RC1 registry downloads."""
+import argparse
 import hashlib
 import io
 import json
+from pathlib import Path
 import tarfile
 import urllib.error
 import urllib.parse
@@ -31,7 +33,7 @@ def get(url, host):
         return data
 
 
-def verify_python():
+def verify_python(wheel_out=None):
     meta = json.loads(get("https://pypi.org/pypi/tg-sandbox/0.1.0rc1/json", "pypi.org"))
     require(meta["info"]["name"] == "tg-sandbox" and meta["info"]["version"] == "0.1.0rc1", "Wrong PyPI project/version")
     urls = meta["urls"]
@@ -46,6 +48,10 @@ def verify_python():
         required = {"tg_sandbox/__init__.py", prefix + "METADATA", prefix + "WHEEL", prefix + "RECORD", prefix + "top_level.txt"}
         licenses = set(names) & {prefix + "LICENSE", prefix + "licenses/LICENSE"}
         require(len(names) == len(set(names)) and len(licenses) == 1 and set(names) == required | licenses, "Unexpected wheel members")
+    if wheel_out is not None:
+        require(wheel_out.name == WHEEL, "Unexpected wheel output filename")
+        with wheel_out.open("xb") as file:
+            file.write(data)
     print("PYPI_PUBLIC_DOWNLOAD_VERIFIED sha256=" + PY_SHA, flush=True)
 
 
@@ -76,6 +82,9 @@ def verify_npm():
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--wheel-out", type=Path, help="Save only the hash-verified public PyPI wheel for isolated install testing")
+    args = parser.parse_args()
     verify_npm()
-    verify_python()
+    verify_python(args.wheel_out)
     print("Read-only registry observations complete. No package code executed or publication attempted.", flush=True)

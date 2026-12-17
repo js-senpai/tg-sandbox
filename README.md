@@ -6,7 +6,7 @@
 
 TG Sandbox is an independent, local-first Telegram Bot API emulator and developer toolkit designed for Python, Node.js, CI and AI-assisted development.
 
-**Status: public source-only release candidate v0.1.0-rc.1.** Build the local Go runtime and use the Node.js or Python SDK from source. [PyPI RC1](https://pypi.org/project/tg-sandbox/0.1.0rc1/) upload succeeded; npm RC1 staged for owner approval ([release workflow](https://github.com/js-senpai/tg-sandbox/actions/runs/50045462654)). Public installation verification is pending. No precompiled binaries are distributed. See [release checklist](docs/RELEASE-CHECKLIST.md) for remaining distribution gates.
+**Status: public source-only release candidate v0.1.0-rc.1.** Build the local Go runtime and use the Node.js or Python SDK from source. [PyPI RC1](https://pypi.org/project/tg-sandbox/0.1.0rc1/) public download and SHA-256 verified; npm RC1 staged for owner approval ([release workflow](https://github.com/js-senpai/tg-sandbox/actions/runs/50045462654)). Public installation verification is pending. No precompiled binaries are distributed. See [release checklist](docs/RELEASE-CHECKLIST.md) for remaining distribution gates.
 
 - [Product specification](docs/PRODUCT.md)
 - [Architecture](docs/ARCHITECTURE.md)
@@ -31,7 +31,7 @@ Open the printed local Studio URL and use the synthetic control key. See [local 
 
 ## Node.js and Python source SDKs
 
-See [SDK development and packaging guide](docs/SDK.md). Native Node.js and Python wrappers can start and attach to the same Go runtime; platform packages are built and tested on CI runners; only SDK hash manifests are retained. Build the runtime locally and use the source SDKs. See [source release preparation](docs/SOURCE-RELEASE.md). The exact source-wrapper candidates passed [three-platform build and offline installation tests](https://github.com/js-senpai/tg-sandbox/actions/runs/50045462654). They require a separately built Go runtime. The first PyPI upload succeeded and npm staging awaits approval; do not repeat the initial upload. See [maintainer publishing setup](docs/REGISTRY-PUBLISHING.md) for verification and next steps.
+See [SDK development and packaging guide](docs/SDK.md). Native Node.js and Python wrappers can start and attach to the same Go runtime; platform packages are built and tested on CI runners; only SDK hash manifests are retained. Build the runtime locally and use the source SDKs. See [source release preparation](docs/SOURCE-RELEASE.md). The exact source-wrapper candidates passed [three-platform build and offline installation tests](https://github.com/js-senpai/tg-sandbox/actions/runs/50045462654). They require a separately built Go runtime. The first PyPI upload succeeded and its public wheel hash was independently verified; npm staging awaits approval; do not repeat the initial upload. See [maintainer publishing setup](docs/REGISTRY-PUBLISHING.md) for verification and next steps.
 
 ## Preview the website
 

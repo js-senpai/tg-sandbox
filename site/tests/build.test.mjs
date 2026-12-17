@@ -48,7 +48,7 @@ test('plain-text knowledge is linked, bounded to tested scope, and preview canno
   assert.match(index,/https:\/\/example.com\/llms-full\.txt/);
   for(const word of ['Telegraf','4.16.3','grammY','1.35.0','aiogram','3.34.0','22.4','MTProto','v0.1.0-rc.1','not released','no real money'])assert.ok(full.toLowerCase().includes(word.toLowerCase()),word);
   assert.match(full,/Source-wrapper candidates for npm/);
-  assert.match(full,/PyPI RC1 upload succeeded; npm RC1 staged for approval/);
+  assert.match(full,/PyPI RC1 download verified; npm RC1 staged for approval/);
   assert.match(full,/Public installation verification is pending/);
   assert.match(full,/REGISTRY-PUBLISHING\.md/);
   assert.doesNotMatch(full,/<script|npm install tg-sandbox|pip install tg-sandbox/i);

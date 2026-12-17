@@ -47,7 +47,8 @@ test('registry preparation is discoverable without claiming availability',()=>{
  const intro=pages.find(p=>p.path==='/docs/');
  assert.match(intro.body,/id="registry-release"/);
  assert.match(intro.body,/CI-tested on Linux, macOS and Windows; explicit local runtime required/);
- assert.match(intro.body,/PyPI 0\.1\.0rc1<\/a> upload succeeded/);
+ assert.match(intro.body,/PyPI 0\.1\.0rc1<\/a> upload succeeded and the public wheel hash was/);
+ assert.match(intro.body,/independently verified/);
  assert.match(intro.body,/npm 0\.1\.0-rc\.1 was staged for owner approval/);
  assert.match(intro.body,/Public installation verification is pending/);
  assert.match(intro.body,/REGISTRY-PUBLISHING\.md/);
