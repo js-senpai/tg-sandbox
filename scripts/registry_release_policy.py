@@ -51,22 +51,31 @@ def policy(tag, sha, mode, stable_confirmed=False):
     return {**result, "source_sha": sha, "mode": mode}
 
 
+def verify_checkout(event, tag, sha, mode, actual, workflow_sha):
+    require(actual == workflow_sha == sha, "Source SHA must equal the immutable workflow checkout")
+    if event == "pull_request":
+        require(tag == "v0.1.0-rc.2" and mode == "build-only",
+                "PR uses a nonpublishing version-mapping fixture, never selects release source")
+    else:
+        require(event == "workflow_dispatch", "Unexpected workflow event")
+
+
 def prepare(tag, sha, mode, stable_confirmed):
     result = policy(tag, sha, mode, stable_confirmed)
     event = os.environ.get("GITHUB_EVENT_NAME")
-    if event == "pull_request":
-        require(tag == RC1_TAG and mode == "build-only", "PR is build-only against RC1")
-    else:
+    # The checkout action uses its own workflow commit, never a user input or job output.
+    actual = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+    verify_checkout(event, tag, sha, mode, actual, os.environ.get("GITHUB_SHA"))
+    if event != "pull_request":
         require(event == "workflow_dispatch" and os.environ.get("GITHUB_REPOSITORY") == "js-senpai/tg-sandbox"
                 and os.environ.get("GITHUB_REF") == "refs/heads/main"
                 and os.environ.get("TG_REF_PROTECTED") == "true", "Manual release requires protected main")
-    actual = subprocess.check_output(["git", "rev-parse", "--verify", "refs/tags/" + tag + "^{commit}"], text=True).strip()
-    require(actual == sha, "Source tag does not match expected commit")
-    subprocess.run(["git", "merge-base", "--is-ancestor", sha, os.environ["GITHUB_SHA"]], check=True)
+        tagged = subprocess.check_output(["git", "rev-parse", "--verify", "refs/tags/" + tag + "^{commit}"], text=True).strip()
+        require(tagged == actual, "Source tag must point to the exact workflow checkout")
     with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
         for key, value in result.items():
             output.write(f"{key}={value}\n")
-    print("Verified exact source tag, commit and release policy. No publication.")
+    print("Verified fixed workflow checkout and release policy. PR version is only a fixture. No publication.")
 
 
 def verify_artifacts(root, result):
@@ -145,6 +154,21 @@ class TestPolicy(unittest.TestCase):
         policy("v0.1.0", "a" * 40, "publish-both", True)
         with self.assertRaises(ValueError):
             policy("v0.1.0-rc.2", "bad", "stage-npm")
+
+    def test_checkout_cannot_be_selected_by_input(self):
+        sha = "a" * 40
+        verify_checkout("workflow_dispatch", "v0.1.0-rc.2", sha, "build-only", sha, sha)
+        verify_checkout("pull_request", "v0.1.0-rc.2", sha, "build-only", sha, sha)
+        with self.assertRaises(ValueError):
+            verify_checkout("workflow_dispatch", "v0.1.0-rc.2", "b" * 40, "build-only", sha, sha)
+        with self.assertRaises(ValueError):
+            verify_checkout("workflow_dispatch", "v0.1.0-rc.2", sha, "build-only", sha, "b" * 40)
+        with self.assertRaises(ValueError):
+            verify_checkout("pull_request", "v0.1.0-rc.2", sha, "stage-npm", sha, sha)
+        with self.assertRaises(ValueError):
+            verify_checkout("pull_request", RC1_TAG, sha, "build-only", sha, sha)
+        with self.assertRaises(ValueError):
+            verify_checkout("push", "v0.1.0-rc.2", sha, "build-only", sha, sha)
 
     def test_exact_artifact_set_and_digest(self):
         result = policy("v0.1.0-rc.2", "a" * 40, "stage-npm")

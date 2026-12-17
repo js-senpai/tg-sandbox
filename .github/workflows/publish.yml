@@ -8,17 +8,15 @@ on:
   workflow_dispatch:
     inputs:
       source_tag:
-        description: 'Exact approved source tag: vMAJOR.MINOR.PATCH or vMAJOR.MINOR.PATCH-rc.N'
+        description: 'Exact approved tag on the current protected main commit (vMAJOR.MINOR.PATCH[-rc.N])'
         type: string
-        default: v0.1.0-rc.1
         required: true
       expected_sha:
-        description: Full immutable source commit (must be reachable from protected main)
+        description: Full SHA of the current protected main commit, matching the tag and workflow run
         type: string
-        default: b24f0e640fd1474901c87eba1a615df4637c7b4e
         required: true
       mode:
-        description: Explicit release operation (default never uploads; RC1 already published)
+        description: Explicit release operation (default never uploads; RC1 upload blocked)
         type: choice
         options:
           - build-only
@@ -59,11 +57,11 @@ jobs:
         with:
           python-version: '3.12'
       - run: python scripts/registry_release_policy.py --self-test
-      - name: Verify release request and source ancestry
+      - name: Verify release request against the workflow checkout
         id: policy
         env:
-          TAG: ${{ github.event_name == 'pull_request' && 'v0.1.0-rc.1' || inputs.source_tag }}
-          SHA: ${{ github.event_name == 'pull_request' && 'b24f0e640fd1474901c87eba1a615df4637c7b4e' || inputs.expected_sha }}
+          TAG: ${{ github.event_name == 'pull_request' && 'v0.1.0-rc.2' || inputs.source_tag }}
+          SHA: ${{ github.event_name == 'pull_request' && github.sha || inputs.expected_sha }}
           MODE: ${{ github.event_name == 'pull_request' && 'build-only' || inputs.mode }}
           STABLE: ${{ inputs.confirm_stable && 'true' || 'false' }}
           TG_REF_PROTECTED: ${{ github.ref_protected }}
@@ -80,32 +78,26 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          ref: ${{ needs.prepare.outputs.source_sha }}
-          path: release-source
-          persist-credentials: false
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12'
-      - name: Copy reviewed build policy into exact source checkout
+      - name: Verify fixed workflow checkout; inputs never select executable source
         shell: bash
         env:
           EXPECTED_SHA: ${{ needs.prepare.outputs.source_sha }}
         run: |
           set -euo pipefail
-          test "$(git -C release-source rev-parse HEAD)" = "$EXPECTED_SHA"
-          cp scripts/registry-preflight.py scripts/registry_release_policy.py release-source/scripts/
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$GITHUB_SHA" = "$EXPECTED_SHA"
       - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
-          go-version-file: release-source/go.mod
+          go-version-file: go.mod
           cache: false
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
       - run: python -m pip install setuptools==75.8.0 wheel==0.45.1
       - name: Build and test exact source-wrapper candidates
-        working-directory: release-source
         shell: bash
         env:
           TAG: ${{ needs.prepare.outputs.source_tag }}
@@ -113,7 +105,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: registry-release-manifest-${{ matrix.os }}
-          path: release-source/dist/registry-preflight/manifest.json
+          path: dist/registry-preflight/manifest.json
           if-no-files-found: error
           retention-days: 7
       - name: Retain exact tested source-only Linux archives for explicit publication
@@ -122,9 +114,9 @@ jobs:
         with:
           name: tested-source-wrappers
           path: |
-            release-source/dist/registry-preflight/${{ needs.prepare.outputs.npm_file }}
-            release-source/dist/registry-preflight/${{ needs.prepare.outputs.python_file }}
-            release-source/dist/registry-preflight/manifest.json
+            dist/registry-preflight/${{ needs.prepare.outputs.npm_file }}
+            dist/registry-preflight/${{ needs.prepare.outputs.python_file }}
+            dist/registry-preflight/manifest.json
           if-no-files-found: error
           retention-days: 2
 
@@ -140,7 +132,6 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
@@ -181,7 +172,6 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
@@ -213,7 +203,6 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: ${{ github.sha }}
           persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
