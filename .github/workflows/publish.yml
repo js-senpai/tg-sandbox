@@ -1,13 +1,14 @@
-name: Publish packages (build only)
+name: Publish packages (RC1)
 on:
   pull_request:
     paths:
       - '.github/workflows/publish.yml'
       - 'scripts/registry-readiness.py'
+      - 'scripts/registry-preflight.py'
   workflow_dispatch:
     inputs:
       source_tag:
-        description: Approved source-only release (no registry publication)
+        description: Approved source-only release
         type: choice
         options:
           - v0.1.0-rc.1
@@ -18,10 +19,21 @@ on:
         type: string
         default: b24f0e640fd1474901c87eba1a615df4637c7b4e
         required: true
+      mode:
+        description: Explicit release operation (default does not upload)
+        type: choice
+        options:
+          - build-only
+          - stage-npm
+          - testpypi
+          - publish-pypi
+          - publish-both
+        default: build-only
+        required: true
 permissions:
   contents: read
 concurrency:
-  group: registry-readiness-${{ github.ref }}
+  group: registry-rc1-${{ github.ref }}
   cancel-in-progress: false
 jobs:
   registry-readiness:
@@ -43,18 +55,26 @@ jobs:
           if-no-files-found: error
           retention-days: 7
   build-only:
-    if: github.event_name == 'workflow_dispatch'
     needs: registry-readiness
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     steps:
-      - name: Require protected main and expected repository
+      - name: Require protected main and expected repository for manual builds
+        if: github.event_name == 'workflow_dispatch'
+        shell: bash
         env:
           WORKFLOW_REF: ${{ github.ref }}
           REPOSITORY: ${{ github.repository }}
+          PROTECTED: ${{ github.ref_protected }}
         run: |
+          set -euo pipefail
           test "$WORKFLOW_REF" = refs/heads/main
           test "$REPOSITORY" = js-senpai/tg-sandbox
+          test "$PROTECTED" = true
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
@@ -68,9 +88,11 @@ jobs:
           python-version: '3.12'
       - name: Verify immutable RC1 checkout before executing build
         env:
-          SOURCE_TAG: ${{ inputs.source_tag }}
-          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          SOURCE_TAG: ${{ github.event_name == 'pull_request' && 'v0.1.0-rc.1' || inputs.source_tag }}
+          EXPECTED_SHA: ${{ github.event_name == 'pull_request' && 'b24f0e640fd1474901c87eba1a615df4637c7b4e' || inputs.expected_sha }}
+        shell: bash
         run: |
+          set -euo pipefail
           actual_sha="$(git -C release-source rev-parse HEAD)"
           python scripts/registry-readiness.py --verify-source "$SOURCE_TAG" "$EXPECTED_SHA" "$actual_sha"
           cp scripts/registry-preflight.py release-source/scripts/registry-preflight.py
@@ -82,12 +104,173 @@ jobs:
         with:
           node-version: '22'
       - run: python -m pip install setuptools==75.8.0 wheel==0.45.1
-      - run: python scripts/registry-preflight.py
+      - run: python scripts/registry-preflight.py --release-candidate
         working-directory: release-source
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: registry-release-build-only-manifest
+          name: registry-release-manifest-${{ matrix.os }}
           path: release-source/dist/registry-preflight/manifest.json
           if-no-files-found: error
           retention-days: 7
-      - run: echo 'Build-only release preparation complete. No package upload or registry publication.'
+      - name: Retain exact tested source wrappers only for an explicit manual upload
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.mode != 'build-only' && matrix.os == 'ubuntu-latest'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: rc1-tested-source-wrappers
+          path: |
+            release-source/dist/registry-preflight/tg-sandbox-0.1.0-rc.1.tgz
+            release-source/dist/registry-preflight/tg_sandbox-0.1.0rc1-py3-none-any.whl
+            release-source/dist/registry-preflight/manifest.json
+          if-no-files-found: error
+          retention-days: 2
+
+  stage-npm:
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'js-senpai/tg-sandbox' && github.ref == 'refs/heads/main' && github.ref_protected && (inputs.mode == 'stage-npm' || inputs.mode == 'publish-both')
+    needs: build-only
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: npm-publish
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: rc1-tested-source-wrappers
+          path: verified
+      - name: Verify exact tested artifact and unclaimed registry name
+        env:
+          FILE: tg-sandbox-0.1.0-rc.1.tgz
+          REGISTRY_URL: https://registry.npmjs.org/tg-sandbox
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, shutil, urllib.error, urllib.request
+          root = pathlib.Path("verified")
+          expected = {"manifest.json", "tg-sandbox-0.1.0-rc.1.tgz", "tg_sandbox-0.1.0rc1-py3-none-any.whl"}
+          if {p.name for p in root.iterdir()} != expected or not all(p.is_file() and not p.is_symlink() for p in root.iterdir()):
+              raise SystemExit("Unexpected artifact members")
+          manifest = json.loads((root / "manifest.json").read_text())
+          if manifest["commit"] != "b24f0e640fd1474901c87eba1a615df4637c7b4e" or manifest.get("release_candidate") is not True or manifest["publication"] != "disabled":
+              raise SystemExit("Unexpected build identity")
+          if set(manifest["artifacts"]) != expected - {"manifest.json"}:
+              raise SystemExit("Unexpected package set")
+          for name, digest in manifest["artifacts"].items():
+              if hashlib.sha256((root / name).read_bytes()).hexdigest() != digest:
+                  raise SystemExit("Artifact hash mismatch")
+          try:
+              with urllib.request.urlopen(os.environ["REGISTRY_URL"], timeout=20):
+                  raise SystemExit("Registry project already exists; verify ownership separately")
+          except urllib.error.HTTPError as error:
+              if error.code != 404:
+                  raise
+          print("Exact source-wrapper hashes verified.")
+          PY
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+          registry-url: https://registry.npmjs.org
+      - name: Install staged-publishing CLI
+        run: npm install --global npm@11.15.0 --ignore-scripts --no-audit --no-fund
+      - name: Stage the exact verified prerelease
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          test -n "$NODE_AUTH_TOKEN" || { echo 'Missing npm-publish NPM_TOKEN'; exit 1; }
+          npm stage publish ./verified/tg-sandbox-0.1.0-rc.1.tgz --tag next --access public --ignore-scripts
+      - run: echo 'Review and approve the staged version with MFA on npmjs.com. Staging alone is not a published release.'
+
+  testpypi:
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'js-senpai/tg-sandbox' && github.ref == 'refs/heads/main' && github.ref_protected && inputs.mode == 'testpypi'
+    needs: build-only
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: testpypi
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: rc1-tested-source-wrappers
+          path: verified
+      - name: Verify exact tested artifact and unclaimed registry name
+        env:
+          FILE: tg_sandbox-0.1.0rc1-py3-none-any.whl
+          REGISTRY_URL: https://test.pypi.org/pypi/tg-sandbox/json
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, shutil, urllib.error, urllib.request
+          root = pathlib.Path("verified")
+          expected = {"manifest.json", "tg-sandbox-0.1.0-rc.1.tgz", "tg_sandbox-0.1.0rc1-py3-none-any.whl"}
+          if {p.name for p in root.iterdir()} != expected or not all(p.is_file() and not p.is_symlink() for p in root.iterdir()):
+              raise SystemExit("Unexpected artifact members")
+          manifest = json.loads((root / "manifest.json").read_text())
+          if manifest["commit"] != "b24f0e640fd1474901c87eba1a615df4637c7b4e" or manifest.get("release_candidate") is not True or manifest["publication"] != "disabled":
+              raise SystemExit("Unexpected build identity")
+          if set(manifest["artifacts"]) != expected - {"manifest.json"}:
+              raise SystemExit("Unexpected package set")
+          for name, digest in manifest["artifacts"].items():
+              if hashlib.sha256((root / name).read_bytes()).hexdigest() != digest:
+                  raise SystemExit("Artifact hash mismatch")
+          try:
+              with urllib.request.urlopen(os.environ["REGISTRY_URL"], timeout=20):
+                  raise SystemExit("Registry project already exists; verify ownership separately")
+          except urllib.error.HTTPError as error:
+              if error.code != 404:
+                  raise
+          pathlib.Path("publish-dist").mkdir()
+          shutil.copyfile(root / os.environ["FILE"], pathlib.Path("publish-dist") / os.environ["FILE"])
+          PY
+      - name: Upload the verified wheel using Trusted Publishing
+        uses: pypa/gh-action-pypi-publish@ed0c53931b1dc9bd32cbe73a98c7f6766f8a527e # v1.13.0
+        with:
+          packages-dir: publish-dist/
+          repository-url: https://test.pypi.org/legacy/
+          skip-existing: false
+
+  publish-pypi:
+    if: github.event_name == 'workflow_dispatch' && github.repository == 'js-senpai/tg-sandbox' && github.ref == 'refs/heads/main' && github.ref_protected && (inputs.mode == 'publish-pypi' || inputs.mode == 'publish-both')
+    needs: build-only
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: pypi
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: rc1-tested-source-wrappers
+          path: verified
+      - name: Verify exact tested artifact and unclaimed registry name
+        env:
+          FILE: tg_sandbox-0.1.0rc1-py3-none-any.whl
+          REGISTRY_URL: https://pypi.org/pypi/tg-sandbox/json
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, shutil, urllib.error, urllib.request
+          root = pathlib.Path("verified")
+          expected = {"manifest.json", "tg-sandbox-0.1.0-rc.1.tgz", "tg_sandbox-0.1.0rc1-py3-none-any.whl"}
+          if {p.name for p in root.iterdir()} != expected or not all(p.is_file() and not p.is_symlink() for p in root.iterdir()):
+              raise SystemExit("Unexpected artifact members")
+          manifest = json.loads((root / "manifest.json").read_text())
+          if manifest["commit"] != "b24f0e640fd1474901c87eba1a615df4637c7b4e" or manifest.get("release_candidate") is not True or manifest["publication"] != "disabled":
+              raise SystemExit("Unexpected build identity")
+          if set(manifest["artifacts"]) != expected - {"manifest.json"}:
+              raise SystemExit("Unexpected package set")
+          for name, digest in manifest["artifacts"].items():
+              if hashlib.sha256((root / name).read_bytes()).hexdigest() != digest:
+                  raise SystemExit("Artifact hash mismatch")
+          try:
+              with urllib.request.urlopen(os.environ["REGISTRY_URL"], timeout=20):
+                  raise SystemExit("Registry project already exists; verify ownership separately")
+          except urllib.error.HTTPError as error:
+              if error.code != 404:
+                  raise
+          pathlib.Path("publish-dist").mkdir()
+          shutil.copyfile(root / os.environ["FILE"], pathlib.Path("publish-dist") / os.environ["FILE"])
+          PY
+      - name: Upload the verified wheel using Trusted Publishing
+        uses: pypa/gh-action-pypi-publish@ed0c53931b1dc9bd32cbe73a98c7f6766f8a527e # v1.13.0
+        with:
+          packages-dir: publish-dist/
+          skip-existing: false

@@ -1,4 +1,5 @@
 """Build and test source-only registry candidates. Never upload or publish packages."""
+import argparse
 import hashlib
 import json
 import os
@@ -54,7 +55,7 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def inspect_npm(archive, expected):
+def inspect_npm(archive, expected, release_candidate=False):
     with tarfile.open(archive, "r:gz") as tar:
         members = tar.getmembers()
         require(all(m.isfile() for m in members), "npm archive contains non-file entries")
@@ -63,7 +64,7 @@ def inspect_npm(archive, expected):
         for member in members:
             require(tar.extractfile(member).read() == expected[member.name], "npm file differs from staging: " + member.name)
         meta = json.loads(expected["package/package.json"])
-        require(meta["name"] == "tg-sandbox" and meta["version"] == NPM_VERSION and meta["private"] is True, "Unexpected npm identity")
+        require(meta["name"] == "tg-sandbox" and meta["version"] == NPM_VERSION and meta["private"] is (not release_candidate), "Unexpected npm identity")
         require(not any(k in meta for k in ("dependencies", "optionalDependencies", "peerDependencies", "scripts", "bundledDependencies", "bundleDependencies")), "Unexpected npm dependencies or scripts")
 
 
@@ -88,6 +89,12 @@ def inspect_wheel(archive, source, license_bytes):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--release-candidate", action="store_true", help="Build publishable metadata; never upload")
+    args = parser.parse_args()
+    release_candidate = args.release_candidate
+    description = "Source-only SDK for TG Sandbox (RC1)" if release_candidate else "Unpublished source-only SDK candidate for TG Sandbox"
+    readme = README.replace("This is an unpublished source-wrapper-only release candidate.", "This is a source-wrapper-only release candidate.") if release_candidate else README
     require(not OUT.exists(), "Use a clean checkout; preflight output already exists")
     OUT.mkdir(parents=True)
     npm = shutil.which("npm")
@@ -106,27 +113,27 @@ def main():
         require((node_stage / "LICENSE").read_bytes() == license_bytes, "Node license mismatch")
         meta = json.loads((ROOT / "sdk" / "node" / "package.json").read_text())
         meta = {k: meta[k] for k in ("name", "main", "module", "types", "exports", "engines", "license")}
-        meta.update(version=NPM_VERSION, private=True, description="Unpublished source-only SDK candidate for TG Sandbox",
+        meta.update(version=NPM_VERSION, private=not release_candidate, description=description,
                     files=[*NPM_FILES, "README.md"], homepage="https://tg-sandbox.pages.dev/",
                     repository={"type": "git", "url": "git+https://github.com/js-senpai/tg-sandbox.git", "directory": "sdk/node"})
         (node_stage / "package.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
-        (node_stage / "README.md").write_text(README, encoding="utf-8")
+        (node_stage / "README.md").write_text(readme, encoding="utf-8")
         run([npm, "pack", "--ignore-scripts", "--pack-destination", OUT], node_stage, clean_env)
         tgz = OUT / ("tg-sandbox-" + NPM_VERSION + ".tgz")
-        inspect_npm(tgz, {"package/" + p.name: p.read_bytes() for p in node_stage.iterdir()})
+        inspect_npm(tgz, {"package/" + p.name: p.read_bytes() for p in node_stage.iterdir()}, release_candidate)
         python_stage = work / "python-stage"
         (python_stage / "tg_sandbox").mkdir(parents=True)
         source = (ROOT / "sdk" / "python" / "tg_sandbox" / "__init__.py").read_bytes()
         (python_stage / "tg_sandbox" / "__init__.py").write_bytes(source)
         (python_stage / "LICENSE").write_bytes(license_bytes)
-        (python_stage / "README.md").write_text(README, encoding="utf-8")
+        (python_stage / "README.md").write_text(readme, encoding="utf-8")
         python_meta = tomllib.loads((ROOT / "sdk" / "python" / "pyproject.toml").read_text(encoding="utf-8"))["project"]
         require(python_meta.get("dependencies") == [] and python_meta.get("optional-dependencies") == {"aiogram": ["aiogram>=3,<4"]},
                 "Source Python dependency declaration changed; review preflight metadata")
         (python_stage / "pyproject.toml").write_text(
             '[build-system]\nrequires = ["setuptools==75.8.0", "wheel==0.45.1"]\nbuild-backend = "setuptools.build_meta"\n\n'
             '[project]\nname = "tg-sandbox"\nversion = "' + PY_VERSION + '"\n'
-            'description = "Unpublished source-only SDK candidate for TG Sandbox"\nreadme = "README.md"\n'
+            'description = "' + description + '"\nreadme = "README.md"\n'
             'license = {text = "Apache-2.0"}\nrequires-python = ">=3.10"\ndependencies = []\n\n'
             '[project.optional-dependencies]\naiogram = ["aiogram>=3,<4"]\n\n'
             '[project.urls]\nHomepage = "https://tg-sandbox.pages.dev/"\nRepository = "https://github.com/js-senpai/tg-sandbox"\n\n'
@@ -180,6 +187,7 @@ with Sandbox.start(os.environ['PREFLIGHT_BINARY']) as s:
 """], work, smoke_env)
         manifest = {
             "mode": "source-wrapper-only; unpublished; no native runtime in packages",
+            "release_candidate": release_candidate,
             "commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
             "host": {"os": platform.system(), "arch": platform.machine(),
                      "python": platform.python_version(),
