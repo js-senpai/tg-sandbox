@@ -26,27 +26,20 @@ NPM_KEYWORDS = ("telegram", "telegram-bot", "telegram-bot-api", "bot-testing",
                 "emulator", "sandbox", "mock-server", "integration-testing",
                 "telegraf", "grammy", "mini-apps", "mcp", "ci")
 NPM_DESCRIPTION = "Local Telegram Bot API emulator and testing SDK for Node.js, TypeScript, CI and AI agents."
+PY_DESCRIPTION = "Local Telegram Bot API emulator and testing SDK for Python, aiogram, CI and AI agents."
+PY_KEYWORDS = ("telegram", "telegram-bot", "telegram-bot-api", "bot-testing", "emulator",
+               "sandbox", "mock-server", "integration-testing", "aiogram",
+               "python-telegram-bot", "mini-apps", "mcp", "ci")
+PY_CLASSIFIERS = ("Programming Language :: Python :: 3",
+                  "Topic :: Software Development :: Testing",
+                  "Topic :: Software Development :: Libraries :: Python Modules",
+                  "License :: OSI Approved :: Apache Software License")
+PY_URLS = {"Homepage": "https://tg-sandbox.pages.dev/",
+           "Documentation": "https://tg-sandbox.pages.dev/docs/installation/python/",
+           "Repository": "https://github.com/js-senpai/tg-sandbox",
+           "Issues": "https://github.com/js-senpai/tg-sandbox/issues"}
 NPM_VERSION = "0.1.0-rc.1"
 PY_VERSION = "0.1.0rc1"
-README = """# TG Sandbox — source SDK candidate
-
-This is an unpublished source-wrapper-only release candidate.
-No native runtime is included or downloaded. Build the Go runtime from the
-matching source release at https://github.com/js-senpai/tg-sandbox/releases/tag/v0.1.0-rc.1
-using go build -mod=readonly -o sandbox-sdk.exe ./cmd/sandbox.
-
-Node.js 22+: import { Sandbox } from 'tg-sandbox';
-use await Sandbox.start({binary: '/absolute/path/to/sandbox-sdk.exe'}).
-Python 3.10+: from tg_sandbox import Sandbox;
-use with Sandbox.start('/absolute/path/to/sandbox-sdk.exe') as sandbox.
-Always stop owned runtimes. Use synthetic credentials; never production tokens.
-Docs: https://tg-sandbox.pages.dev/docs/
-The optional Python aiogram extra retains the source SDK's dependency range.
-No full Telegram Bot API or MTProto parity is claimed.
-Project code: Apache-2.0. This wrapper does not distribute the Go executable.
-"""
-
-
 def require(condition, message):
     if not condition:
         raise RuntimeError(message)
@@ -73,6 +66,19 @@ def npm_readme(source_tag, release_candidate):
     return text
 
 
+def python_readme(source_tag, release_candidate):
+    template = (ROOT / "sdk" / "python" / "README.registry.md").read_text(encoding="utf-8")
+    version = release_versions(source_tag)["python_version"]
+    text = (template.replace("@PY_VERSION@", version)
+            .replace("@SOURCE_TAG@", source_tag)
+            .replace("@RELEASE_NOTE@", "Use the matching released source." if release_candidate
+                     else "Unpublished build-only candidate; installation instructions apply only after publication."))
+    require(not re.search(r"@[A-Z_]+@", text), "Unresolved Python README placeholder")
+    require("python -m pip install tg-sandbox==" + version in text, "Python README version mismatch")
+    require("git clone --branch " + source_tag + " " in text, "Python README source tag mismatch")
+    return text
+
+
 def inspect_npm(archive, expected, release_candidate=False):
     with tarfile.open(archive, "r:gz") as tar:
         members = tar.getmembers()
@@ -92,7 +98,7 @@ def inspect_npm(archive, expected, release_candidate=False):
                 and "## License" in readme and "tg-sandbox@" + NPM_VERSION in readme, "Incomplete npm README")
 
 
-def inspect_wheel(archive, source, license_bytes):
+def inspect_wheel(archive, source, license_bytes, readme):
     prefix = "tg_sandbox-" + PY_VERSION + ".dist-info/"
     required = {"tg_sandbox/__init__.py", prefix + "METADATA", prefix + "WHEEL", prefix + "RECORD", prefix + "top_level.txt"}
     with zipfile.ZipFile(archive) as wheel:
@@ -103,6 +109,15 @@ def inspect_wheel(archive, source, license_bytes):
         require(wheel.read(next(iter(license_names))) == license_bytes, "Python license mismatch")
         meta = BytesParser().parsebytes(wheel.read(prefix + "METADATA"))
         require(meta["Name"] == "tg-sandbox" and meta["Version"] == PY_VERSION and meta["License"] == "Apache-2.0", "Unexpected Python identity")
+        require(meta["Summary"] == PY_DESCRIPTION, "Unexpected Python summary")
+        require(meta["Description-Content-Type"] == "text/markdown", "Python description must be Markdown")
+        payload = meta.get_payload(decode=True).decode("utf-8").replace("\r\n", "\n")
+        require(payload.strip() == readme.strip() and "## Quick start" in payload
+                and "## License" in payload, "Python wheel description differs from README")
+        require(set(re.split(r"[,\s]+", meta["Keywords"])) == set(PY_KEYWORDS), "Unexpected Python keywords")
+        require(set(meta.get_all("Classifier", [])) == set(PY_CLASSIFIERS), "Unexpected Python classifiers")
+        require(set(meta.get_all("Project-URL", [])) == {name + ", " + url for name, url in PY_URLS.items()},
+                "Unexpected Python project links")
         requirements = meta.get_all("Requires-Dist", [])
         require(meta.get_all("Provides-Extra", []) == ["aiogram"], "Unexpected Python extras")
         require(len(requirements) == 1 and re.fullmatch(
@@ -121,9 +136,7 @@ def main():
     versions = release_versions(args.source_tag)
     NPM_VERSION, PY_VERSION = versions["npm_version"], versions["python_version"]
     release_candidate = args.release_candidate
-    description = "Source-only SDK for TG Sandbox " + NPM_VERSION if release_candidate else "Unpublished source-only SDK candidate for TG Sandbox"
-    readme = README.replace("This is an unpublished source-wrapper-only release candidate.", "This is a source-wrapper-only release candidate.") if release_candidate else README
-    readme = readme.replace("/tag/v0.1.0-rc.1", "/tag/" + args.source_tag)
+    readme = python_readme(args.source_tag, release_candidate)
     require(not OUT.exists(), "Use a clean checkout; preflight output already exists")
     OUT.mkdir(parents=True)
     npm = shutil.which("npm")
@@ -163,15 +176,18 @@ def main():
         (python_stage / "pyproject.toml").write_text(
             '[build-system]\nrequires = ["setuptools==75.8.0", "wheel==0.45.1"]\nbuild-backend = "setuptools.build_meta"\n\n'
             '[project]\nname = "tg-sandbox"\nversion = "' + PY_VERSION + '"\n'
-            'description = "' + description + '"\nreadme = "README.md"\n'
+            'description = ' + json.dumps(PY_DESCRIPTION) + '\n'
+            'readme = {file = "README.md", content-type = "text/markdown"}\n'
+            'keywords = ' + json.dumps(list(PY_KEYWORDS)) + '\n'
+            'classifiers = ' + json.dumps(list(PY_CLASSIFIERS)) + '\n'
             'license = {text = "Apache-2.0"}\nrequires-python = ">=3.10"\ndependencies = []\n\n'
             '[project.optional-dependencies]\naiogram = ["aiogram>=3,<4"]\n\n'
-            '[project.urls]\nHomepage = "https://tg-sandbox.pages.dev/"\nRepository = "https://github.com/js-senpai/tg-sandbox"\n\n'
+            '[project.urls]\n' + ''.join(name + ' = ' + json.dumps(url) + '\n' for name, url in PY_URLS.items()) + '\n'
             '[tool.setuptools.packages.find]\ninclude = ["tg_sandbox"]\n',
             encoding="utf-8")
         run([sys.executable, "-m", "pip", "wheel", "--no-deps", "--no-build-isolation", "--wheel-dir", OUT, python_stage], work, clean_env)
         wheel = OUT / ("tg_sandbox-" + PY_VERSION + "-py3-none-any.whl")
-        inspect_wheel(wheel, source, license_bytes)
+        inspect_wheel(wheel, source, license_bytes, readme)
         require({p.name for p in OUT.iterdir()} == {tgz.name, wheel.name}, "Unexpected output artifacts")
         # Build the runtime for local smoke testing only; never copy it into either archive.
         binary = work / "sandbox-sdk.exe"
@@ -219,6 +235,11 @@ with Sandbox.start(os.environ['PREFLIGHT_BINARY']) as s:
     assert s.bot_api('getMe')['is_bot']
     s.send_message('/start')
     assert [m['text'] for m in s.messages()] == ['/start']
+    updates = s.bot_api('getUpdates', timeout=0)
+    incoming = updates[0]['message']
+    assert incoming['text'] == '/start'
+    s.bot_api('sendMessage', chat_id=incoming['chat']['id'], text='Hello from the local sandbox!')
+    assert [m['text'] for m in s.messages()] == ['/start', 'Hello from the local sandbox!']
 """], work, smoke_env)
         manifest = {
             "mode": "source-wrapper-only; unpublished; no native runtime in packages",
