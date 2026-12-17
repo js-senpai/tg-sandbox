@@ -14,6 +14,7 @@ import tempfile
 import tomllib
 import zipfile
 from email.parser import BytesParser
+from registry_release_policy import release_versions, RC1_TAG
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "dist" / "registry-preflight"
@@ -89,12 +90,17 @@ def inspect_wheel(archive, source, license_bytes):
 
 
 def main():
+    global NPM_VERSION, PY_VERSION
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--release-candidate", action="store_true", help="Build publishable metadata; never upload")
+    parser.add_argument("--source-tag", default=RC1_TAG, help="Validated source release tag; default preserves RC1 preflight")
     args = parser.parse_args()
+    versions = release_versions(args.source_tag)
+    NPM_VERSION, PY_VERSION = versions["npm_version"], versions["python_version"]
     release_candidate = args.release_candidate
-    description = "Source-only SDK for TG Sandbox (RC1)" if release_candidate else "Unpublished source-only SDK candidate for TG Sandbox"
+    description = "Source-only SDK for TG Sandbox " + NPM_VERSION if release_candidate else "Unpublished source-only SDK candidate for TG Sandbox"
     readme = README.replace("This is an unpublished source-wrapper-only release candidate.", "This is a source-wrapper-only release candidate.") if release_candidate else README
+    readme = readme.replace("/tag/v0.1.0-rc.1", "/tag/" + args.source_tag)
     require(not OUT.exists(), "Use a clean checkout; preflight output already exists")
     OUT.mkdir(parents=True)
     npm = shutil.which("npm")
@@ -188,6 +194,9 @@ with Sandbox.start(os.environ['PREFLIGHT_BINARY']) as s:
         manifest = {
             "mode": "source-wrapper-only; unpublished; no native runtime in packages",
             "release_candidate": release_candidate,
+            "source_tag": args.source_tag,
+            "npm_version": NPM_VERSION,
+            "python_version": PY_VERSION,
             "commit": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
             "host": {"os": platform.system(), "arch": platform.machine(),
                      "python": platform.python_version(),
