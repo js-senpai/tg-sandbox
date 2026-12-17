@@ -1,6 +1,7 @@
 # Changelog
 
-## Unreleased — 2026-12-16
+## Unreleased — 2026-12-17
+- Document verified source-wrapper candidates and proposed GitHub-only publishing setup on the site, README and maintainer guide; preserve source installation and unpublished status (CI pending).
 - Align public site, README, source quickstarts and developer knowledge with published source-only RC1; document registry release gates (verification pending).
 
 ## v0.1.0-rc.1 — 2026-12-16

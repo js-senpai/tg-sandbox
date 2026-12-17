@@ -1,0 +1,9 @@
+# Public release information refresh — 2026-12-17
+
+Owner requested an English documentation and website update while registry publication remains pending. Base: 62e7f11e8197394a59b52a926d77d6efa11225bd, active PR #7 targeting main, merged preflight baseline 507c57834e3ce71394483a9353e598acb6e5f98b.
+
+Scope: existing landing FAQ/roadmap, introduction and Node.js/Python installation pages, plain-text knowledge, README, maintainer publishing guide, tests and handoff. Preserve Relay visual design, source tag, all existing routes, runtime and SDK code, release permissions and private package flags. No registry upload, name reservation, credentials, automatic deployment or new license audit.
+
+Acceptance: distinguish available source RC1, tested unpublished wrappers, proposed native distribution and future protected publish jobs. Link actual CI and official registry instructions. No registry installation commands before verified publication. Document manual main-only build flow, OIDC configuration, npm first-package staging and PyPI pending publisher; clearly mark unimplemented publication. Preserve static, accessible, crawlable pages and LLM knowledge. Add failing-on-old-content regression tests, run site tests and static preflight in CI; check all required PR workflows and exact SHA before protected merge. Deploy only reviewed static output to existing Cloudflare Pages project, keeping automatic deployment disabled; verify live docs, home, canonical, sitemap and plain-text guide. Rollback: prior Pages deployment and revert scoped content if necessary.
+
+Progress: scoped edits prepared as one commit on active PR #7 because previous macOS job 154190558927 was cancelled and a fresh full matrix is needed for the owner-requested content change. Local repository clone blocked by DNS; no local complete site test or independent review claimed. CI and live deployment pending.
