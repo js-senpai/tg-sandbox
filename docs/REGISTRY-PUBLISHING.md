@@ -1,6 +1,6 @@
 # Registry publishing through GitHub Actions
 
-**Current status (2026-12-17):** source RC1 and both source-wrapper SDKs are public. [First submission](https://github.com/js-senpai/tg-sandbox/actions/runs/50045462654); [public downloads and clean Linux runtime tests](https://github.com/js-senpai/tg-sandbox/actions/runs/50051336121). [npm 0.1.0-rc.1](https://www.npmjs.com/package/tg-sandbox/v/0.1.0-rc.1) · [PyPI 0.1.0rc1](https://pypi.org/project/tg-sandbox/0.1.0rc1/). Native redistribution remains blocked. Never repeat the first upload.
+**Current status (2026-12-17):** source RC1 and both source-wrapper SDKs are public. [First submission](https://github.com/js-senpai/tg-sandbox/actions/runs/50045462654); [public downloads and clean Linux runtime tests](https://github.com/js-senpai/tg-sandbox/actions/runs/50051336121). [npm 0.1.0-rc.1](https://www.npmjs.com/package/tg-sandbox/v/0.1.0-rc.1) · [PyPI 0.1.0rc1](https://pypi.org/project/tg-sandbox/0.1.0rc1/). Native redistribution remains blocked. Never repeat the first upload. PR #10 is merged at 4aa3d2e; all 12 PR checks and 10 post-merge workflows passed. Build-only CI does not establish npm-side OIDC authentication.
 
 ## Trusted publisher setup for future releases
 
@@ -17,7 +17,7 @@ Preserve the existing protected main branch and environment restrictions; requir
 
 In npm package Settings → Trusted Publisher add the GitHub Actions connection with stage-only rights. Leave direct npm publish and dist-tag management disabled. After the first successful future OIDC stage/approval, restrict traditional token access and revoke the bootstrap granular token and remove its GitHub secret. No code should use the old token. The previous PyPI upload already proved its Trusted Publisher works; retain that configuration. TestPyPI is optional and separate.
 
-## Future release procedure (implementation PR; CI and actual OIDC submission pending)
+## Future release procedure (merged and CI-verified; actual future OIDC submission pending)
 
 1. Review the exact source-wrapper-only release scope, source and third-party obligations; no native binaries. Prepare and review the intended version in protected main; create a matching release tag on the approved main commit. Keep tags immutable. Do not create a tag merely to test the pipeline.
 2. Open [Publish source SDK packages (OIDC)](https://github.com/js-senpai/tg-sandbox/actions/workflows/publish.yml), Run workflow from main. Enter the exact approved source_tag and its full lowercase expected_sha. Both must match the workflow's current protected main checkout; inputs never select executable code. Dispatch before advancing main, and do not retarget a release tag. Supported canonical versions: vMAJOR.MINOR.PATCH or vMAJOR.MINOR.PATCH-rc.N. RC1 upload is blocked; older versions are rejected. Historical RC1 evidence remains in the separate public verifier. PR builds use a nonpublishing v0.1.0-rc.2 metadata fixture on the PR checkout; this does not authorize or create that release. For example, v0.1.0-rc.2 maps to npm 0.1.0-rc.2 and PyPI 0.1.0rc2; illustrative only, not an approved release.
