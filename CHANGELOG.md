@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased — 2026-12-17
+- Prepare owner-authorized protected first source-wrapper registry submission (CI and actual upload pending).
 - Document verified source-wrapper candidates and proposed GitHub-only publishing setup on the site, README and maintainer guide; preserve source installation and unpublished status (CI pending).
 - Align public site, README, source quickstarts and developer knowledge with published source-only RC1; document registry release gates (verification pending).
 
