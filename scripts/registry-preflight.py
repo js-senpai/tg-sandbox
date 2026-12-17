@@ -22,6 +22,10 @@ NPM_FILES = (
     "index.cjs", "index.mjs", "index.d.ts", "webapp.mjs", "webapp.d.ts",
     "browser.mjs", "browser.d.ts", "LICENSE",
 )
+NPM_KEYWORDS = ("telegram", "telegram-bot", "telegram-bot-api", "bot-testing",
+                "emulator", "sandbox", "mock-server", "integration-testing",
+                "telegraf", "grammy", "mini-apps", "mcp", "ci")
+NPM_DESCRIPTION = "Local Telegram Bot API emulator and testing SDK for Node.js, TypeScript, CI and AI agents."
 NPM_VERSION = "0.1.0-rc.1"
 PY_VERSION = "0.1.0rc1"
 README = """# TG Sandbox — source SDK candidate
@@ -56,6 +60,19 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def npm_readme(source_tag, release_candidate):
+    template = (ROOT / "sdk" / "node" / "README.registry.md").read_text(encoding="utf-8")
+    version = release_versions(source_tag)["npm_version"]
+    text = (template.replace("@NPM_VERSION@", version)
+            .replace("@SOURCE_TAG@", source_tag)
+            .replace("@RELEASE_NOTE@", "Use the matching released source." if release_candidate
+                     else "Unpublished build-only candidate; installation instructions apply only after publication."))
+    require(not re.search(r"@[A-Z_]+@", text), "Unresolved npm README placeholder")
+    require("npm install --save-dev tg-sandbox@" + version in text, "README version mismatch")
+    require("git clone --branch " + source_tag + " " in text, "README source tag mismatch")
+    return text
+
+
 def inspect_npm(archive, expected, release_candidate=False):
     with tarfile.open(archive, "r:gz") as tar:
         members = tar.getmembers()
@@ -67,6 +84,12 @@ def inspect_npm(archive, expected, release_candidate=False):
         meta = json.loads(expected["package/package.json"])
         require(meta["name"] == "tg-sandbox" and meta["version"] == NPM_VERSION and meta["private"] is (not release_candidate), "Unexpected npm identity")
         require(not any(k in meta for k in ("dependencies", "optionalDependencies", "peerDependencies", "scripts", "bundledDependencies", "bundleDependencies")), "Unexpected npm dependencies or scripts")
+        require(meta["keywords"] == list(NPM_KEYWORDS) and meta["description"] == NPM_DESCRIPTION,
+                "Unexpected npm discoverability metadata")
+        require(meta["bugs"] == {"url": "https://github.com/js-senpai/tg-sandbox/issues"}, "Unexpected npm issue URL")
+        readme = expected["package/README.md"].decode("utf-8")
+        require(readme.startswith("# TG Sandbox — Local Telegram Bot API Emulator") and "## Quick start" in readme
+                and "## License" in readme and "tg-sandbox@" + NPM_VERSION in readme, "Incomplete npm README")
 
 
 def inspect_wheel(archive, source, license_bytes):
@@ -119,11 +142,12 @@ def main():
         require((node_stage / "LICENSE").read_bytes() == license_bytes, "Node license mismatch")
         meta = json.loads((ROOT / "sdk" / "node" / "package.json").read_text())
         meta = {k: meta[k] for k in ("name", "main", "module", "types", "exports", "engines", "license")}
-        meta.update(version=NPM_VERSION, private=not release_candidate, description=description,
+        meta.update(version=NPM_VERSION, private=not release_candidate, description=NPM_DESCRIPTION,
+                    keywords=list(NPM_KEYWORDS), bugs={"url": "https://github.com/js-senpai/tg-sandbox/issues"},
                     files=[*NPM_FILES, "README.md"], homepage="https://tg-sandbox.pages.dev/",
                     repository={"type": "git", "url": "git+https://github.com/js-senpai/tg-sandbox.git", "directory": "sdk/node"})
         (node_stage / "package.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
-        (node_stage / "README.md").write_text(readme, encoding="utf-8")
+        (node_stage / "README.md").write_text(npm_readme(args.source_tag, release_candidate), encoding="utf-8")
         run([npm, "pack", "--ignore-scripts", "--pack-destination", OUT], node_stage, clean_env)
         tgz = OUT / ("tg-sandbox-" + NPM_VERSION + ".tgz")
         inspect_npm(tgz, {"package/" + p.name: p.read_bytes() for p in node_stage.iterdir()}, release_candidate)
@@ -167,6 +191,11 @@ const {Sandbox} = require('tg-sandbox');
     assert.equal((await s.botApi('getMe')).is_bot, true);
     await s.sendMessage('/start');
     assert.equal((await s.messages())[0].text, '/start');
+    const updates = await s.botApi('getUpdates', { timeout: 0 });
+    const incoming = updates[0].message;
+    assert.equal(incoming.text, '/start');
+    await s.botApi('sendMessage', { chat_id: incoming.chat.id, text: 'Hello from the local sandbox!' });
+    assert.deepEqual((await s.messages()).map(m => m.text), ['/start', 'Hello from the local sandbox!']);
     assert.equal((await import('tg-sandbox')).Sandbox, Sandbox);
     assert.equal(typeof (await import('tg-sandbox/webapp')).installWebApp, 'function');
     assert.equal(typeof (await import('tg-sandbox/browser')).launchMiniAppBrowser, 'function');
