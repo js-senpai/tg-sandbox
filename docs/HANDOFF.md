@@ -1,8 +1,14 @@
 # TG Sandbox — canonical handoff
 
+## Site status and release readiness — 2026-12-18
+
+Updated `/docs/development/` to distinguish local QA evidence from the still-open full feature-inventory and hosted OS matrix gates. Site tests passed 45/45; `node site/build.mjs` built 17 pages. No public deployment yet. Owner requested a release and site update; this authorizes the requested release actions but does not clear remaining technical or redistribution gates. Independent review found the full Go feature inventory and complete hosted matrix are still outstanding. Current branch remains `codex/native-engines`; exact-head hosted checks must be reviewed before integration. See [release plan](plans/2026-12-18-site-native-engine-release.md).
+
+Hosted run 50303246334 showed the database-security test still timed out after 30 seconds on macOS/Python 3.10. The test checks file modes and SQLite sidecar paths, so it now calls the database opener directly instead of launching the HTTP engine. Focused database-security checks passed 3/3 and the full Python suite passed 55/55 locally. The new commit needs hosted confirmation.
+
 ## Python 3.10 macOS test startup — 2026-12-18
 
-Hosted independent-engine run 50301033842 had one failure: `test_private_regular_files_and_sidecars` exceeded the default Python startup deadline on `macos-latest` / Python 3.10. That test now requests a 30-second startup budget because it verifies database permissions and sidecars, not the default deadline. The SDK default and explicit timeout tests are unchanged. All 55 Python tests pass locally; the follow-up hosted matrix is pending. No package release or deployment.
+Hosted independent-engine run 50301033842 had a failure: `test_private_regular_files_and_sidecars` exceeded the default Python startup deadline on `macos-latest` / Python 3.10. The later 30-second test timeout also expired in run 50303246334. The filesystem-focused test now exercises the database opener directly, while SDK startup deadline behavior remains covered separately. Full Python suite passes locally; hosted confirmation is pending. No package release or deployment.
 
 ## Registry preflight validation fix — 2026-12-18
 

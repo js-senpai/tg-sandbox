@@ -100,3 +100,12 @@ test('native engine development guide is discoverable and gives source-only inst
  assert.match(pages.find(p=>p.path==='/').body,/href="\/docs\/development\/"/);
  assert.match(pages.find(p=>p.path==='/docs/').body,/href="\/docs\/development\/"/);
 });
+
+test('native engine release status separates local QA from open release gates',()=>{
+ const page=pages.find(p=>p.path==='/docs/development/');
+ assert.match(page.body,/QA fixes passed the local Node\.js and Python suites and shared contracts/i);
+ assert.match(page.body,/Telegraf, grammY, aiogram and python-telegram-bot/i);
+ assert.match(page.body,/hosted Linux, macOS and Windows runtime matrix remains open/i);
+ assert.match(page.body,/full Go feature-inventory comparison is also an open release gate/i);
+ assert.match(page.body,/public RC1 packages continue to use the historical Go runtime/i);
+});

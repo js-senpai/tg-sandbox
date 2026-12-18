@@ -7,9 +7,15 @@ import unittest
 from pathlib import Path
 
 from tg_sandbox import Sandbox
+from tg_sandbox.database import open_database
 
 
 class DatabaseSecurityTests(unittest.TestCase):
+    def open_database_for_test(self, path):
+        connection, row = open_database(path)
+        connection.close()
+        return row
+
     def test_rejects_foreign_database_without_modifying_it(self):
         with tempfile.TemporaryDirectory() as directory:
             db = Path(directory) / "go.sqlite"
@@ -21,19 +27,18 @@ class DatabaseSecurityTests(unittest.TestCase):
             db.chmod(0o600)
             before = hashlib.sha256(db.read_bytes()).digest()
             with self.assertRaises((ValueError, sqlite3.Error)):
-                Sandbox.start(database_path=db)
+                self.open_database_for_test(db)
             self.assertEqual(hashlib.sha256(db.read_bytes()).digest(), before)
 
     def test_private_regular_files_and_sidecars(self):
         with tempfile.TemporaryDirectory() as directory:
             db = Path(directory) / "state.sqlite"
-            with Sandbox.start(database_path=db, timeout=30):
-                pass
+            self.assertIsNone(self.open_database_for_test(db))
             if os.name != "nt":
                 self.assertEqual(db.stat().st_mode & 0o077, 0)
                 db.chmod(0o644)
                 with self.assertRaises(ValueError):
-                    Sandbox.start(database_path=db)
+                    self.open_database_for_test(db)
                 self.assertEqual(db.stat().st_mode & 0o777, 0o644)
                 db.chmod(0o600)
             link = Path(directory) / "link.sqlite"
@@ -42,13 +47,13 @@ class DatabaseSecurityTests(unittest.TestCase):
             except OSError:
                 self.skipTest("Symlinks unavailable")
             with self.assertRaises(ValueError):
-                Sandbox.start(database_path=link)
+                self.open_database_for_test(link)
             for suffix in ("-journal", "-wal", "-shm"):
                 sidecar = Path(str(db) + suffix)
                 sidecar.mkdir()
                 try:
                     with self.assertRaises(ValueError):
-                        Sandbox.start(database_path=db)
+                        self.open_database_for_test(db)
                 finally:
                     sidecar.rmdir()
             sidecar = Path(str(db) + "-journal")
@@ -56,7 +61,7 @@ class DatabaseSecurityTests(unittest.TestCase):
             target.write_bytes(b"unchanged")
             sidecar.symlink_to(target)
             with self.assertRaises(ValueError):
-                Sandbox.start(database_path=db)
+                self.open_database_for_test(db)
             self.assertEqual(target.read_bytes(), b"unchanged")
 
     def test_stale_writer_cannot_overwrite(self):

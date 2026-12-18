@@ -6,8 +6,9 @@
 - Reopen one-time reply keyboards on explicit presses and make repeated Node group departure safe.
 - Enforce startup readiness deadlines and return HTTP errors for bounded oversized Python requests.
 - Remove the duplicate checkout configuration from the legacy registry preflight workflow.
-- Give the database security test additional startup headroom on slow Python runners.
+- Exercise database permission and sidecar checks directly, without starting the HTTP engine in that filesystem-only test.
 - Expand shared contract coverage and clarify SDK and package installation guidance.
+- Refresh the website's native-engine development status and release gates.
 
 ## Unreleased — native engine migration
 

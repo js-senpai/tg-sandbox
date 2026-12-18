@@ -47,7 +47,7 @@
         {
           "id": "status",
           "title": "Development status",
-          "body": "<p>The independent Node.js and Python engines are in development. Both start locally without a Go executable. Release requires shared contract tests and clean package installation checks. These development versions are unpublished. The public RC1 packages use the historical Go runtime. <a href=\"/docs/#registry-release\">RC1 release status</a> · <a href=\"/roadmap/\">Roadmap</a>.</p>"
+          "body": "<p>The independent Node.js and Python engines are in development. Both start locally without a Go executable. QA fixes passed the local Node.js and Python suites and shared contracts; local integration fixtures passed for Telegraf, grammY, aiogram and python-telegram-bot. The hosted Linux, macOS and Windows runtime matrix remains open; the full Go feature-inventory comparison is also an open release gate. These engines are unpublished. Public RC1 packages continue to use the historical Go runtime. <a href=\"/docs/#registry-release\">RC1 release status</a> · <a href=\"/roadmap/\">Roadmap</a>.</p>"
         },
         {
           "id": "node",

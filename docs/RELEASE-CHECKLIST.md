@@ -6,7 +6,7 @@
 - [x] Verify clean package installation, Studio, MCP, security and persistence locally on macOS ARM64.
 - [ ] Verify the hosted Linux, macOS and Windows runtime matrices.
 - [ ] Verify site content and release workflows against the actual packages.
-- [ ] Obtain owner authorization for any registry publication or deployment.
+- [x] Owner explicitly requested the release and site update in the current session. This does not close other technical or redistribution gates.
 
 The historical Go release checklist follows.
 

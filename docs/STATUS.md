@@ -8,7 +8,11 @@ Local verification passed 46 Node tests, 55 Python tests, 23 shared contract tes
 
 Follow-up: removed duplicate `with` keys from `.github/workflows/registry-preflight.yml` after reproducing a YAML validation error. A duplicate-key parser now confirms the checkout step retains its pinned `ref` and `persist-credentials: false`. Foundation and dependency advisory checks passed on the follow-up commit; the independent-engine matrix remains queued.
 
-Hosted run 50301033842 then exposed a slow startup in `test_private_regular_files_and_sidecars` on macOS/Python 3.10 and 3.13. The filesystem test now uses `timeout=30`; SDK defaults and deadline behavior tests are unchanged. The full 55-test Python suite passes locally; hosted confirmation is queued.
+Hosted runs 50301033842 and 50303246334 exposed startup timeouts in `test_private_regular_files_and_sidecars` on macOS/Python 3.10/3.13, including after a 30-second test budget. Since this test is about file modes and SQLite sidecar paths, it now calls the database opener directly rather than starting the HTTP server. SDK deadline behavior remains covered separately. Focused database-security tests passed 3/3 and the full Python suite passed 55/55 locally; hosted confirmation is pending.
+
+## Site development-status refresh — 2026-12-18
+
+Updated `/docs/development/` to record local QA and four framework fixtures while explicitly stating that the hosted Linux/macOS/Windows matrix and full Go feature-inventory comparison remain open. The published RC1 continues to use the historical Go runtime; native Node.js and Python engines remain unpublished. Added regression coverage for those claims. Site tests passed 45/45 and `node site/build.mjs` built 17 pages. No deployment yet. The user requested a release and site update; technical release gates remain open.
 
 ## Native engine migration — 2026-12-18
 

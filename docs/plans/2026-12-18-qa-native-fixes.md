@@ -43,8 +43,8 @@ Startup can perform synchronous database initialization. Deadlines must account 
 - Removed the redundant mapping while preserving the pinned checkout ref and `persist-credentials: false`.
 - The same parser and structural assertions pass after the change; `git diff --check` passes. Hosted workflow checks will run after push.
 
-## Follow-up — macOS Python test startup
+## Follow-up — macOS Python database-security test
 
-- Hosted run 50301033842 failed `test_private_regular_files_and_sidecars` on macOS/Python 3.10 and 3.13 because the test's default 10-second startup budget expired; the database safety assertions themselves passed on local Python 3.12.
-- Set a 30-second timeout for that filesystem-focused test. The SDK default and explicit deadline tests are unchanged.
+- Hosted runs 50301033842 and 50303246334 failed `test_private_regular_files_and_sidecars` on macOS/Python 3.10/3.13, even with a 30-second startup timeout.
+- The test verifies private file modes and SQLite sidecar paths, not HTTP readiness. It now calls the database opener directly; SDK startup deadline behavior remains independently tested.
 - The focused database security tests and full Python suite pass locally (3/3 and 55/55). Hosted recheck is pending.
