@@ -1,6 +1,6 @@
 # Native engine development
 
-The owner approved separate Node.js and Python engines for the next package line. The existing Go runtime and published source wrappers remain the reference until both engines meet the [migration acceptance criteria](plans/2026-12-18-native-engines.md). Development versions are not published by these instructions.
+This checkout contains standalone Node.js and Python engines. The instructions below install development builds from source. The historical wrappers remain available from the RC1 release.
 
 ## Run from source
 
@@ -79,4 +79,4 @@ node site/build.mjs
 
 The `engines.yml` workflow checks the packages and shared contracts. The `publish-engines.yml` workflow prepares and verifies artifacts for a separately tagged Node or Python release. Publication requires an explicit workflow dispatch and the configured registry authorization. See [registry publishing](REGISTRY-PUBLISHING.md) for the historical source wrapper process and check the new workflow before a release.
 
-The old Go workflows and release records remain available during the transition. Do not use their results as evidence for the new engines.
+The former Go workflows and release evidence are available in Git history. Current CI compares the two standalone engines against the same behavior fixtures and method inventory.

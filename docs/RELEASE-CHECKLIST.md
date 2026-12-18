@@ -2,7 +2,7 @@
 
 ## Native engine release gates
 
-- [ ] Verify the complete Go feature inventory against both engines.
+- [ ] Verify both standalone engines against the shared behavior fixtures and method inventory.
 - [x] Verify clean package installation, Studio, MCP, security and persistence locally on macOS ARM64.
 - [ ] Verify the hosted Linux, macOS and Windows runtime matrices.
 - [ ] Verify site content and release workflows against the actual packages.

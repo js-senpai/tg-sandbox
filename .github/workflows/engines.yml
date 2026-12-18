@@ -70,39 +70,23 @@ jobs:
         if: matrix.engine == 'node'
         run: node compatibility/browser/public-site.mjs
   parity:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - engine: node
-            http: '["node","sdk/node/engine-cli.cjs","-port","0","-json"]'
-          - engine: python
-            http: '["python","-m","tg_sandbox.engine_cli"]'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
     env:
       PYTHONPATH: sdk/python
-      TG_SANDBOX_ENGINE: ${{ matrix.http }}
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-          cache: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Build the historical Go reference
-        run: go build -mod=readonly -o "$RUNNER_TEMP/sandbox-reference" ./cmd/sandbox
-      - name: Compare native responses against the Go reference
-        run: |
-          REFERENCE=$(python -c 'import json,os; print(json.dumps([os.path.join(os.environ["RUNNER_TEMP"], "sandbox-reference"), "-port", "0", "-json"]))')
-          python scripts/compare-native-engines.py --reference "$REFERENCE" --engine "$TG_SANDBOX_ENGINE"
+      - run: >-
+          python scripts/compare-native-engines.py
+          --reference '["node","sdk/node/engine-cli.cjs","-port","0","-json"]'
+          --engine '["python","-m","tg_sandbox.engine_cli"]'
   frameworks:
     strategy:
       fail-fast: false
@@ -267,8 +251,8 @@ jobs:
           mkdir engine-smoke
           cd engine-smoke
           npm install --offline --ignore-scripts --no-audit --no-fund "$workspace"/dist/node/*.tgz
-          node -e 'const {Sandbox}=require("tg-sandbox"); (async()=>{const s=await Sandbox.start(); await s.stop()})().catch(e=>{console.error(e);process.exitCode=1})'
+          node "$workspace/scripts/smoke-installed-node.cjs"
           python -m venv venv
           if [ -f venv/Scripts/python.exe ]; then py=venv/Scripts/python.exe; else py=venv/bin/python; fi
           "$py" -m pip install --no-index --no-deps "$workspace"/dist/python/*.whl
-          "$py" -c 'from tg_sandbox import Sandbox; s=Sandbox.start(); s.close()'
+          "$py" "$workspace/scripts/smoke-installed-python.py"

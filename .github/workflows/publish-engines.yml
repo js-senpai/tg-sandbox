@@ -90,19 +90,14 @@ jobs:
               if error.code != 404:
                   raise
           PY
-      - uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
-        with:
-          go-version-file: go.mod
-          cache: false
-      - name: Verify selected engine against shared contracts and Go reference
+      - name: Verify selected engine against shared contracts
         env:
           ENGINE: ${{ steps.policy.outputs.engine }}
           PYTHONPATH: sdk/python
         run: |
           set -euo pipefail
-          go build -mod=readonly -o "$RUNNER_TEMP/sandbox-reference" ./cmd/sandbox
           python - <<'PY'
-          import json, os, subprocess, sys, unittest
+          import json, os, sys, unittest
           node = os.environ['ENGINE'] == 'node'
           http = ['node', 'sdk/node/engine-cli.cjs', '-port', '0', '-json'] if node else ['python', '-m', 'tg_sandbox.engine_cli']
           mcp = ['node', 'sdk/node/mcp.cjs'] if node else ['python', '-m', 'tg_sandbox.mcp']
@@ -112,9 +107,6 @@ jobs:
           result = unittest.TextTestRunner(verbosity=2).run(suite)
           if not result.wasSuccessful() or not result.testsRun or result.skipped:
               sys.exit(1)
-          reference = [os.path.join(os.environ['RUNNER_TEMP'], 'sandbox-reference'), '-port', '0', '-json']
-          subprocess.run([sys.executable, 'scripts/compare-native-engines.py', '--reference', json.dumps(reference),
-                          '--engine', json.dumps(http)], check=True)
           PY
       - name: Test Node package
         if: steps.policy.outputs.engine == 'node'
@@ -147,11 +139,11 @@ jobs:
           cd engine-install
           if [ "$ENGINE" = node ]; then
             npm install --offline --ignore-scripts --no-audit --no-fund "$GITHUB_WORKSPACE"/release/*.tgz
-            node -e 'const {Sandbox}=require("tg-sandbox"); (async()=>{const s=await Sandbox.start(); await s.stop()})().catch(e=>{console.error(e);process.exitCode=1})'
+            node "$GITHUB_WORKSPACE/scripts/smoke-installed-node.cjs"
           else
             python -m venv venv
             venv/bin/python -m pip install --no-index --no-deps "$GITHUB_WORKSPACE"/release/*.whl
-            venv/bin/python -c 'from tg_sandbox import Sandbox; s=Sandbox.start(); s.close()'
+            venv/bin/python "$GITHUB_WORKSPACE/scripts/smoke-installed-python.py"
           fi
           cd "$GITHUB_WORKSPACE"/release
           if [ "$ENGINE" = node ]; then sha256sum *.tgz > SHA256SUMS; else sha256sum *.whl > SHA256SUMS; fi

@@ -8,7 +8,7 @@ TG Sandbox is an independent local Telegram Bot API simulator and developer tool
 
 ## Native engines under development
 
-The approved migration targets independent Node.js and Python engines in one repository. Both packages are intended to cover the current Go feature set before release. See [the migration plan](docs/plans/2026-12-18-native-engines.md) for progress and remaining checks.
+The repository contains independent Node.js and Python engines. Both serve the same local HTTP contract. See [the release checklist](docs/RELEASE-CHECKLIST.md) for verification and release status.
 
 From this checkout, install the Node package in a local project.
 

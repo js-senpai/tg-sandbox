@@ -4,7 +4,7 @@ Status: Owner approved for implementation. Release depends on parity verificatio
 
 ## Decision
 
-New Node.js and Python packages will each own a local engine. Keep one repository, one shared HTTP contract and independent package releases. The Go runtime remains the reference until both engines pass the agreed feature inventory.
+New Node.js and Python packages will each own a local engine. Keep one repository, one shared HTTP contract and independent package releases. The owner approved removing the Go runtime from the active tree. Both engines use shared behavior fixtures and a fixed method inventory. The historical implementation remains accessible through release tags.
 
 Use the language runtimes' HTTP and SQLite facilities. The new storage format has its own version. Existing Go databases are outside the first release and remain usable with the corresponding Go release.
 

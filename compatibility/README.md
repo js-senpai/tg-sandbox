@@ -1,27 +1,23 @@
 # Framework compatibility slice
 
-Initial historical fixture versions: Telegraf 4.16.3, grammY 1.35.0, aiogram 3.18.0, python-telegram-bot 21.11.1. Current tested versions: Telegraf 4.16.3, grammY 1.35.0, aiogram 3.34.0, aiohttp 3.14.5 and python-telegram-bot 22.4; native CI passed at 5323883 (49112495805). This checks real API methods and command-handler dispatch in each framework against the same compiled Go runtime in separate local processes. Additional polling fixtures exercise actual framework-owned polling loops through source SDK adapters, two commands and a callback button with answer and clean shutdown. Full compatibility, latest releases, framework tests using installed artifacts and non-Linux framework CI remain unverified. Linux fixtures now install committed npm lockfiles and exact Python 3.12 pins from audited artifacts; locked regression passed at f451864 (49139019655). Python pins are platform-scoped and do not include wheel hashes. Wider OS/version matrices remain release work.
+The locked fixtures exercise Telegraf, grammY, aiogram and python-telegram-bot against both standalone engines. Run from the repository root using Node.js 22.13+ and Python 3.12 on Linux for the committed Python lock.
 
 ```sh
-go build ./cmd/sandbox
 npm ci --prefix compatibility/node --ignore-scripts --no-audit --no-fund
-node scripts/framework-smoke.mjs node
 python -m venv .venv
 . .venv/bin/activate
 python -m pip install --only-binary=:all: --no-deps -r compatibility/python/requirements-linux-py312.lock
 python -m pip check
-node scripts/framework-smoke.mjs python
-```
-No production credentials are used. The runtime binds loopback and never forwards to Telegram. CI installs dependencies from registries; subsequent local execution requires no Telegram account.
-
-
-Native lifecycle and callback fixtures (POSIX shell, repository root, dependencies installed as above):
-```sh
-export TG_SANDBOX_BINARY="$PWD/sandbox"
+export PYTHONPATH=sdk/python
+for engine in '["node","sdk/node/engine-cli.cjs","-port","0","-json"]' '["python","-m","tg_sandbox.engine_cli"]'; do
+  TG_SANDBOX_ENGINE="$engine" node scripts/framework-smoke.mjs node
+  TG_SANDBOX_ENGINE="$engine" node scripts/framework-smoke.mjs python
+done
 node compatibility/node/polling.mjs telegraf
 node compatibility/node/polling.mjs grammy
-PYTHONPATH=sdk/python python compatibility/python/polling.py aiogram
-PYTHONPATH=sdk/python python compatibility/python/polling.py ptb
+node compatibility/node/multi-bot.mjs
+python compatibility/python/polling.py aiogram
+python compatibility/python/polling.py ptb
 ```
 
 The native polling fixtures additionally exercise /lifecycle: framework-native reply, edit, delete, text reply keyboard and removal after a real text handler. See docs/COMPATIBILITY.md for verified scope.

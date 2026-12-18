@@ -1,7 +1,6 @@
-"""Compare synthetic HTTP sequences with the Go reference. No credentials are printed."""
+"""Compare synthetic HTTP sequences across Node.js and Python. No credentials are printed."""
 import argparse
 import json
-import re
 import subprocess
 import sys
 import urllib.error
@@ -74,11 +73,7 @@ class Session:
 
 
 def compare_method_inventory(reference_command, engine_command):
-    source = (Path(__file__).resolve().parents[1] / "internal/runtime/faults.go").read_text()
-    section = source.split("func faultMethod", 1)[1].split("func(s *server)controlFaults", 1)[0]
-    methods = re.findall(r'"([A-Za-z]+)"', section)
-    if not methods or len(methods) != len(set(methods)):
-        raise ValueError("Invalid Go method inventory")
+    methods = json.loads(Path(__file__).with_name("bot-api-method-inventory.json").read_text())
     reference, engine = Session(reference_command), None
     try:
         engine = Session(engine_command)

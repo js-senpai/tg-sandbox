@@ -1,5 +1,9 @@
 # TG Sandbox — canonical handoff
 
+## Standalone engines
+
+The active tree uses Node.js and Python only for runtime development and release. See the [removal plan](plans/remove-go-runtime.md). Historical release records follow.
+
 ## Site status and release readiness — 2026-12-18
 
 Updated `/docs/development/` to distinguish local QA evidence from the still-open full feature-inventory and hosted OS matrix gates. Site tests passed 45/45; `node site/build.mjs` built 17 pages. No public deployment yet. Owner requested a release and site update; this authorizes the requested release actions but does not clear remaining technical or redistribution gates. Independent review found the full Go feature inventory and complete hosted matrix are still outstanding. Current branch remains `codex/native-engines`; exact-head hosted checks must be reviewed before integration. See [release plan](plans/2026-12-18-site-native-engine-release.md).
