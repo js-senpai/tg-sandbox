@@ -2,6 +2,12 @@
 
 A local Telegram Bot API testing environment for Python. The engine starts inside your Python process and listens on IPv4 loopback. No executable path, Go toolchain or Telegram credentials are required.
 
+## Installation
+
+```sh
+python -m pip install tg-sandbox
+```
+
 ## Requirements
 
 Python 3.10 or newer with the standard library's `sqlite3` module. The base package has no third-party runtime dependencies. The optional aiogram adapter requires aiogram 3.
@@ -41,4 +47,3 @@ From the repository root, install the source package with `python -m pip install
 PYTHONPATH=sdk/python python -m unittest discover -s sdk/python/tests -v
 ```
 
-This is an unpublished development package. See the repository's release checklist before any publication.
