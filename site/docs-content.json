@@ -140,7 +140,7 @@
         {
           "id": "available-now",
           "title": "Build and run your first test",
-          "body": "<p>In an activated virtual environment, install the SDK package from a local development checkout:</p><pre><code>python -m pip install /path/to/tg-sandbox/sdk/python</code></pre><p>Save as <code>first-test.py</code>:</p><pre><code>from tg_sandbox import Sandbox\n\nwith Sandbox.start() as sandbox:\n    sandbox.send_message('/start')\n    print(sandbox.messages())</code></pre><p>Run <code>python first-test.py</code>. The SDK starts and stops its owned engine process. No production token is used.</p>"
+          "body": "<p>In an activated virtual environment, install version 0.2.1 once listed on <a href=\"https://pypi.org/project/tg-sandbox/\">PyPI</a>.</p><pre><code>python -m pip install tg-sandbox==0.2.1</code></pre><p>Save as <code>first-test.py</code>:</p><pre><code>from tg_sandbox import Sandbox\n\nwith Sandbox.start() as sandbox:\n    sandbox.send_message('/start')\n    print(sandbox.messages())</code></pre><p>Run <code>python first-test.py</code>. The SDK starts and stops its owned engine process. No production token is used.</p>"
         },
         {
           "id": "registry-install",
