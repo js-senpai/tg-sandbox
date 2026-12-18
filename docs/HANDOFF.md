@@ -1,5 +1,10 @@
 # TG Sandbox — canonical handoff
 
+## Registry descriptions and site refresh
+
+The standalone SDK source packages target 0.2.1. Publish each engine through the protected-main release workflow, then verify its registry description and clean installation before deploying the updated site. See [registry publishing](REGISTRY-PUBLISHING.md). The obsolete Python registry README template has been removed. Package license copies remain required in distributions.
+
+
 ## Standalone engines
 
 The active tree uses Node.js and Python only for runtime development and release. See the [removal plan](plans/remove-go-runtime.md). Historical release records follow.

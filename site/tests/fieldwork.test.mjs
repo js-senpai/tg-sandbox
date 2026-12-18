@@ -10,8 +10,8 @@ test('Original rebrand provides an original mark and a complete scroll narrative
  for(const phase of ['arrange','act','assert']) assert.ok(html.includes('data-chapter="'+phase+'"'),phase);
  assert.match(html,/class="story-instrument"/);
  assert.match(html,/historical v0\.1\.0-rc\.1 source preview/i);
- assert.match(html,/0\.2\.0/);
- assert.match(html,/Native packages are unpublished/);
+ assert.match(html,/Node\.js and Python engines/);
+ assert.match(html,/SDK installation guides/);
  assert.match(html,/No real bot or API connection/);
  const logo=await readFile(new URL('../assets/logo.svg',import.meta.url),'utf8');
  assert.match(logo,/Relay Gate/);
@@ -27,14 +27,14 @@ test('scroll director clamps progress and selects stable narrative stages',async
 });
 
 
-test('roadmap separates historical RC1 from unpublished native engine work',()=>{
+test('roadmap separates historical RC1 from standalone engines',()=>{
  const html=render(pages[0],siteConfig({}));
  const block=html.match(/<section class="roadmap band" id="roadmap">[\s\S]*?<\/section>/)?.[0];
  assert.ok(block);
  assert.match(block,/Historical source RC1/);
  assert.match(block,/v0\.1\.0-rc\.1/);
  assert.match(block,/Standalone Node\.js and Python engines/);
- assert.match(block,/0\.2\.0/);
- assert.match(block,/UNPUBLISHED/);
+ assert.match(block,/SDK installation guides/);
+ assert.match(block,/SDK packages/);
  assert.doesNotMatch(block,/npm &amp; PyPI distribution[\s\S]*?AVAILABLE IN RC1/);
 });

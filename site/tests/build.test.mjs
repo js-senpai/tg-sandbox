@@ -46,12 +46,14 @@ test('plain-text knowledge is linked, bounded to tested scope, and preview canno
   const index=await readFile(join(out,'llms.txt'),'utf8');
   const full=await readFile(join(out,'llms-full.txt'),'utf8');
   assert.match(index,/https:\/\/example.com\/llms-full\.txt/);
-  for(const word of ['Telegraf','4.16.3','grammY','1.35.0','aiogram','3.34.0','22.4','MTProto','v0.1.0-rc.1','unpublished','no real money'])assert.ok(full.toLowerCase().includes(word.toLowerCase()),word);
+  for(const word of ['Telegraf','4.16.3','grammY','1.35.0','aiogram','3.34.0','22.4','MTProto','v0.1.0-rc.1','npmjs.com/package/tg-sandbox','pypi.org/project/tg-sandbox','no real money'])assert.ok(full.toLowerCase().includes(word.toLowerCase()),word);
   assert.match(full,/Historical source wrappers for npm/);
   assert.match(full,/49\/49 shared behavior scenarios/);
   assert.doesNotMatch(full,/npm public install smoke pending/);
-  assert.match(full,/0\.2\.0 packages are unpublished/);
-  assert.doesNotMatch(full,/<script|npm install tg-sandbox|pip install tg-sandbox/i);
+  assert.match(full,/version 0\.2\.1/);
+  assert.doesNotMatch(full,/<script/i);
+  assert.match(full,/npm install tg-sandbox@0\.2\.1/);
+  assert.match(full,/pip install tg-sandbox==0\.2\.1/);
   const headers=await readFile(join(out,'_headers'),'utf8');
   assert.match(headers,/Content-Security-Policy: default-src 'none'/);
   assert.match(headers,/\/llms-full\.txt\n  Content-Type: text\/plain; charset=utf-8/);

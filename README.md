@@ -6,14 +6,12 @@
 
 TG Sandbox is an independent local Telegram Bot API simulator and developer toolkit. It uses synthetic accounts and does not connect to Telegram by default.
 
-## Native engines under development
+## Standalone SDKs
 
-The repository contains independent Node.js and Python engines. Both serve the same local HTTP contract. See [the release checklist](docs/RELEASE-CHECKLIST.md) for verification and release status.
-
-From this checkout, install the Node package in a local project.
+TG Sandbox provides independent Node.js and Python engines with the same local HTTP contract. Check [npm](https://www.npmjs.com/package/tg-sandbox) and [PyPI](https://pypi.org/project/tg-sandbox/) for published versions. The examples below target 0.2.1 once listed.
 
 ```sh
-npm install ./sdk/node
+npm install tg-sandbox@0.2.1
 ```
 
 ```js
@@ -28,10 +26,8 @@ try {
 }
 ```
 
-For Python, install from the checkout in an isolated environment.
-
 ```sh
-python -m pip install ./sdk/python
+python -m pip install tg-sandbox==0.2.1
 ```
 
 ```python
@@ -42,7 +38,7 @@ with Sandbox.start() as sandbox:
     print(sandbox.messages())
 ```
 
-Node.js requires its SQLite module, available in Node 22.13 or newer. Python requires sqlite3. These development packages are not yet published to the registries. See [native engine development](docs/NATIVE-ENGINES.md).
+Node.js requires 22.13 or newer with SQLite available. Python requires 3.10 or newer with sqlite3. For source installation and verification, see [native engine development](docs/NATIVE-ENGINES.md).
 
 ## Published source wrappers
 

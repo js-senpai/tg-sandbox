@@ -1,6 +1,6 @@
 # Native engine development
 
-This checkout contains standalone Node.js and Python engines. The instructions below install development builds from source. The historical wrappers remain available from the RC1 release.
+This checkout contains standalone Node.js and Python engines. The instructions below install builds from source. For registry installations, check [npm](https://www.npmjs.com/package/tg-sandbox) and [PyPI](https://pypi.org/project/tg-sandbox/) for the required version. Historical wrappers remain available from the RC1 release.
 
 ## Run from source
 

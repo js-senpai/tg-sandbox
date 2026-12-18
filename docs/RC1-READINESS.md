@@ -1,6 +1,6 @@
 # RC1 readiness — verified development baseline
 
-**Current technical RC1:** [frozen candidate e2744cf](RC1-CANDIDATE.md), all nine workflows and three-platform artifact checks passed. The earlier baseline evidence below is historical. Public release remains blocked; no independent review or publication authorized.
+**Historical Go RC1 evidence:** [frozen candidate e2744cf](RC1-CANDIDATE.md), all nine workflows and three-platform artifact checks passed. The earlier baseline evidence below is historical. This record does not authorize redistribution. See [current release checklist](RELEASE-CHECKLIST.md) for standalone engines.
 
 Updated 2026-12-13. Candidate evidence refers to source commit `f4518647d55ac27f03dee7d82ef1a735d1c41286` on `integration/relay-release`. This is **not a published RC1, legal clearance, security certification or authorization to distribute**. The evidence does not automatically apply to a later commit. The technical regression suite is green; public redistribution remains blocked.
 

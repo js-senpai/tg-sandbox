@@ -9,27 +9,27 @@
         {
           "id": "what-is-it",
           "title": "What is TG Sandbox?",
-          "body": "<p>TG Sandbox is a local emulator of the HTTP Bot API, with virtual users, a browser Studio and deterministic testing. Your existing bot remains a separate application. Standalone Node.js and Python engines are available in the development checkout as unpublished version 0.2.0 packages.</p><div class=\"docs-flow\"><div><small>01 / APPLICATION</small><strong>Your bot</strong><span>Node.js or Python</span></div><span aria-hidden=\"true\">↔</span><div><small>02 / LOCAL API</small><strong>TG Sandbox</strong><span>Standalone engine · 0.2.0</span></div><span aria-hidden=\"true\">↔</span><div><small>03 / FIXTURES</small><strong>Studio</strong><span>Virtual users and chats</span></div></div><p>The runtime serves the Studio using plain HTML, CSS and JavaScript. SQLite is optional. The website is not a Bot API endpoint.</p>"
+          "body": "<p>TG Sandbox is a local emulator of the HTTP Bot API, with virtual users, a browser Studio and deterministic testing. Your existing bot remains a separate application. Standalone Node.js and Python engines are available as standalone SDK packages.</p><div class=\"docs-flow\"><div><small>01 / APPLICATION</small><strong>Your bot</strong><span>Node.js or Python</span></div><span aria-hidden=\"true\">↔</span><div><small>02 / LOCAL API</small><strong>TG Sandbox</strong><span>Standalone engine</span></div><span aria-hidden=\"true\">↔</span><div><small>03 / FIXTURES</small><strong>Studio</strong><span>Virtual users and chats</span></div></div><p>The runtime serves the Studio using plain HTML, CSS and JavaScript. SQLite is optional. The website is not a Bot API endpoint.</p>"
         },
         {
           "id": "choose-stack",
           "title": "Choose your stack",
-          "body": "<div class=\"docs-start-grid\"><a href=\"/docs/installation/node/\"><span class=\"docs-stack-icon\">JS</span><strong>Node.js</strong><span>Local SDK · grammY · Telegraf</span><small>Start with Node.js →</small></a><a href=\"/docs/installation/python/\"><span class=\"docs-stack-icon\">PY</span><strong>Python</strong><span>Local SDK · aiogram · PTB</span><small>Start with Python →</small></a></div><p>The standalone 0.2.0 packages are unpublished; install from a development checkout. Historical RC1 registry packages still use the Go runtime.</p>"
+          "body": "<div class=\"docs-start-grid\"><a href=\"/docs/installation/node/\"><span class=\"docs-stack-icon\">JS</span><strong>Node.js</strong><span>Local SDK · grammY · Telegraf</span><small>Start with Node.js →</small></a><a href=\"/docs/installation/python/\"><span class=\"docs-stack-icon\">PY</span><strong>Python</strong><span>Local SDK · aiogram · PTB</span><small>Start with Python →</small></a></div><p>See the language-specific installation guides for registry and source installation. Historical RC1 registry packages still use the Go runtime.</p>"
         },
         {
           "id": "quick-path",
           "title": "Your first test, in four steps",
-          "body": "<ol class=\"docs-steps\"><li><strong>Install from a development checkout</strong><p>Use Node.js 22.13+ or Python 3.10+.</p><pre><code>npm install /path/to/tg-sandbox/sdk/node\n# or\npython -m pip install /path/to/tg-sandbox/sdk/python</code></pre></li><li><strong>Start the local engine</strong><p>The SDK starts and owns its engine process and supplies a synthetic token.</p></li><li><strong>Create a virtual interaction</strong><p>Use the SDK fixture methods or open its local Studio URL.</p></li><li><strong>Inspect and replay</strong><p>Assert replies through the SDK or supported Control API.</p></li></ol><p>Package metadata is version 0.2.0; these packages are not published. <a href=\"/docs/development/\">Development guide</a> · <a href=\"https://github.com/js-senpai/tg-sandbox/releases/tag/v0.1.0-rc.1\">Historical v0.1.0-rc.1 source release</a>.</p>"
+          "body": "<ol class=\"docs-steps\"><li><strong>Install the SDK</strong><p>Use Node.js 22.13+ or Python 3.10+.</p><pre><code>npm install tg-sandbox@0.2.1\n# or\npython -m pip install tg-sandbox==0.2.1</code></pre></li><li><strong>Start the local engine</strong><p>The SDK starts and owns its engine process and supplies a synthetic token.</p></li><li><strong>Create a virtual interaction</strong><p>Use the SDK fixture methods or open its local Studio URL.</p></li><li><strong>Inspect and replay</strong><p>Assert replies through the SDK or supported Control API.</p></li></ol><p>Check npm and PyPI for version 0.2.1 before installing. <a href=\"/docs/development/\">Development guide</a> · <a href=\"https://github.com/js-senpai/tg-sandbox/releases/tag/v0.1.0-rc.1\">Historical v0.1.0-rc.1 source release</a>.</p>"
         },
         {
           "id": "availability",
           "title": "What is available today?",
-          "body": "<div class=\"docs-table\"><table><thead><tr><th>Component</th><th>Status</th></tr></thead><tbody><tr><td>Standalone Node.js and Python engines</td><td>Version 0.2.0 development packages; unpublished</td></tr><tr><td>Studio, Business, MCP, Mini Apps, virtual Stars</td><td>Implemented supported slices; see evidence and open gates</td></tr><tr><td>Selected framework integrations</td><td>Local fixtures tested; hosted cross-platform matrix remains open</td></tr><tr><td>Historical v0.1.0-rc.1</td><td>Published RC1 packages use the historical Go runtime</td></tr></tbody></table></div><p><a href=\"/docs/features/\">Capabilities</a> · <a href=\"/compatibility/\">Verified framework versions</a></p>"
+          "body": "<div class=\"docs-table\"><table><thead><tr><th>Component</th><th>Status</th></tr></thead><tbody><tr><td>Standalone Node.js and Python engines</td><td>Standalone SDKs · <a href=\"https://www.npmjs.com/package/tg-sandbox\">npm</a> / <a href=\"https://pypi.org/project/tg-sandbox/\">PyPI</a></td></tr><tr><td>Studio, Business, MCP, Mini Apps, virtual Stars</td><td>Implemented supported slices; see evidence and open gates</td></tr><tr><td>Selected framework integrations</td><td>Local fixtures tested; hosted cross-platform matrix remains open</td></tr><tr><td>Historical v0.1.0-rc.1</td><td>Published RC1 packages use the historical Go runtime</td></tr></tbody></table></div><p><a href=\"/docs/features/\">Capabilities</a> · <a href=\"/compatibility/\">Verified framework versions</a></p>"
         },
         {
           "id": "registry-release",
           "title": "Package release status",
-          "body": "<p><strong>Current standalone engine packages are unpublished.</strong> Node.js and Python package metadata is version 0.2.0. Install from a local checkout as documented on the <a href=\"/docs/development/\">development page</a>. Hosted Linux and Windows runtime verification remains an open release gate. Shared behavior fixtures passed 49/49 scenarios and method validation passed 47/47 checks.</p><p><strong>Historical RC1:</strong> <a href=\"https://www.npmjs.com/package/tg-sandbox/v/0.1.0-rc.1\">npm 0.1.0-rc.1</a> and <a href=\"https://pypi.org/project/tg-sandbox/0.1.0rc1/\">PyPI 0.1.0rc1</a> are published source wrappers for the historical Go runtime. Their recorded Linux smoke and registry checks are evidence for RC1 only, not the current engines. <a href=\"https://github.com/js-senpai/tg-sandbox/actions/runs/50051336121\">Historical verification run</a>.</p>"
+          "body": "<p>Check <a href=\"https://www.npmjs.com/package/tg-sandbox\">npm</a> and <a href=\"https://pypi.org/project/tg-sandbox/\">PyPI</a> for available standalone SDK versions. Source package manifests use version 0.2.1. Shared behavior fixtures passed 49/49 scenarios and method validation passed 47/47 checks locally.</p><p><strong>Historical RC1:</strong> <a href=\"https://www.npmjs.com/package/tg-sandbox/v/0.1.0-rc.1\">npm 0.1.0-rc.1</a> and <a href=\"https://pypi.org/project/tg-sandbox/0.1.0rc1/\">PyPI 0.1.0rc1</a> use the historical Go runtime. Their checks apply to RC1 only. <a href=\"https://github.com/js-senpai/tg-sandbox/actions/runs/50051336121\">Historical verification run</a>.</p>"
         },
         {
           "id": "where-next",
@@ -41,13 +41,13 @@
     {
       "path": "/docs/development/",
       "title": "Native engine development",
-      "summary": "Run the unpublished Node.js or Python engine directly from a development checkout.",
+      "summary": "Run the standalone Node.js or Python engine and develop from source.",
       "group": "Get started",
       "sections": [
         {
           "id": "status",
           "title": "Development status",
-          "body": "<p>Standalone Node.js and Python engines are available from source checkout as unpublished version 0.2.0 packages. Local Node.js and Python suites passed. Shared behavior fixtures passed 49/49 scenarios and method validation passed 47/47 checks; local integration fixtures passed for Telegraf, grammY, aiogram and python-telegram-bot. Hosted Linux and Windows runtime verification remains open. Historical RC1 packages continue to use the Go runtime. <a href=\"/docs/#registry-release\">Release status</a> · <a href=\"/roadmap/\">Roadmap</a>.</p>"
+          "body": "<p>Standalone Node.js and Python engines are available as separate SDK packages. Local Node.js and Python suites passed. Shared behavior fixtures passed 49/49 scenarios and method validation passed 47/47 checks; local integration fixtures passed for Telegraf, grammY, aiogram and python-telegram-bot. Hosted Linux and Windows runtime verification remains open. Historical RC1 packages continue to use the Go runtime. <a href=\"/docs/#registry-release\">Release status</a> · <a href=\"/roadmap/\">Roadmap</a>.</p>"
         },
         {
           "id": "node",
@@ -75,12 +75,12 @@
         {
           "id": "engine-migration",
           "title": "Standalone engine status",
-          "body": "<p>The standalone Node.js engine package has version metadata 0.2.0 and is unpublished. Install it from a development checkout. The hosted Linux and Windows runtime matrix remains an open release gate. Existing Go databases are not migrated.</p><p><a href=\"/docs/development/\">Development setup</a> · <a href=\"/roadmap/\">Release gates</a>.</p>"
+          "body": "<p>The standalone Node.js engine uses a new database format. Existing Go databases are not migrated.</p><p><a href=\"/docs/development/\">Development setup</a> · <a href=\"/roadmap/\">Roadmap</a>.</p>"
         },
         {
           "id": "release-status",
           "title": "Release status",
-          "body": "<aside class=\"docs-note\"><strong>Unpublished development package</strong><p>The Node.js SDK package metadata is version 0.2.0. It is not on a package registry; use <code>npm install /path/to/tg-sandbox/sdk/node</code> from a local checkout. The historical npm RC1 package <a href=\"https://www.npmjs.com/package/tg-sandbox/v/0.1.0-rc.1\">0.1.0-rc.1</a> remains available for the Go-based RC1 only.</p></aside>"
+          "body": "<aside class=\"docs-note\"><strong>Registry installation</strong><p>Check <a href=\"https://www.npmjs.com/package/tg-sandbox\">npm</a> for version 0.2.1 availability. The historical Go-based RC1 uses a different runtime.</p></aside>"
         },
         {
           "id": "requirements",
@@ -90,17 +90,17 @@
         {
           "id": "distribution",
           "title": "Native distribution",
-          "body": "<p>Standalone Node.js engine package metadata is 0.2.0 and unpublished. Registry publication is gated on hosted Linux and Windows runtime verification. The historical <a href=\"https://www.npmjs.com/package/tg-sandbox/v/0.1.0-rc.1\">npm RC1 package</a> is a source wrapper that requires the historical Go runtime; its checks do not establish status for the standalone engines.</p>"
+          "body": "<p>The standalone SDK is distributed through <a href=\"https://www.npmjs.com/package/tg-sandbox\">npm</a>. Registry versions and historical Go-based RC1 packages have different runtime requirements.</p>"
         },
         {
           "id": "available-now",
           "title": "Build and run your first test",
-          "body": "<p>In a test project, install the SDK package from a local development checkout:</p><pre><code>npm install /path/to/tg-sandbox/sdk/node</code></pre><p>Save as <code>first-test.mjs</code>:</p><pre><code>import { Sandbox } from 'tg-sandbox';\n\nconst sandbox = await Sandbox.start();\ntry {\n  await sandbox.sendMessage('/start');\n  console.log(await sandbox.messages());\n} finally {\n  await sandbox.stop();\n}</code></pre><p>Run <code>node first-test.mjs</code>. The SDK starts and stops its owned engine process. No registry install or production token is used.</p>"
+          "body": "<p>In a test project, install version 0.2.1 once listed on <a href=\"https://www.npmjs.com/package/tg-sandbox\">npm</a>.</p><pre><code>npm install tg-sandbox@0.2.1</code></pre><p>Save as <code>first-test.mjs</code>:</p><pre><code>import { Sandbox } from 'tg-sandbox';\n\nconst sandbox = await Sandbox.start();\ntry {\n  await sandbox.sendMessage('/start');\n  console.log(await sandbox.messages());\n} finally {\n  await sandbox.stop();\n}</code></pre><p>Run <code>node first-test.mjs</code>. The SDK starts and stops its owned engine process. No production token is used.</p>"
         },
         {
           "id": "registry-install",
           "title": "Historical RC1 package",
-          "body": "<p>The published <a href=\"https://www.npmjs.com/package/tg-sandbox/v/0.1.0-rc.1\">npm 0.1.0-rc.1</a> package belongs to the historical Go-based RC1 and requires that matching runtime. The current standalone 0.2.0 package is unpublished. Use the local checkout instructions above for current development. <a href=\"/docs/#registry-release\">Release status and historical evidence</a>.</p>"
+          "body": "<p>For source development, use <code>npm install /path/to/tg-sandbox/sdk/node</code>. See <a href=\"/docs/#registry-release\">registry and historical release status</a>.</p>"
         },
         {
           "id": "next",
@@ -120,12 +120,12 @@
         {
           "id": "engine-migration",
           "title": "Standalone engine status",
-          "body": "<p>The standalone Python engine package has version metadata 0.2.0 and is unpublished. Install it from a development checkout. The hosted Linux and Windows runtime matrix remains an open release gate. Existing Go databases are not migrated.</p><p><a href=\"/docs/development/\">Development setup</a> · <a href=\"/roadmap/\">Release gates</a>.</p>"
+          "body": "<p>The standalone Python engine uses a new database format. Existing Go databases are not migrated.</p><p><a href=\"/docs/development/\">Development setup</a> · <a href=\"/roadmap/\">Roadmap</a>.</p>"
         },
         {
           "id": "release-status",
           "title": "Release status",
-          "body": "<aside class=\"docs-note\"><strong>Unpublished development package</strong><p>The Python SDK package metadata is version 0.2.0. It is not on a package registry; use <code>python -m pip install /path/to/tg-sandbox/sdk/python</code> from a local checkout. The historical PyPI RC1 package <a href=\"https://pypi.org/project/tg-sandbox/0.1.0rc1/\">0.1.0rc1</a> remains available for the Go-based RC1 only.</p></aside>"
+          "body": "<aside class=\"docs-note\"><strong>Registry installation</strong><p>Check <a href=\"https://pypi.org/project/tg-sandbox/\">PyPI</a> for version 0.2.1 availability. The historical Go-based RC1 uses a different runtime.</p></aside>"
         },
         {
           "id": "requirements",
@@ -135,17 +135,17 @@
         {
           "id": "distribution",
           "title": "Native distribution",
-          "body": "<p>Standalone Python engine package metadata is 0.2.0 and unpublished. Registry publication is gated on hosted Linux and Windows runtime verification. The historical <a href=\"https://pypi.org/project/tg-sandbox/0.1.0rc1/\">PyPI RC1 package</a> is a source wrapper that requires the historical Go runtime; its checks do not establish status for the standalone engines.</p>"
+          "body": "<p>The standalone SDK is distributed through <a href=\"https://pypi.org/project/tg-sandbox/\">PyPI</a>. Registry versions and historical Go-based RC1 packages have different runtime requirements.</p>"
         },
         {
           "id": "available-now",
           "title": "Build and run your first test",
-          "body": "<p>In an activated virtual environment, install the SDK package from a local development checkout:</p><pre><code>python -m pip install /path/to/tg-sandbox/sdk/python</code></pre><p>Save as <code>first-test.py</code>:</p><pre><code>from tg_sandbox import Sandbox\n\nwith Sandbox.start() as sandbox:\n    sandbox.send_message('/start')\n    print(sandbox.messages())</code></pre><p>Run <code>python first-test.py</code>. The SDK starts and stops its owned engine process. No registry install or production token is used.</p>"
+          "body": "<p>In an activated virtual environment, install version 0.2.1 once listed on <a href=\"https://pypi.org/project/tg-sandbox/\">PyPI</a>.</p><pre><code>python -m pip install tg-sandbox==0.2.1</code></pre><p>Save as <code>first-test.py</code>:</p><pre><code>from tg_sandbox import Sandbox\n\nwith Sandbox.start() as sandbox:\n    sandbox.send_message('/start')\n    print(sandbox.messages())</code></pre><p>Run <code>python first-test.py</code>. The SDK starts and stops its owned engine process. No production token is used.</p>"
         },
         {
           "id": "registry-install",
           "title": "Historical RC1 package",
-          "body": "<p>The published <a href=\"https://pypi.org/project/tg-sandbox/0.1.0rc1/\">PyPI 0.1.0rc1</a> package belongs to the historical Go-based RC1 and requires that matching runtime. The current standalone 0.2.0 package is unpublished. Use the local checkout instructions above for current development. <a href=\"/docs/#registry-release\">Release status and historical evidence</a>.</p>"
+          "body": "<p>For source development, use <code>python -m pip install /path/to/tg-sandbox/sdk/python</code>. See <a href=\"/docs/#registry-release\">registry and historical release status</a>.</p>"
         },
         {
           "id": "next",
@@ -165,7 +165,7 @@
         {
           "id": "before-you-start",
           "title": "Before you start",
-          "body": "<aside class=\"docs-note\"><strong>Standalone engine integration</strong><p>Install the unpublished 0.2.0 SDK from a development checkout and let it start the owned local engine. Examples below show framework configuration with a synthetic token and loopback API root. See <a href=\"/compatibility/\">versioned CI evidence</a>; each example is configuration guidance, not a complete published SDK.</p></aside>"
+          "body": "<aside class=\"docs-note\"><strong>Standalone engine integration</strong><p>Install the SDK using the language-specific installation guide and let it start the owned local engine. Examples below show framework configuration with a synthetic token and loopback API root. See <a href=\"/compatibility/\">versioned CI evidence</a>; each example is configuration guidance, not a complete published SDK.</p></aside>"
         },
         {
           "id": "grammy",
@@ -200,7 +200,7 @@
         {
           "id": "before-you-start",
           "title": "Before you start",
-          "body": "<aside class=\"docs-note\"><strong>Standalone engine integration</strong><p>Install the unpublished 0.2.0 SDK from a development checkout and let it start the owned local engine. Examples below show framework configuration with a synthetic token and loopback API root. See <a href=\"/compatibility/\">versioned CI evidence</a>; each example is configuration guidance, not a complete published SDK.</p></aside>"
+          "body": "<aside class=\"docs-note\"><strong>Standalone engine integration</strong><p>Install the SDK using the language-specific installation guide and let it start the owned local engine. Examples below show framework configuration with a synthetic token and loopback API root. See <a href=\"/compatibility/\">versioned CI evidence</a>; each example is configuration guidance, not a complete published SDK.</p></aside>"
         },
         {
           "id": "aiogram",
@@ -235,7 +235,7 @@
         {
           "id": "setup",
           "title": "Arrange",
-          "body": "<aside class=\"docs-note\"><strong>Conceptual walkthrough</strong><p>The following is a fixture specification, not executable SDK syntax. Install the unpublished 0.2.0 SDK from a local checkout; see the development guide.</p></aside><ol class=\"docs-steps\"><li><strong>Create the environment</strong><p>Allocate an isolated test session with a synthetic bot, virtual user and private chat.</p></li><li><strong>Configure the bot</strong><p>Use the local endpoint and synthetic token; register a /start handler that replies Welcome!.</p></li><li><strong>Confirm readiness</strong><p>Wait for runtime health and the chosen delivery mode.</p></li></ol>"
+          "body": "<aside class=\"docs-note\"><strong>Conceptual walkthrough</strong><p>The following is a fixture specification, not executable SDK syntax. See the language-specific installation guide for executable SDK examples.</p></aside><ol class=\"docs-steps\"><li><strong>Create the environment</strong><p>Allocate an isolated test session with a synthetic bot, virtual user and private chat.</p></li><li><strong>Configure the bot</strong><p>Use the local endpoint and synthetic token; register a /start handler that replies Welcome!.</p></li><li><strong>Confirm readiness</strong><p>Wait for runtime health and the chosen delivery mode.</p></li></ol>"
         },
         {
           "id": "act",
@@ -268,7 +268,7 @@
         {
           "id": "status-model",
           "title": "How to read this page",
-          "body": "<p>These are selected implemented development capabilities, not full Telegram parity. Standalone engines are unpublished 0.2.0 development packages. See <a href=\"/compatibility/\">native framework evidence</a> and <a href=\"https://github.com/js-senpai/tg-sandbox/blob/v0.1.0-rc.1/docs/STATUS.md\">engineering status</a>.</p>"
+          "body": "<p>These are selected implemented development capabilities, not full Telegram parity. Standalone engines have separate Node.js and Python packages. See <a href=\"/compatibility/\">native framework evidence</a> and <a href=\"https://github.com/js-senpai/tg-sandbox/blob/main/docs/STATUS.md\">engineering status</a>.</p>"
         },
         {
           "id": "core",
@@ -446,7 +446,7 @@
         {
           "id": "not-installable",
           "title": "Local source install or historical registry package?",
-          "body": "<aside class=\"docs-note\"><strong>Current packages are unpublished</strong><p>Install version 0.2.0 package metadata from a local checkout using the <a href=\"/docs/development/\">development guide</a>. Historical <a href=\"https://www.npmjs.com/package/tg-sandbox/v/0.1.0-rc.1\">npm</a> and <a href=\"https://pypi.org/project/tg-sandbox/0.1.0rc1/\">PyPI RC1</a> packages use the Go runtime.</p></aside><p>Do not install similarly named packages as substitutes. Follow the <a href=\"https://github.com/js-senpai/tg-sandbox\">repository</a> for verified releases.</p>"
+          "body": "<aside class=\"docs-note\"><strong>Check the package version</strong><p>Use the <a href=\"/docs/installation/node/\">Node.js</a> or <a href=\"/docs/installation/python/\">Python</a> installation guide. Historical RC1 packages use the Go runtime.</p></aside><p>Follow the <a href=\"https://github.com/js-senpai/tg-sandbox\">repository</a> for verified releases.</p>"
         },
         {
           "id": "connection",
