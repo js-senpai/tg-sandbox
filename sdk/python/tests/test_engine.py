@@ -44,12 +44,12 @@ class LocalEngineTests(unittest.TestCase):
     def test_persistence_and_bot_isolation(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "state.sqlite"
-            with Sandbox.start(database_path=path) as sandbox:
+            with Sandbox.start(database_path=path, timeout=60) as sandbox:
                 with sandbox.create_bot("Other", "other_test_bot") as other:
                     other.send_message("child")
                     self.assertEqual(sandbox.messages(), [])
                 sandbox.send_message("root")
-            with Sandbox.start(database_path=path) as sandbox:
+            with Sandbox.start(database_path=path, timeout=60) as sandbox:
                 self.assertEqual(sandbox.messages()[0]["text"], "root")
                 with sandbox.for_bot(123457) as other:
                     self.assertEqual(other.messages()[0]["text"], "child")

@@ -8,7 +8,7 @@ Local verification passed 46 Node tests, 55 Python tests, 23 shared contract tes
 
 Follow-up: removed duplicate `with` keys from `.github/workflows/registry-preflight.yml` after reproducing a YAML validation error. A duplicate-key parser now confirms the checkout step retains its pinned `ref` and `persist-credentials: false`. Foundation and dependency advisory checks passed on the follow-up commit; the independent-engine matrix remains queued.
 
-Hosted runs 50301033842 and 50303246334 exposed startup timeouts in `test_private_regular_files_and_sidecars` on macOS/Python 3.10/3.13, including after a 30-second test budget. Since this test is about file modes and SQLite sidecar paths, it now calls the database opener directly rather than starting the HTTP server. SDK deadline behavior remains covered separately. Focused database-security tests passed 3/3 and the full Python suite passed 55/55 locally; hosted confirmation is pending.
+Hosted runs 50301033842 and 50303246334 exposed startup timeouts in `test_private_regular_files_and_sidecars` on macOS/Python 3.10/3.13, including after a 30-second test budget. Since this test is about file modes and SQLite sidecar paths, it now calls the database opener directly rather than starting the HTTP server. Run 50305598318 then timed out in `test_stale_writer_cannot_overwrite` on macOS/Python 3.10, 3.12 and 3.13. SQLite persistence lifecycle tests now use a 60-second test-only startup budget. SDK default and explicit deadline behavior remain unchanged. Focused database-security tests passed 3/3 and the full Python suite passed 55/55 locally; hosted confirmation is pending.
 
 ## Site development-status refresh — 2026-12-18
 

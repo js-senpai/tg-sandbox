@@ -47,4 +47,5 @@ Startup can perform synchronous database initialization. Deadlines must account 
 
 - Hosted runs 50301033842 and 50303246334 failed `test_private_regular_files_and_sidecars` on macOS/Python 3.10/3.13, even with a 30-second startup timeout.
 - The test verifies private file modes and SQLite sidecar paths, not HTTP readiness. It now calls the database opener directly; SDK startup deadline behavior remains independently tested.
+- Hosted run 50305598318 then failed `test_stale_writer_cannot_overwrite` on macOS/Python 3.10/3.12/3.13 at the default 10-second budget. Persistence lifecycle tests now use a 60-second test-only startup budget; default SDK behavior and explicit deadline tests remain unchanged.
 - The focused database security tests and full Python suite pass locally (3/3 and 55/55). Hosted recheck is pending.

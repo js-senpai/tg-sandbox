@@ -17,13 +17,13 @@ Update the public development guide to state the verified QA status and release 
 
 1. Added a regression assertion for the public development-status copy.
 2. Updated the native engine development page. `node --test site/tests/*.test.mjs` passed 45 tests and `node site/build.mjs` built 17 pages.
-3. Exact-head run 50303246334 had a macOS/Python 3.10 failure and queued macOS matrix jobs. The same filesystem-only database test now invokes the database opener directly instead of starting the HTTP service; focused database-security tests passed 3/3 and the full Python suite passed 55/55 locally. Hosted recheck is required.
+3. Exact-head runs exposed macOS startup timeouts: run 50303246334 in a filesystem-only security test and run 50305598318 in persistent lifecycle tests on Python 3.10/3.12/3.13. The filesystem test now invokes the database opener directly; persistence lifecycle tests use a 60-second test-only budget. The SDK default and explicit deadline tests are unchanged. Focused database-security tests passed 3/3 and the full Python suite passed 55/55 locally. Hosted recheck is required.
 4. `node --test sdk/node/test/*.test.cjs node/test/*.test.cjs` passed 46 tests; both Node and Python shared contract suites passed 23 tests.
 5. Handoff, status, changelog and release checklist record the site update, authorization and remaining gates.
 
 ## Current gates
 
 - Full Go feature-inventory comparison against both native engines: open.
-- Hosted Linux/macOS/Windows runtime matrix: open; exact-head macOS Python 3.10 failed before the test refactor.
+- Hosted Linux/macOS/Windows runtime matrix: open; exact-head macOS Python 3.10/3.12/3.13 failed before the test-only budget change.
 - Native package/release workflow verification: open.
 - Owner explicitly requested release and site update; that authorization does not waive technical or redistribution gates. No package publication, merge or deployment has occurred.

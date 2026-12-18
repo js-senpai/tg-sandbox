@@ -67,10 +67,10 @@ class DatabaseSecurityTests(unittest.TestCase):
     def test_stale_writer_cannot_overwrite(self):
         with tempfile.TemporaryDirectory() as directory:
             db = Path(directory) / "state.sqlite"
-            with Sandbox.start(database_path=db) as first, Sandbox.start(database_path=db) as second:
+            with Sandbox.start(database_path=db, timeout=60) as first, Sandbox.start(database_path=db, timeout=60) as second:
                 first.send_message("committed")
                 with self.assertRaisesRegex(RuntimeError, "HTTP 503"):
                     second.send_message("stale")
                 self.assertEqual(second.messages(), [])
-            with Sandbox.start(database_path=db) as reopened:
+            with Sandbox.start(database_path=db, timeout=60) as reopened:
                 self.assertEqual([m["text"] for m in reopened.messages()], ["committed"])

@@ -55,16 +55,16 @@ class SandboxTests(unittest.TestCase):
     def test_persistent_restart(self):
         with tempfile.TemporaryDirectory() as temp:
             db = Path(temp) / "sandbox.sqlite"
-            with Sandbox.start(database_path=db) as s:
+            with Sandbox.start(database_path=db, timeout=60) as s:
                 token = s.token
                 s.send_message("/start")
                 s.bot_api("sendMessage", chat_id=100001, text="Saved")
-            with Sandbox.start(database_path=db) as s:
+            with Sandbox.start(database_path=db, timeout=60) as s:
                 self.assertNotEqual(s.token, token)
                 self.assertEqual([m["text"] for m in s.messages()], ["/start", "Saved"])
                 self.assertEqual(s.bot_api("getUpdates")[0]["message"]["text"], "/start")
                 s.bot_api("getUpdates", offset=2)
-            with Sandbox.start(database_path=db) as s:
+            with Sandbox.start(database_path=db, timeout=60) as s:
                 self.assertEqual(s.bot_api("getUpdates"), [])
 
     def test_virtual_accounts(self):
@@ -129,7 +129,7 @@ class SandboxTests(unittest.TestCase):
     def test_multi_bot_restart(self):
         with tempfile.TemporaryDirectory() as temp:
             db = Path(temp) / "state.sqlite"
-            with Sandbox.start(database_path=db) as root:
+            with Sandbox.start(database_path=db, timeout=60) as root:
                 with root.create_bot("Support", "support_test_bot") as bot:
                     bot_id, token = bot.bot_id, bot.token
                     root.send_message("root")
@@ -140,7 +140,7 @@ class SandboxTests(unittest.TestCase):
                     root.bot_api("getUpdates", offset=2)
                     self.assertEqual(len(bot.bot_api("getUpdates")), 1)
                 self.assertEqual(len(root.list_bots()), 2)
-            with Sandbox.start(database_path=db) as root:
+            with Sandbox.start(database_path=db, timeout=60) as root:
                 with root.for_bot(bot_id) as bot:
                     self.assertNotEqual(bot.token, token)
                     self.assertEqual([m["text"] for m in bot.messages()], ["child"])
