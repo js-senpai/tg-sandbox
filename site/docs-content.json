@@ -29,7 +29,7 @@
         {
           "id": "registry-release",
           "title": "Package release status",
-          "body": "<p><strong>Current standalone engine packages are unpublished.</strong> Node.js and Python package metadata is version 0.2.0. Install from a local checkout as documented on the <a href=\"/docs/development/\">development page</a>. Hosted Linux, macOS and Windows runtime verification remains an open release gate. Shared behavior fixtures passed 49/49 scenarios and method validation passed 47/47 checks.</p><p><strong>Historical RC1:</strong> <a href=\"https://www.npmjs.com/package/tg-sandbox/v/0.1.0-rc.1\">npm 0.1.0-rc.1</a> and <a href=\"https://pypi.org/project/tg-sandbox/0.1.0rc1/\">PyPI 0.1.0rc1</a> are published source wrappers for the historical Go runtime. Their recorded Linux smoke and registry checks are evidence for RC1 only, not the current engines. <a href=\"https://github.com/js-senpai/tg-sandbox/actions/runs/50051336121\">Historical verification run</a>.</p>"
+          "body": "<p><strong>Current standalone engine packages are unpublished.</strong> Node.js and Python package metadata is version 0.2.0. Install from a local checkout as documented on the <a href=\"/docs/development/\">development page</a>. Hosted Linux and Windows runtime verification remains an open release gate. Shared behavior fixtures passed 49/49 scenarios and method validation passed 47/47 checks.</p><p><strong>Historical RC1:</strong> <a href=\"https://www.npmjs.com/package/tg-sandbox/v/0.1.0-rc.1\">npm 0.1.0-rc.1</a> and <a href=\"https://pypi.org/project/tg-sandbox/0.1.0rc1/\">PyPI 0.1.0rc1</a> are published source wrappers for the historical Go runtime. Their recorded Linux smoke and registry checks are evidence for RC1 only, not the current engines. <a href=\"https://github.com/js-senpai/tg-sandbox/actions/runs/50051336121\">Historical verification run</a>.</p>"
         },
         {
           "id": "where-next",
@@ -47,7 +47,7 @@
         {
           "id": "status",
           "title": "Development status",
-          "body": "<p>Standalone Node.js and Python engines are available from source checkout as unpublished version 0.2.0 packages. Local Node.js and Python suites passed. Shared behavior fixtures passed 49/49 scenarios and method validation passed 47/47 checks; local integration fixtures passed for Telegraf, grammY, aiogram and python-telegram-bot. Hosted Linux, macOS and Windows runtime verification remains open. Historical RC1 packages continue to use the Go runtime. <a href=\"/docs/#registry-release\">Release status</a> · <a href=\"/roadmap/\">Roadmap</a>.</p>"
+          "body": "<p>Standalone Node.js and Python engines are available from source checkout as unpublished version 0.2.0 packages. Local Node.js and Python suites passed. Shared behavior fixtures passed 49/49 scenarios and method validation passed 47/47 checks; local integration fixtures passed for Telegraf, grammY, aiogram and python-telegram-bot. Hosted Linux and Windows runtime verification remains open. Historical RC1 packages continue to use the Go runtime. <a href=\"/docs/#registry-release\">Release status</a> · <a href=\"/roadmap/\">Roadmap</a>.</p>"
         },
         {
           "id": "node",
@@ -75,7 +75,7 @@
         {
           "id": "engine-migration",
           "title": "Standalone engine status",
-          "body": "<p>The standalone Node.js engine package has version metadata 0.2.0 and is unpublished. Install it from a development checkout. The hosted Linux, macOS and Windows runtime matrix  remain open release gates. Existing Go databases are not migrated.</p><p><a href=\"/docs/development/\">Development setup</a> · <a href=\"/roadmap/\">Release gates</a>.</p>"
+          "body": "<p>The standalone Node.js engine package has version metadata 0.2.0 and is unpublished. Install it from a development checkout. The hosted Linux and Windows runtime matrix remains an open release gate. Existing Go databases are not migrated.</p><p><a href=\"/docs/development/\">Development setup</a> · <a href=\"/roadmap/\">Release gates</a>.</p>"
         },
         {
           "id": "release-status",
@@ -90,7 +90,7 @@
         {
           "id": "distribution",
           "title": "Native distribution",
-          "body": "<p>Standalone Node.js engine package metadata is 0.2.0 and unpublished. Registry publication is gated on hosted Linux, macOS and Windows runtime verification. The historical <a href=\"https://www.npmjs.com/package/tg-sandbox/v/0.1.0-rc.1\">npm RC1 package</a> is a source wrapper that requires the historical Go runtime; its checks do not establish status for the standalone engines.</p>"
+          "body": "<p>Standalone Node.js engine package metadata is 0.2.0 and unpublished. Registry publication is gated on hosted Linux and Windows runtime verification. The historical <a href=\"https://www.npmjs.com/package/tg-sandbox/v/0.1.0-rc.1\">npm RC1 package</a> is a source wrapper that requires the historical Go runtime; its checks do not establish status for the standalone engines.</p>"
         },
         {
           "id": "available-now",
@@ -120,7 +120,7 @@
         {
           "id": "engine-migration",
           "title": "Standalone engine status",
-          "body": "<p>The standalone Python engine package has version metadata 0.2.0 and is unpublished. Install it from a development checkout. The hosted Linux, macOS and Windows runtime matrix  remain open release gates. Existing Go databases are not migrated.</p><p><a href=\"/docs/development/\">Development setup</a> · <a href=\"/roadmap/\">Release gates</a>.</p>"
+          "body": "<p>The standalone Python engine package has version metadata 0.2.0 and is unpublished. Install it from a development checkout. The hosted Linux and Windows runtime matrix remains an open release gate. Existing Go databases are not migrated.</p><p><a href=\"/docs/development/\">Development setup</a> · <a href=\"/roadmap/\">Release gates</a>.</p>"
         },
         {
           "id": "release-status",
@@ -135,7 +135,7 @@
         {
           "id": "distribution",
           "title": "Native distribution",
-          "body": "<p>Standalone Python engine package metadata is 0.2.0 and unpublished. Registry publication is gated on hosted Linux, macOS and Windows runtime verification. The historical <a href=\"https://pypi.org/project/tg-sandbox/0.1.0rc1/\">PyPI RC1 package</a> is a source wrapper that requires the historical Go runtime; its checks do not establish status for the standalone engines.</p>"
+          "body": "<p>Standalone Python engine package metadata is 0.2.0 and unpublished. Registry publication is gated on hosted Linux and Windows runtime verification. The historical <a href=\"https://pypi.org/project/tg-sandbox/0.1.0rc1/\">PyPI RC1 package</a> is a source wrapper that requires the historical Go runtime; its checks do not establish status for the standalone engines.</p>"
         },
         {
           "id": "available-now",

@@ -18,7 +18,7 @@ test('roadmap explains the standalone engines and open release gate',()=>{
  assert.match(roadmap,/development checkout/);
  assert.match(roadmap,/49\/49 scenarios/);
  assert.match(roadmap,/47\/47 checks/);
- assert.match(roadmap,/hosted Linux, macOS and Windows runtime verification/);
+ assert.match(roadmap,/hosted Linux and Windows runtime verification/);
  assert.match(roadmap,/Go databases are not migrated/);
 });
 test('documentation portal has real routes, language counterparts and truthful release status',()=>{
@@ -103,7 +103,7 @@ test('native engine release status separates completed local QA from open releas
  assert.match(page.body,/49\/49 scenarios/);
  assert.match(page.body,/47\/47 checks/);
  assert.match(page.body,/Telegraf, grammY, aiogram and python-telegram-bot/i);
- assert.match(page.body,/hosted Linux, macOS and Windows runtime verification remains open/i);
+ assert.match(page.body,/hosted Linux and Windows runtime verification remains open/i);
  assert.match(page.body,/Historical RC1 packages continue to use the Go runtime/i);
  assert.doesNotMatch(page.body,/full Go feature-inventory comparison/);
 });

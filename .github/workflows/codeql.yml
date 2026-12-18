@@ -5,13 +5,14 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
-  schedule:
-    - cron: '23 3 * * 1'
 
 # Deliberately no paths or paths-ignore: every main-targeted PR must report
 # all three analyses, including documentation-only changes.
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   analyze:

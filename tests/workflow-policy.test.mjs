@@ -24,3 +24,13 @@ test('native contracts reject skipped tests and publication is manual', () => {
   assert.match(publish, /github\.ref_protected/);
   assert.match(publish, /id-token: write/);
 });
+
+test('routine CI avoids duplicate branch pushes and macOS runners', () => {
+  for (const name of ['engines.yml', 'foundation.yml', 'dependency-audit.yml', 'codeql.yml']) {
+    const workflow = read(name);
+    assert.doesNotMatch(workflow, /macos-(?:latest|\d)/i, name);
+    assert.match(workflow, /push:\n    branches: \[main\]/, name);
+    assert.match(workflow, /concurrency:/, name);
+    assert.match(workflow, /cancel-in-progress: true/, name);
+  }
+});

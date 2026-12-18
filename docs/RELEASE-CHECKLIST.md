@@ -4,7 +4,7 @@
 
 - [ ] Verify both standalone engines against the shared behavior fixtures and method inventory.
 - [x] Verify clean package installation, Studio, MCP, security and persistence locally on macOS ARM64.
-- [ ] Verify the hosted Linux, macOS and Windows runtime matrices.
+- [ ] Verify the hosted Linux and Windows runtime matrices. macOS remains a local verification target.
 - [ ] Verify site content and release workflows against the actual packages.
 - [x] Owner explicitly requested the release and site update in the current session. This does not close other technical or redistribution gates.
 
