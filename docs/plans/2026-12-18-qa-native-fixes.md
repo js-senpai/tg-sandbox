@@ -42,3 +42,9 @@ Startup can perform synchronous database initialization. Deadlines must account 
 - Reproduced duplicate `with` keys in `.github/workflows/registry-preflight.yml` with a YAML loader that rejects duplicate mapping keys; the failure pointed to the checkout step.
 - Removed the redundant mapping while preserving the pinned checkout ref and `persist-credentials: false`.
 - The same parser and structural assertions pass after the change; `git diff --check` passes. Hosted workflow checks will run after push.
+
+## Follow-up — macOS Python test startup
+
+- Hosted run 50301033842 failed `test_private_regular_files_and_sidecars` on macOS/Python 3.10 and 3.13 because the test's default 10-second startup budget expired; the database safety assertions themselves passed on local Python 3.12.
+- Set a 30-second timeout for that filesystem-focused test. The SDK default and explicit deadline tests are unchanged.
+- The focused database security tests and full Python suite pass locally (3/3 and 55/55). Hosted recheck is pending.

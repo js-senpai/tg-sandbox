@@ -27,7 +27,7 @@ class DatabaseSecurityTests(unittest.TestCase):
     def test_private_regular_files_and_sidecars(self):
         with tempfile.TemporaryDirectory() as directory:
             db = Path(directory) / "state.sqlite"
-            with Sandbox.start(database_path=db):
+            with Sandbox.start(database_path=db, timeout=30):
                 pass
             if os.name != "nt":
                 self.assertEqual(db.stat().st_mode & 0o077, 0)

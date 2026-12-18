@@ -1,5 +1,9 @@
 # TG Sandbox — canonical handoff
 
+## Python 3.10 macOS test startup — 2026-12-18
+
+Hosted independent-engine run 50301033842 had one failure: `test_private_regular_files_and_sidecars` exceeded the default Python startup deadline on `macos-latest` / Python 3.10. That test now requests a 30-second startup budget because it verifies database permissions and sidecars, not the default deadline. The SDK default and explicit timeout tests are unchanged. All 55 Python tests pass locally; the follow-up hosted matrix is pending. No package release or deployment.
+
 ## Registry preflight validation fix — 2026-12-18
 
 On `codex/native-engines`, removed a duplicate `with` mapping from the legacy registry preflight checkout step. A duplicate-key YAML validation reproduced the workflow defect before the fix and passed afterward, confirming the pinned checkout ref and `persist-credentials: false` remain in the same mapping. Push-triggered hosted checks are pending. No package release or deployment.
