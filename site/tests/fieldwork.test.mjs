@@ -34,7 +34,7 @@ test('roadmap separates historical RC1 from standalone engines',()=>{
  assert.match(block,/Historical source RC1/);
  assert.match(block,/v0\.1\.0-rc\.1/);
  assert.match(block,/Standalone Node\.js and Python engines/);
- assert.match(block,/Current package status/);
+ assert.match(block,/SDK installation guides/);
  assert.match(block,/SDK packages/);
  assert.doesNotMatch(block,/npm &amp; PyPI distribution[\s\S]*?AVAILABLE IN RC1/);
 });
