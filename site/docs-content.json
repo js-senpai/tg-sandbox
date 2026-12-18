@@ -90,7 +90,7 @@
         {
           "id": "distribution",
           "title": "Native distribution",
-          "body": "<p>Standalone Node.js engine package metadata is 0.2.0 and unpublished. Registry publication is gated on hosted Linux, macOS and Windows runtime verification . The historical <a href=\"https://www.npmjs.com/package/tg-sandbox/v/0.1.0-rc.1\">npm RC1 package</a> is a source wrapper that requires the historical Go runtime; its checks do not establish status for the standalone engines.</p>"
+          "body": "<p>Standalone Node.js engine package metadata is 0.2.0 and unpublished. Registry publication is gated on hosted Linux, macOS and Windows runtime verification. The historical <a href=\"https://www.npmjs.com/package/tg-sandbox/v/0.1.0-rc.1\">npm RC1 package</a> is a source wrapper that requires the historical Go runtime; its checks do not establish status for the standalone engines.</p>"
         },
         {
           "id": "available-now",
@@ -135,7 +135,7 @@
         {
           "id": "distribution",
           "title": "Native distribution",
-          "body": "<p>Standalone Python engine package metadata is 0.2.0 and unpublished. Registry publication is gated on hosted Linux, macOS and Windows runtime verification . The historical <a href=\"https://pypi.org/project/tg-sandbox/0.1.0rc1/\">PyPI RC1 package</a> is a source wrapper that requires the historical Go runtime; its checks do not establish status for the standalone engines.</p>"
+          "body": "<p>Standalone Python engine package metadata is 0.2.0 and unpublished. Registry publication is gated on hosted Linux, macOS and Windows runtime verification. The historical <a href=\"https://pypi.org/project/tg-sandbox/0.1.0rc1/\">PyPI RC1 package</a> is a source wrapper that requires the historical Go runtime; its checks do not establish status for the standalone engines.</p>"
         },
         {
           "id": "available-now",
