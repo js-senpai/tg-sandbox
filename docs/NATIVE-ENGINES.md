@@ -77,6 +77,8 @@ node site/build.mjs
 
 ## Release preparation
 
+Routine CI tests all configured Node.js and Python versions on Linux, one version per language on Windows, and clean package installation on both. macOS checks are available through local execution of the language and installation checks.
+
 The `engines.yml` workflow checks the packages and shared contracts. The `publish-engines.yml` workflow prepares and verifies artifacts for a separately tagged Node or Python release. Publication requires an explicit workflow dispatch and the configured registry authorization. See [registry publishing](REGISTRY-PUBLISHING.md) for the historical source wrapper process and check the new workflow before a release.
 
 The former Go workflows and release evidence are available in Git history. Current CI compares the two standalone engines against the same behavior fixtures and method inventory.

@@ -2,6 +2,10 @@
 
 The active runtime tree now contains standalone Node.js and Python engines. Historical results below remain tied to their original commits.
 
+## CI usage reduction — 2026-12-18
+
+Routine CI now runs on pull requests and pushes to main. Superseded runs are cancelled, macOS runners are removed, and browser and npm audit checks share their setup. Linux retains the full runtime version coverage, with a Windows smoke version for each language and installed packages checked on both platforms. CodeQL remains available on main, pull requests and manual dispatch. Hosted results for this configuration are pending. The full feature inventory remains open.
+
 ## Native engine QA fixes — 2026-12-18
 
 On `codex/native-engines`, corrected Python mutation response objects, repeated Node `leaveChat`, one-time keyboard reopening in both engines, startup deadlines and Python handling of bounded oversized request bodies. Added shared HTTP success-response checks and clarified SDK and package documentation. Active polls return 409 on overlap. Immediate polls can finish sequentially.

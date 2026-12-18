@@ -1,18 +1,18 @@
 name: Dependency advisory checks
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
   npm:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        fixture: [node, browser, mcp]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,14 +21,17 @@ jobs:
         with:
           node-version: '22'
       - name: Audit the same committed lock used by integration tests
-        env:
-          FIXTURE: ${{ matrix.fixture }}
         run: |
-          cd "compatibility/$FIXTURE"
-          npm ci --ignore-scripts --no-audit --no-fund
-          npm ls --all
-          npm audit --audit-level=low
-          git diff --exit-code -- package-lock.json
+          set -euo pipefail
+          for fixture in node browser mcp; do
+            (
+              cd "compatibility/$fixture"
+              npm ci --ignore-scripts --no-audit --no-fund
+              npm ls --all
+              npm audit --audit-level=low
+              git diff --exit-code -- package-lock.json
+            )
+          done
   python:
     runs-on: ubuntu-latest
     timeout-minutes: 10

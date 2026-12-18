@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — CI usage
+
+- Remove macOS runners from routine CI, consolidate browser and dependency checks, and cancel superseded runs.
+- Run branch changes through pull requests and retain main branch verification.
+
 ## Unreleased — standalone engines
 
 - Remove the legacy runtime and its build and release automation. Compare the Node.js and Python engines using the shared fixtures and method inventory.
