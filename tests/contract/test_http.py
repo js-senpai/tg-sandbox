@@ -102,6 +102,30 @@ class HttpContract(unittest.TestCase):
         self.assertEqual(self.control("messages", {"user_id": user_id, "text": "/start"})[0], 200)
         self.assertEqual(self.bot("sendMessage", {"chat_id": user_id, "text": "hello"})[0], 200)
 
+    def test_settings_mutation_returns_account(self):
+        status, body = self.control("users/100001/settings", {"blocked": True})
+        self.assertEqual(status, 200)
+        self.assertEqual(body["result"]["user"]["id"], 100001)
+        self.assertIs(body["result"]["blocked"], True)
+
+    def test_subscription_mutation_returns_projection(self):
+        self.assertEqual(self.control("payments/balance", {"user_id": 100001, "balance": 25})[0], 200)
+        status, body = self.bot("createInvoiceLink", {
+            "title": "Membership", "description": "Local", "payload": "monthly",
+            "currency": "XTR", "provider_token": "", "prices": [{"label": "Month", "amount": 10}],
+            "subscription_period": 2592000})
+        self.assertEqual(status, 200)
+        status, body = self.control("payments/link-checkout", {"user_id": 100001, "link": body["result"]})
+        self.assertEqual(status, 200)
+        query_id = body["result"]["pre_checkout_query"]["id"]
+        self.assertEqual(self.bot("answerPreCheckoutQuery", {"pre_checkout_query_id": query_id, "ok": True})[0], 200)
+        charge = self.control("messages")[1]["result"][-1]["successful_payment"]["telegram_payment_charge_id"]
+        fields = {"user_id": 100001, "telegram_payment_charge_id": charge}
+        status, body = self.control("payments/subscription", {**fields, "auto_renew": False})
+        self.assertEqual(status, 200)
+        self.assertIs(body["result"]["auto_renew"], False)
+        self.assertEqual(body["result"], self.control("payments/subscription", fields)[1]["result"])
+
     def test_concurrent_messages_have_unique_ids(self):
         def send(index):
             return self.bot("sendMessage", {"chat_id": 100001, "text": str(index)})

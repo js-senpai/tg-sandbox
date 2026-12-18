@@ -264,7 +264,7 @@ function createEngine({databasePath,port=0}={}){
    case 'keyboards':
     {const id=number(q.chat_id);const a=account(p,id);if(method==='GET')return p.keyboards[id]??null;
     const k=p.keyboards[id],txt=k?.keyboard?.[q.row]?.[q.column];if(!txt)bad('button not found');if(!a.started||a.blocked)fail(403,'Forbidden: virtual user cannot interact with bot');
-    const m=message(p,a.user,userChat(a.user),txt);if(k.one_time_keyboard)k.hidden=true;enqueue(p,'message',m);return m}
+    const m=message(p,a.user,userChat(a.user),txt);if(k.one_time_keyboard)k.hidden=!k.hidden;enqueue(p,'message',m);return m}
    case 'faults':
     if(method==='GET')return Object.values(p.faults).sort((a,b)=>a.method.localeCompare(b.method));
     if(q.clear===true){p.faults={};return true}

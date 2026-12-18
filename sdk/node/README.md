@@ -47,3 +47,7 @@ The sandbox implements a bounded HTTP Bot API subset. It does not implement MTPr
 ## Development
 
 From the repository root, run `node --test sdk/node/test/*.test.cjs`. The tests bind loopback ports. The engine CLI is available as `node sdk/node/engine-cli.cjs -port 0 -json` and emits local connection details on stdout.
+
+## Verify the package locally
+
+Run `npm pack` in `sdk/node`, then install the resulting tarball in a clean project with `npm install /path/to/tg-sandbox-0.2.0.tgz`. Installing the source directory may create a symlink and does not verify the package contents.

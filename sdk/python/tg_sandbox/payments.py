@@ -169,7 +169,6 @@ def payment_control(engine, verb, path, p):
             if rec.get("ended") or p["auto_renew"] and rec.get("bot_canceled"):
                 raise ApiError(409, "Conflict: subscription cannot be re-enabled")
             rec["auto_renew"] = p["auto_renew"]
-            return True
         return {"user_id": uid, "telegram_payment_charge_id": charge, "subscription_period": rec["period"],
                 "expires_at": rec.get("expires", 0), "auto_renew": rec.get("auto_renew", False),
                 "bot_canceled": rec.get("bot_canceled", False), "ended": rec.get("ended", False)}

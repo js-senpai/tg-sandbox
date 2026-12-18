@@ -227,7 +227,22 @@ class LocalEngine:
                         raise ApiError(403, "Forbidden: cross-origin request")
                     content_type = self.headers.get("Content-Type", "")
                     multipart = content_type.startswith("multipart/form-data;")
-                    raw = read_request_body(self.rfile, self.headers, 12 * 1024 * 1024 if multipart else 65536)
+                    limit = 12 * 1024 * 1024 if multipart else 65536
+                    lengths = self.headers.get_all("Content-Length", [])
+                    # Consume a bounded oversized body so clients can receive the error
+                    # without a TCP reset while they are still sending it.
+                    if (len(lengths) == 1 and re.fullmatch(r"[0-9]{1,9}", lengths[0])
+                            and limit < int(lengths[0]) <= limit + 2 * 1024 * 1024):
+                        remaining = int(lengths[0])
+                        deadline = time.monotonic() + 0.5
+                        while remaining and time.monotonic() < deadline:
+                            self.connection.settimeout(max(0.001, deadline - time.monotonic()))
+                            chunk = self.rfile.read1(min(65536, remaining))
+                            if not chunk:
+                                break
+                            remaining -= len(chunk)
+                        raise ValueError("request body exceeds limit")
+                    raw = read_request_body(self.rfile, self.headers, limit)
                     path = urlsplit(self.path)
                     if self.command == "GET" and path.path.startswith("/file/bot"):
                         from .media import download
@@ -630,7 +645,7 @@ class LocalEngine:
                         target["user"]["is_premium"] = True
                     else:
                         target["user"].pop("is_premium", None)
-            return True
+            return clone(a)
         if path == "/faults":
             if verb == "GET":
                 return sorted(s["faults"].values(), key=lambda x: x["method"])
@@ -685,7 +700,7 @@ class LocalEngine:
                 bad("button not found")
             msg = self.message(a["user"], self.chat(a), rows[row][col])
             if keyboard["one_time_keyboard"]:
-                keyboard["hidden"] = True
+                keyboard["hidden"] = not keyboard["hidden"]
             self.enqueue("message", msg)
             return msg
         if path == "/snapshots":

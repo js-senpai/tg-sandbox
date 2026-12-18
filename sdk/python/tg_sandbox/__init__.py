@@ -125,6 +125,7 @@ class Sandbox:
         self._config = _validate(config)
         self._engine = None
         self._closed = False
+        self._startup_deadline = None
 
     @property
     def config(self):
@@ -155,13 +156,22 @@ class Sandbox:
         return _Adapters(self)
 
     @classmethod
-    def start(cls, *, database_path=None):
+    def start(cls, *, database_path=None, timeout=10):
+        if type(timeout) not in (int, float) or not 0 < timeout <= 2147483.647:
+            raise ValueError("A positive startup timeout within the timer range is required")
+        deadline = time.monotonic() + timeout
         from .engine import LocalEngine
         engine = LocalEngine(database_path=database_path)
         try:
+            if time.monotonic() >= deadline:
+                raise TimeoutError("Sandbox startup timed out")
             client = cls(engine.config)
             client._engine = engine
+            client._startup_deadline = deadline
             client._verify()
+            if time.monotonic() >= deadline:
+                raise TimeoutError("Sandbox startup timed out")
+            client._startup_deadline = None
             return client
         except BaseException:
             engine.close()
@@ -205,7 +215,12 @@ class Sandbox:
         # state between polling and concurrent control calls. Unlike urllib,
         # do not force the server to close before the client drains the body.
         port = int(self.api_root.rsplit(":", 1)[1])
-        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=65)
+        timeout = 65
+        if self._startup_deadline is not None:
+            timeout = min(timeout, self._startup_deadline - time.monotonic())
+            if timeout <= 0:
+                raise TimeoutError("Sandbox startup timed out")
+        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=timeout)
         phase = "request"
         try:
             conn.request("GET" if body is None else "POST", path, body=data, headers=headers)
@@ -240,6 +255,8 @@ class Sandbox:
                     raise RuntimeError("Sandbox request failed")
                 return result["result"]
         except (OSError, http.client.HTTPException) as exc:
+            if isinstance(exc, TimeoutError) and self._startup_deadline is not None:
+                raise TimeoutError("Sandbox startup timed out") from None
             number = getattr(exc, "winerror", None) or getattr(exc, "errno", None)
             error_code = number if isinstance(number, int) else "unknown"
             message = f"Local sandbox transport failed ({type(exc).__name__}; code={error_code}; phase={phase})"

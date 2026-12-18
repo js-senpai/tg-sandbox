@@ -54,7 +54,7 @@ def digest(path):
 
 
 def npm_readme(source_tag, release_candidate):
-    template = (ROOT / "sdk" / "node" / "README.registry.md").read_text(encoding="utf-8")
+    template = (ROOT / "sdk" / "node" / "registry-description.md").read_text(encoding="utf-8")
     version = release_versions(source_tag)["npm_version"]
     text = (template.replace("@NPM_VERSION@", version)
             .replace("@SOURCE_TAG@", source_tag)

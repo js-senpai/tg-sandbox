@@ -80,11 +80,20 @@ class Sandbox {
  static async start(options={}){
   if(!options||typeof options!=='object'||Array.isArray(options)||Object.keys(options).some(k=>!['timeout','databasePath'].includes(k)))throw Error('Invalid startup options');
   const {timeout=10000,databasePath}=options;
-  if(!Number.isFinite(timeout)||timeout<=0)throw Error('A positive startup timeout is required');
+  if(!Number.isFinite(timeout)||timeout<=0||timeout>2147483647)throw Error('A positive startup timeout within the timer range is required');
   if(databasePath!==undefined&&(typeof databasePath!=='string'||!databasePath))throw Error('Invalid database path');
+  const deadline=performance.now()+timeout;
   const engine=require('./runtime.cjs').createEngine({databasePath});
-  try{const config=await engine.start();const sandbox=new Sandbox(config,engine);await sandbox.#verify();return sandbox}
-  catch(e){await engine.close();throw e}
+  let timer;
+  try{
+   const remaining=deadline-performance.now();
+   if(remaining<=0)throw Error('Sandbox startup timed out');
+   const expired=new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Sandbox startup timed out')),remaining)});
+   const checkDeadline=()=>{if(performance.now()>=deadline)throw Error('Sandbox startup timed out')};
+   const ready=(async()=>{const config=await engine.start();checkDeadline();const sandbox=new Sandbox(config,engine);await sandbox.#verify();checkDeadline();return sandbox})();
+   return await Promise.race([ready,expired]);
+  }catch(e){await engine.close();throw e}
+  finally{clearTimeout(timer)}
  }
  static async attach(config){const s=new Sandbox(config);await s.#verify();return s}
  #ensure(){if(this.#closed)throw Error('Sandbox client is closed')}

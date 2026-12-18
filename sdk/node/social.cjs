@@ -366,6 +366,7 @@ function create(ctx) {
    for(const e of peers)e.messages=e.messages.filter(m=>m.chat.id!==gid||!ids.includes(m.message_id));
    return true;
   }
+  if(method==='leaveChat'&&actor?.status==='left'){fields(q,['chat_id'],['chat_id']);return true}
   if(!present(actor))fail(403,'Forbidden: bot is not a group member');
   if(method==='getChat'){
    fields(q,['chat_id'],['chat_id']);return {...clone(g.chat),...(g.description?{description:g.description}:{}),...(kind==='channel'?{}:{permissions:permissions(!g.messages_disabled)})};

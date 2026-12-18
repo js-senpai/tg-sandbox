@@ -1,5 +1,11 @@
 # Current project state
 
+## Native engine QA fixes — 2026-12-18
+
+On `codex/native-engines`, corrected Python mutation response objects, repeated Node `leaveChat`, one-time keyboard reopening in both engines, startup deadlines and Python handling of bounded oversized request bodies. Added shared HTTP success-response checks and clarified SDK and package documentation. Active polls return 409 on overlap. Immediate polls can finish sequentially.
+
+Local verification passed 46 Node tests, 55 Python tests, 23 shared contract tests per engine with MCP, and 44 site tests. Offline npm and wheel installation and runtime smoke passed. See the [execution plan](plans/2026-12-18-qa-native-fixes.md) for commands and limitations. Hosted platform matrices remain unverified for these changes. No publication or deployment was performed.
+
 ## Native engine migration — 2026-12-18
 
 The owner approved two engines with a shared HTTP contract, independent releases and new storage formats. Both SDKs start without a binary. Go remains the behavioral reference. Development and verification are tracked in the [execution plan](plans/2026-12-18-native-engines.md). Historical results below apply to the Go implementation.

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — native engine QA fixes
+
+- Align Python account and subscription mutation responses with Node.
+- Reopen one-time reply keyboards on explicit presses and make repeated Node group departure safe.
+- Enforce startup readiness deadlines and return HTTP errors for bounded oversized Python requests.
+- Expand shared contract coverage and clarify SDK and package installation guidance.
+
 ## Unreleased — native engine migration
 
 - Develop standalone Node.js and Python engines with shared HTTP and MCP contracts.

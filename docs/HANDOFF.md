@@ -1,5 +1,9 @@
 # TG Sandbox — canonical handoff
 
+## Native engine QA fixes — 2026-12-18
+
+Work is local on `codex/native-engines` from `6e717ca`. See the [QA execution plan](plans/2026-12-18-qa-native-fixes.md) and [status](STATUS.md) for changes and verification. Node and Python suites and shared MCP contracts passed locally. Hosted platform checks remain pending. Review the working tree before any integration. No release or deployment was performed.
+
 ## Native engine migration — 2026-12-18
 
 Current working branch is `main`, based on `ba5be67`. The owner approved independent Node.js and Python engines in one repository with separate release tags. Changes are local and uncommitted. No release, deployment, merge or credential change was performed.
