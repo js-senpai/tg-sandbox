@@ -1,5 +1,7 @@
 name: Database upgrade and rollback
-on: [push, pull_request]
+# Historical Go database migration checks. Native databases use a new format.
+on:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:

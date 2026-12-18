@@ -1,5 +1,20 @@
 # Current project state
 
+## Native engine migration — 2026-12-18
+
+The owner approved two engines with a shared HTTP contract, independent releases and new storage formats. Both SDKs start without a binary. Go remains the behavioral reference. Development and verification are tracked in the [execution plan](plans/2026-12-18-native-engines.md). Historical results below apply to the Go implementation.
+
+Local verification on macOS ARM64 passed.
+
+- `node --test sdk/node/test/*.test.cjs node/test/*.test.cjs` passed 42 tests on Node 22.13 and Node 24.5.
+- `PYTHONPATH=sdk/python python -m unittest discover -s sdk/python/tests -v` passed 48 tests on Python 3.10, 3.11 and 3.13.
+- Shared HTTP, security, automation, media, validation and MCP contracts passed 21 tests per engine without skips.
+- `scripts/compare-native-engines.py` matched 49 normalized scenario responses and 47 method validation responses per engine against the Go reference. Snapshot sizes and timestamps are normalized.
+- Pinned Telegraf, grammY, aiogram and python-telegram-bot fixtures passed against each engine. Official MCP client interoperability and Chromium Studio and Mini App checks passed for each engine.
+- Offline npm and wheel installation, startup, messaging and shutdown passed. Site tests passed 44 checks. Static build, production and preview preflight, output verification and agent configuration checks passed.
+
+These checks cover the tested slices. Full edge-case parity and hosted Linux, macOS and Windows matrices remain release gates. No new package was published or deployed.
+
 Last updated: 2026-12-12. Branch: feat/blue-studio-m0; draft PR #1. Main remains unchanged.
 
 ## Owner direction

@@ -1,5 +1,7 @@
 # Native SDK development guide
 
+For the new Node.js and Python engines, see [native engine development](NATIVE-ENGINES.md) and the package READMEs. The instructions below describe the historical Go reference and published source wrappers. Their binary arguments do not apply to the new packages.
+
 Status: development-only, unpublished. The SDKs share the same Go runtime, startup protocol and HTTP Control API. They do not implement Telegram behavior separately. No Telegram account, BotFather token or internet connection to Telegram is needed.
 
 ## Source checkout

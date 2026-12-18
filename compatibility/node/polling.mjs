@@ -4,7 +4,7 @@ import {Bot} from 'grammy';
 import {Sandbox} from '../../sdk/node/index.mjs';
 const kind=process.argv[2];
 assert.ok(['telegraf','grammy'].includes(kind));
-const sandbox=await Sandbox.start({binary:process.env.TG_SANDBOX_BINARY});
+const sandbox=await Sandbox.start();
 let bot,task,started=false,stopping=false,failure;
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(check){
@@ -86,7 +86,11 @@ try{
  stopping=true;
  await bot.stop();
  await task;
- assert.deepEqual(await sandbox.botApi('getUpdates',{timeout:0}),[]);
+ // A stopped framework may still be closing its outstanding long poll.
+ await until(async()=>{
+  try{assert.deepEqual(await sandbox.botApi('getUpdates',{timeout:0}),[]);return true}
+  catch(e){if(e.status===409)return false;throw e}
+ });
  // Exercise actual framework error decoding, then explicit caller retry.
  const send=()=>kind==='telegraf'?bot.telegram.sendMessage(100001,'retry verified'):bot.api.sendMessage(100001,'retry verified');
  await sandbox.setFault({method:'sendMessage',kind:'rate_limit',count:1,retry_after:1});

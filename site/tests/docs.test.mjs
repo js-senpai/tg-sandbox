@@ -2,6 +2,23 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {pages} from '../content.mjs';
 import {render,siteConfig} from '../build.mjs';
+test('development guide and landing describe the independent engines',()=>{
+ const guide=pages.find(p=>p.path==='/docs/development/').body;
+ assert.match(guide,/DEVELOPMENT/);
+ assert.match(guide,/Sandbox.start\(\)/);
+ assert.match(guide,/Go databases are not migrated/);
+ const landing=pages.find(p=>p.path==='/').body;
+ assert.match(landing,/Two engines/);
+ assert.match(landing,/HTTP contract/);
+ assert.doesNotMatch(landing,/One engine\.<br><em>Not two/);
+});
+test('roadmap explains the proposed independent engines and release gate',()=>{
+ const roadmap=pages.find(p=>p.path==='/roadmap/').body;
+ assert.match(roadmap,/Independent Node.js and Python engines/);
+ assert.match(roadmap,/development checkout/);
+ assert.match(roadmap,/shared contract tests/);
+ assert.match(roadmap,/Go databases are not migrated/);
+});
 test('documentation portal has real routes, language counterparts and truthful release status',()=>{
  const paths=['/docs/','/docs/installation/node/','/docs/installation/python/','/docs/integration/node/','/docs/integration/python/','/docs/first-test/','/docs/features/','/docs/studio/','/docs/business/','/docs/automation/','/docs/api/','/docs/security/','/docs/troubleshooting/'];
  for(const path of paths){
@@ -67,4 +84,19 @@ test('registry publication and verified SDK installations are accurately describ
  }
  assert.match(pages.find(p=>p.path==='/').body,/href="\/docs\/#registry-release"/);
  assert.match(pages.find(p=>p.path==='/roadmap/').body,/Both public RC1 downloads and clean Linux runtime tests verified/);
+});
+
+test('native engine development guide is discoverable and gives source-only instructions',()=>{
+ const page=pages.find(p=>p.path==='/docs/development/');
+ assert.ok(page);
+ const html=render(page,siteConfig({}));
+ assert.match(html,/Node\.js 22\.13/);
+ assert.match(html,/Python 3\.10/);
+ assert.match(html,/npm install \/path\/to\/tg-sandbox\/sdk\/node/);
+ assert.match(html,/python -m pip install \/path\/to\/tg-sandbox\/sdk\/python/);
+ assert.match(html,/Sandbox\.start\(\)/);
+ assert.match(html,/Go databases/);
+ assert.match(html,/unpublished/i);
+ assert.match(pages.find(p=>p.path==='/').body,/href="\/docs\/development\/"/);
+ assert.match(pages.find(p=>p.path==='/docs/').body,/href="\/docs\/development\/"/);
 });

@@ -1,0 +1,54 @@
+/* Signal Chamber / shared brand tokens.
+ * Keep the public site and embedded Studio copies byte-identical.
+ * No external font or network dependency.
+ */
+:root {
+  --brand-ink: #112841;
+  --brand-paper: #F2F8FF;
+  --brand-surface: #FFFFFF;
+  --brand-blue: #116FBA;
+  --brand-signal: #229ED9;
+  --brand-mark: #62C7FF;
+  --brand-sky: #D7EDFF;
+  --brand-highlight: #9EDBFF;
+  --brand-muted: #49647E;
+  --brand-line: #CADBEA;
+  --brand-success: #176B46;
+  --brand-warning: #805200;
+  --brand-danger: #B42336;
+  --brand-focus: #116FBA;
+  --brand-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --brand-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+  --brand-radius-sm: 8px;
+  --brand-radius-md: 12px;
+  --brand-radius-lg: 18px;
+  --brand-space-1: 4px;
+  --brand-space-2: 8px;
+  --brand-space-3: 12px;
+  --brand-space-4: 16px;
+  --brand-space-6: 24px;
+  --brand-space-8: 32px;
+  --brand-shadow: 0 12px 32px rgb(17 40 65 / 8%);
+}
+
+/* Relay Gate — desktop landing palette, shared with the local workbench.
+ * Legacy light tokens above remain available to existing public components. */
+:root {
+  --relay-paper: #080C14;
+  --relay-ink: #F3F5F9;
+  --relay-muted: #9DAABD;
+  --relay-accent: #A0C6FF;
+  --relay-line: #252F3E;
+  --relay-surface: #0F1725;
+  --relay-raised: #19263A;
+  --relay-input: #0A1220;
+  --relay-control-line: #60758F;
+  --relay-panel-line: #344257;
+  --relay-user: #29466F;
+  --relay-user-line: #3B5B8C;
+  --relay-action: #E7EFFF;
+  --relay-action-ink: #09101D;
+  --relay-success: #83D9B2;
+  --relay-focus: #A0C6FF;
+  --relay-shadow: 0 12px 36px rgb(0 0 0 / 22%);
+}

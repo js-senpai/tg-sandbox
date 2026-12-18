@@ -1,5 +1,7 @@
 name: MCP client interoperability
-on: [push, pull_request]
+# Historical Go-wrapper verification. Native packages are checked by engines.yml.
+on:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -11,6 +13,9 @@ jobs:
       TG_SANDBOX_MCP_BINARY: ${{ github.workspace }}/sandbox-mcp
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ba5be67d32229a47b8604a6488d320d77daca84b
+          persist-credentials: false
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod

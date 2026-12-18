@@ -2,10 +2,9 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import {once} from 'node:events';
 import {chromium} from 'playwright';
-import sdk from '../../sdk/node/index.cjs';
+import {startNativeSandbox} from '../native-sandbox.mjs';
 import {launchMiniAppBrowser} from '../../sdk/node/browser.mjs';
 
-const {Sandbox}=sdk;
 let deniedHits=0;
 const denied=http.createServer((req,res)=>{deniedHits++;res.end('unexpected')});
 const local=http.createServer((req,res)=>{
@@ -24,7 +23,7 @@ const local=http.createServer((req,res)=>{
 for(const server of [denied,local]){server.listen(0,'127.0.0.1');await once(server,'listening')}
 let runtime,browser,session;
 try{
- runtime=await Sandbox.start({binary:process.env.TG_SANDBOX_BINARY});
+ runtime=await startNativeSandbox();
  browser=await chromium.launch({headless:true});
  const url='http://127.0.0.1:'+local.address().port+'/app';
  await assert.rejects(launchMiniAppBrowser(runtime,browser,{userId:100001,url,buttonText:'Open'}),/403/);

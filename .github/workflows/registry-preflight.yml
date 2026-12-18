@@ -1,15 +1,6 @@
 name: Registry preflight (build only)
+# Historical Go-wrapper verification. Native packages are checked by engines.yml.
 on:
-  pull_request:
-    paths:
-      - '.github/workflows/registry-preflight.yml'
-      - 'scripts/registry-preflight.py'
-      - 'sdk/**'
-      - 'cmd/sandbox/**'
-      - 'internal/**'
-      - 'go.mod'
-      - 'go.sum'
-      - 'LICENSE'
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,6 +14,9 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ba5be67d32229a47b8604a6488d320d77daca84b
+          persist-credentials: false
         with:
           persist-credentials: false
       - uses: actions/setup-go@v5

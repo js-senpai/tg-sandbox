@@ -1,4 +1,44 @@
-# Python SDK (unreleased)
-Requires Python 3.10+ and an explicitly built Go executable. The development wheel spike can bundle a platform runtime; explicit binary path works from source.
-Use PYTHONPATH=sdk/python for source imports. Build with go build -o sandbox-sdk.exe ./cmd/sandbox. Use with Sandbox.start('./sandbox-sdk.exe') as sandbox. sandbox.token and sandbox.adapters.aiogram() (optional aiogram dependency) configure a Bot; sandbox.adapters.ptb() supplies base_url/base_file_url to ApplicationBuilder. send_message(), messages() and bot_api() are synchronous. Async apps may call them via asyncio.to_thread. Attach via Sandbox.attach(sandbox.config); close does not terminate an attached instance. Keep config private. Installed development wheels may use Sandbox.start() to resolve the embedded executable. Package name provisional; do not publish.
+# TG Sandbox for Python
 
+A local Telegram Bot API testing environment for Python. The engine starts inside your Python process and listens on IPv4 loopback. No executable path, Go toolchain or Telegram credentials are required.
+
+## Requirements
+
+Python 3.10 or newer with the standard library's `sqlite3` module. The base package has no third-party runtime dependencies. The optional aiogram adapter requires aiogram 3.
+
+## Quick start
+
+```python
+from tg_sandbox import Sandbox
+
+with Sandbox.start() as sandbox:
+    sandbox.send_message("/start")
+    update = sandbox.bot_api("getUpdates")[0]
+    sandbox.bot_api("sendMessage", chat_id=update["message"]["chat"]["id"], text="Hello")
+    assert [m["text"] for m in sandbox.messages()] == ["/start", "Hello"]
+```
+
+The context manager stops the engine. Open `sandbox.studio_url` for the local Studio. Configure python-telegram-bot using `ApplicationBuilder().token(sandbox.token)` and the keyword arguments returned by `sandbox.adapters.ptb()`. For aiogram, pass `sandbox.adapters.aiogram()` as the Bot session. The SDK methods are synchronous. Async applications can use `asyncio.to_thread` for blocking calls.
+
+## Persistence and connections
+
+```python
+with Sandbox.start(database_path="sandbox.sqlite") as sandbox:
+    sandbox.send_message("Saved")
+```
+
+The new SQLite format is specific to the Python engine and cannot open databases created by the former Go runtime. Omit `database_path` for an isolated in-memory session. Use `Sandbox.attach(sandbox.config)` to connect another client to a running engine. Closing an attached client leaves the engine running. Treat the configuration as private because it contains the control key.
+
+## Testing features
+
+The SDK supports virtual users, groups, channels, message editing, keyboards and callbacks, local media, polling, explicitly authorized loopback webhooks, Business fixtures, Mini Apps and CloudStorage, synthetic Stars payments, scenarios, snapshots and fault injection. Only the implemented Bot API subset is available. Network destinations must be explicitly authorized. No request is forwarded to production Telegram.
+
+## Development
+
+From the repository root, install the source package with `python -m pip install -e sdk/python`, or set `PYTHONPATH=sdk/python` for local imports.
+
+```sh
+PYTHONPATH=sdk/python python -m unittest discover -s sdk/python/tests -v
+```
+
+This is an unpublished development package. See the repository's release checklist before any publication.

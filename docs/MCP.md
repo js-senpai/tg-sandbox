@@ -1,5 +1,9 @@
 # Local MCP adapter (experimental)
 
+The new engine packages include local stdio adapters. From a source checkout, run `node sdk/node/mcp.cjs` or `PYTHONPATH=sdk/python python3 -m tg_sandbox.mcp`. Set `TG_SANDBOX_API_ROOT` and `TG_SANDBOX_CONTROL_KEY` to the running local engine's values. Set `TG_SANDBOX_MCP_READ_ONLY=1` to expose only read operations. Keep the control key private.
+
+The Go adapter instructions below remain available for the reference runtime. See [native engine development](NATIVE-ENGINES.md) for verification.
+
 TG Sandbox provides a source-only, local stdio MCP adapter for a running sandbox. The adapter implements the bounded tools subset of MCP revision 2025-06-18 (initialize, ping, tools/list, tools/call). It does not run bot code or expose an HTTP MCP listener. Build it with:
 
 ```sh

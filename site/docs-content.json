@@ -9,12 +9,12 @@
         {
           "id": "what-is-it",
           "title": "What is TG Sandbox?",
-          "body": "<p>TG Sandbox is a source-only local emulator of the HTTP Bot API, with virtual users, a browser Studio and deterministic testing. Your existing bot remains a separate application. The sandbox controls the test environment and returns API-shaped responses.</p><div class=\"docs-flow\"><div><small>01 / APPLICATION</small><strong>Your bot</strong><span>Node.js or Python</span></div><span aria-hidden=\"true\">↔</span><div><small>02 / LOCAL API</small><strong>TG Sandbox</strong><span>Shared Go runtime</span></div><span aria-hidden=\"true\">↔</span><div><small>03 / FIXTURES</small><strong>Studio</strong><span>Virtual users and chats</span></div></div><p>The runtime serves the embedded Studio using plain HTML, CSS and JavaScript. SQLite is optional. The website is not a Bot API endpoint.</p>"
+          "body": "<p>TG Sandbox is a source-only local emulator of the HTTP Bot API, with virtual users, a browser Studio and deterministic testing. Your existing bot remains a separate application. The sandbox controls the test environment and returns API-shaped responses.</p><div class=\"docs-flow\"><div><small>01 / APPLICATION</small><strong>Your bot</strong><span>Node.js or Python</span></div><span aria-hidden=\"true\">↔</span><div><small>02 / LOCAL API</small><strong>TG Sandbox</strong><span>Go runtime in RC1</span></div><span aria-hidden=\"true\">↔</span><div><small>03 / FIXTURES</small><strong>Studio</strong><span>Virtual users and chats</span></div></div><p>The runtime serves the embedded Studio using plain HTML, CSS and JavaScript. SQLite is optional. The website is not a Bot API endpoint.</p>"
         },
         {
           "id": "choose-stack",
           "title": "Choose your stack",
-          "body": "<div class=\"docs-start-grid\"><a href=\"/docs/installation/node/\"><span class=\"docs-stack-icon\">JS</span><strong>Node.js</strong><span>npm RC1 · grammY · Telegraf</span><small>Start with Node.js →</small></a><a href=\"/docs/installation/python/\"><span class=\"docs-stack-icon\">PY</span><strong>Python</strong><span>PyPI RC1 · aiogram · PTB</span><small>Start with Python →</small></a></div>"
+          "body": "<div class=\"docs-start-grid\"><a href=\"/docs/installation/node/\"><span class=\"docs-stack-icon\">JS</span><strong>Node.js</strong><span>npm RC1 · grammY · Telegraf</span><small>Start with Node.js →</small></a><a href=\"/docs/installation/python/\"><span class=\"docs-stack-icon\">PY</span><strong>Python</strong><span>PyPI RC1 · aiogram · PTB</span><small>Start with Python →</small></a></div><p>For the new engines, see the <a href=\"/docs/development/\">native engine development guide</a>.</p>"
         },
         {
           "id": "quick-path",
@@ -39,11 +39,44 @@
       ]
     },
     {
+      "path": "/docs/development/",
+      "title": "Native engine development",
+      "summary": "Run the unpublished Node.js or Python engine directly from a development checkout.",
+      "group": "Get started",
+      "sections": [
+        {
+          "id": "status",
+          "title": "Development status",
+          "body": "<p>The independent Node.js and Python engines are in development. Both start locally without a Go executable. Release requires shared contract tests and clean package installation checks. These development versions are unpublished. The public RC1 packages use the historical Go runtime. <a href=\"/docs/#registry-release\">RC1 release status</a> · <a href=\"/roadmap/\">Roadmap</a>.</p>"
+        },
+        {
+          "id": "node",
+          "title": "Node.js from source",
+          "body": "<p>Use Node.js 22.13 or newer with <code>node:sqlite</code> available. From your test project, install the package from your local checkout.</p><pre><code>npm install /path/to/tg-sandbox/sdk/node</code></pre><p>Save as <code>first-test.mjs</code> and run <code>node first-test.mjs</code>.</p><pre><code>import { Sandbox } from 'tg-sandbox';\n\nconst sandbox = await Sandbox.start();\ntry {\n  await sandbox.sendMessage('/start');\n  console.log(await sandbox.messages());\n} finally {\n  await sandbox.stop();\n}</code></pre>"
+        },
+        {
+          "id": "python",
+          "title": "Python from source",
+          "body": "<p>Use Python 3.10 or newer with the <code>sqlite3</code> module. In a virtual environment, install the package from your local checkout.</p><pre><code>python -m pip install /path/to/tg-sandbox/sdk/python</code></pre><p>Save as <code>first-test.py</code> and run <code>python first-test.py</code>.</p><pre><code>from tg_sandbox import Sandbox\n\nwith Sandbox.start() as sandbox:\n    sandbox.send_message('/start')\n    print(sandbox.messages())</code></pre>"
+        },
+        {
+          "id": "storage",
+          "title": "Local state and safety",
+          "body": "<p>Both engines bind to IPv4 loopback and use synthetic credentials. Keep the SDK configuration private. Optional persistence uses a new database format. Go databases are not migrated, so retain the matching Go release to read historical data. Use a private directory and a single writer per database.</p><p>Open the Studio using the URL exposed by the SDK. Webhook and Mini App destinations require explicit local authorization.</p>"
+        }
+      ]
+    },
+    {
       "path": "/docs/installation/node/",
       "title": "Installation",
       "summary": "Node.js distribution and runtime lifecycle.",
       "group": "Get started",
       "sections": [
+        {
+          "id": "engine-migration",
+          "title": "Planned independent engines",
+          "body": "<p>The planned Node.js and Python engines will run inside their respective packages. The first release requires the current Go features to pass shared contract tests. Existing RC1 instructions below still apply to that release. Go databases are not migrated.</p><p><a href=\"/roadmap/\">See the migration roadmap</a>.</p>"
+        },
         {
           "id": "release-status",
           "title": "Release status",
@@ -84,6 +117,11 @@
       "summary": "Python distribution and runtime lifecycle.",
       "group": "Get started",
       "sections": [
+        {
+          "id": "engine-migration",
+          "title": "Planned independent engines",
+          "body": "<p>The planned Node.js and Python engines will run inside their respective packages. The first release requires the current Go features to pass shared contract tests. Existing RC1 instructions below still apply to that release. Go databases are not migrated.</p><p><a href=\"/roadmap/\">See the migration roadmap</a>.</p>"
+        },
         {
           "id": "release-status",
           "title": "Release status",

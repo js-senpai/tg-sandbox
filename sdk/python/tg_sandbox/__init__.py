@@ -1,14 +1,9 @@
-"""Source-only SDK for the local TG Sandbox runtime."""
+"""Local TG Sandbox SDK."""
 import json
 import http.client
-import os
 import re
 import secrets
-import subprocess
-import threading
 import time
-import queue
-from pathlib import Path
 from types import MappingProxyType
 from urllib.parse import urlencode
 
@@ -32,41 +27,6 @@ def _validate(config):
         or any(not 33 <= ord(c) <= 126 for c in key)):
         raise ValueError("Invalid local sandbox configuration")
     return MappingProxyType(dict(protocol_version=1, api_root=root, bot_token=token, control_key=key))
-
-def _terminate(process):
-    if process is None:
-        return
-    try:
-        if process.poll() is None:
-            process.terminate()
-            try:
-                process.wait(timeout=5)
-            except subprocess.TimeoutExpired:
-                process.kill()
-                process.wait(timeout=5)
-    finally:
-        if process.stdout is not None:
-            process.stdout.close()
-
-def _startup(process, timeout):
-    results = queue.Queue(maxsize=1)
-    def read():
-        try:
-            results.put(process.stdout.readline(8193))
-        except Exception:
-            results.put(b"")
-    thread = threading.Thread(target=read, daemon=True)
-    thread.start()
-    try:
-        line = results.get(timeout=timeout)
-    except queue.Empty:
-        raise TimeoutError("Sandbox startup timed out") from None
-    if not line or len(line)>8192 or not line.endswith(b"\n"):
-        raise RuntimeError("Invalid sandbox startup record")
-    try:
-        return _validate(json.loads(line))
-    except (ValueError, TypeError):
-        raise RuntimeError("Invalid sandbox startup record") from None
 
 class _Adapters:
     def __init__(self, sandbox):
@@ -161,9 +121,9 @@ def _local_file_id(file_id):
     return file_id
 
 class Sandbox:
-    def __init__(self, config, process=None):
+    def __init__(self, config):
         self._config = _validate(config)
-        self._process = process
+        self._engine = None
         self._closed = False
 
     @property
@@ -195,27 +155,16 @@ class Sandbox:
         return _Adapters(self)
 
     @classmethod
-    def start(cls, binary=None, timeout=10, *, database_path=None):
-        if binary is None:
-            binary = Path(__file__).parent / 'bin' / ('sandbox.exe' if os.name == 'nt' else 'sandbox')
-            if not binary.is_file():
-                raise FileNotFoundError('No bundled runtime; provide an explicit executable path')
-        if not isinstance(timeout, (float, int)) or not 0 < timeout <= 300:
-            raise ValueError("Invalid startup timeout")
-        args = [str(Path(binary).resolve()), "-port", "0", "-json"]
-        if database_path is not None:
-            if not os.fspath(database_path):
-                raise ValueError("Invalid database path")
-            args.extend(["-db", str(Path(database_path).resolve())])
-        process = subprocess.Popen(args,
-                                   stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                                   stderr=subprocess.DEVNULL, shell=False)
+    def start(cls, *, database_path=None):
+        from .engine import LocalEngine
+        engine = LocalEngine(database_path=database_path)
         try:
-            client = cls(_startup(process, timeout), process)
+            client = cls(engine.config)
+            client._engine = engine
             client._verify()
             return client
         except BaseException:
-            _terminate(process)
+            engine.close()
             raise
 
     @classmethod
@@ -293,8 +242,7 @@ class Sandbox:
         except (OSError, http.client.HTTPException) as exc:
             number = getattr(exc, "winerror", None) or getattr(exc, "errno", None)
             error_code = number if isinstance(number, int) else "unknown"
-            exit_code = self._process.poll() if self._process is not None else None
-            message = f"Local sandbox transport failed ({type(exc).__name__}; code={error_code}; child_exit={exit_code}; phase={phase})"
+            message = f"Local sandbox transport failed ({type(exc).__name__}; code={error_code}; phase={phase})"
             if isinstance(exc, (ConnectionResetError, ConnectionAbortedError)) or number in (10054, 10053):
                 raise _TransientTransport(message) from None
             raise RuntimeError(message) from None
@@ -691,7 +639,8 @@ class Sandbox:
     def close(self):
         if not self._closed:
             self._closed = True
-            _terminate(self._process)
+            if self._engine is not None:
+                self._engine.close()
 
     def __enter__(self):
         self._ensure()

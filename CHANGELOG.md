@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — native engine migration
+
+- Develop standalone Node.js and Python engines with shared HTTP and MCP contracts.
+- Prepare separate package workflows and update the website and development guides. Release remains subject to full feature verification.
+
 ## Unreleased — 2026-12-17
 - Verify both published RC1 source wrappers by public SHA-256, clean Linux installation and runtime smoke; document exact install commands (site CI pending).
 - Record successful first PyPI upload and npm staging; prepare read-only registry download verification and align public status (CI pending).

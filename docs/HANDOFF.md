@@ -1,5 +1,16 @@
 # TG Sandbox — canonical handoff
 
+## Native engine migration — 2026-12-18
+
+Current working branch is `main`, based on `ba5be67`. The owner approved independent Node.js and Python engines in one repository with separate release tags. Changes are local and uncommitted. No release, deployment, merge or credential change was performed.
+
+Read [the execution plan](plans/2026-12-18-native-engines.md), [status](STATUS.md), [release checklist](RELEASE-CHECKLIST.md) and [ADR 0005](adr/0005-native-engines.md). The new SDKs start their own engines without a binary path. Go remains a historical reference. Each new engine has its own database format and rejects foreign databases.
+
+Local checks cover both language suites, shared HTTP and MCP contracts, normalized Go comparisons, real framework fixtures, Chromium Studio and Mini App scenarios, offline package installation and static site checks. Hosted platform matrices and registry authorization remain unverified. The release gate requires further review of the full feature inventory and explicit owner approval before publication.
+
+Next, review the complete working-tree diff and run `engines.yml` on a pull request. Preserve the historical tags and published packages. Do not treat local tests as completed hosted CI.
+
+## Historical handoff
 Updated 2026-12-17. **Current post-RC1 work: PR #7, release/publish-build-only targeting main; PR #5 and #6 are merged.** integration/relay-release retains pre-squash history. Do not use divergent design/feature branches. Read this file first, then AGENTS.md, STATUS.md, RELEASE-CHECKLIST.md and the active plan. Inspect branch, HEAD, working tree and actual CI before any change. Do not recreate completed functionality. Keep this short file current at every handoff, with evidence and next action; historical detail belongs in STATUS.md and docs/plans/.
 
 ## Baselines

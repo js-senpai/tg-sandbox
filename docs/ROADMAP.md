@@ -1,5 +1,9 @@
 # Delivery roadmap
 
+## Native engine migration
+
+The owner approved full feature parity for the first Node.js and Python release, with a new storage format. Follow [the execution plan](plans/2026-12-18-native-engines.md) for the ordered work and acceptance checks. The release history below describes the Go reference.
+
 ## Current release snapshot — 2026-12-17
 
 The public source-only v0.1.0-rc.1 provides the implemented, scoped runtime and Bot API, Studio and Business, SDKs, MCP, scenarios, Mini Apps and virtual payment fixtures. See the [compatibility evidence](COMPATIBILITY.md) for precise tested coverage. These features are available in RC1, not merely planned. The initial source-wrapper registry distribution milestone is complete: both public downloads and clean Linux runtime tests passed. Future publisher automation remains open. Native binaries are not distributed. Broader API coverage and independent QA remain open. The milestone notes below are historical development snapshots, not current availability labels.

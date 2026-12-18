@@ -1,0 +1,510 @@
+[
+  {
+    "name": "health",
+    "description": "Read local runtime readiness and protocol version.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {},
+      "required": [],
+      "type": "object"
+    }
+  },
+  {
+    "name": "bots_list",
+    "description": "List virtual bot profiles without credentials.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {},
+      "required": [],
+      "type": "object"
+    }
+  },
+  {
+    "name": "bot_create",
+    "description": "Create a synthetic bot and return its profile, without credentials.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "first_name": {
+          "type": "string"
+        },
+        "username": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "first_name",
+        "username"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "messages_list",
+    "description": "Read selected bot history; optional chat ID. Returns an error if history exceeds response limit.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "bot_id": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "chat_id": {
+          "maximum": 9007199254740991,
+          "minimum": -9007199254740991,
+          "type": "integer"
+        }
+      },
+      "required": [],
+      "type": "object"
+    }
+  },
+  {
+    "name": "message_send",
+    "description": "Inject a synthetic private user message in the selected bot.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "bot_id": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "text": {
+          "type": "string"
+        },
+        "user_id": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "user_id",
+        "text"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "scenario_validate",
+    "description": "Validate a version-1 plan without executing it.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "bot_id": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "steps": {
+          "items": {
+            "oneOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "op": {
+                    "const": "send_message"
+                  },
+                  "text": {
+                    "maxLength": 4096,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "user_id": {
+                    "maximum": 9007199254740991,
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "op",
+                  "user_id",
+                  "text"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "op": {
+                    "const": "expect_message"
+                  },
+                  "text": {
+                    "maxLength": 4096,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "timeout_ms": {
+                    "maximum": 2000,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "user_id": {
+                    "maximum": 9007199254740991,
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "op",
+                  "user_id",
+                  "text"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "column": {
+                    "maximum": 7,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "op": {
+                    "const": "click_inline"
+                  },
+                  "row": {
+                    "maximum": 99,
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "op",
+                  "row",
+                  "column"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "column": {
+                    "maximum": 7,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "op": {
+                    "const": "press_reply"
+                  },
+                  "row": {
+                    "maximum": 99,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "user_id": {
+                    "maximum": 9007199254740991,
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "op",
+                  "user_id",
+                  "row",
+                  "column"
+                ],
+                "type": "object"
+              }
+            ]
+          },
+          "maxItems": 32,
+          "minItems": 1,
+          "type": "array"
+        },
+        "version": {
+          "const": 1
+        }
+      },
+      "required": [
+        "version",
+        "steps"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "scenario_run",
+    "description": "Execute a version-1 plan on the selected bot. Earlier successful steps remain on failure.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "bot_id": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "steps": {
+          "items": {
+            "oneOf": [
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "op": {
+                    "const": "send_message"
+                  },
+                  "text": {
+                    "maxLength": 4096,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "user_id": {
+                    "maximum": 9007199254740991,
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "op",
+                  "user_id",
+                  "text"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "op": {
+                    "const": "expect_message"
+                  },
+                  "text": {
+                    "maxLength": 4096,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "timeout_ms": {
+                    "maximum": 2000,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "user_id": {
+                    "maximum": 9007199254740991,
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "op",
+                  "user_id",
+                  "text"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "column": {
+                    "maximum": 7,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "op": {
+                    "const": "click_inline"
+                  },
+                  "row": {
+                    "maximum": 99,
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "op",
+                  "row",
+                  "column"
+                ],
+                "type": "object"
+              },
+              {
+                "additionalProperties": false,
+                "properties": {
+                  "column": {
+                    "maximum": 7,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "op": {
+                    "const": "press_reply"
+                  },
+                  "row": {
+                    "maximum": 99,
+                    "minimum": 0,
+                    "type": "integer"
+                  },
+                  "user_id": {
+                    "maximum": 9007199254740991,
+                    "minimum": 1,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "op",
+                  "user_id",
+                  "row",
+                  "column"
+                ],
+                "type": "object"
+              }
+            ]
+          },
+          "maxItems": 32,
+          "minItems": 1,
+          "type": "array"
+        },
+        "version": {
+          "const": 1
+        }
+      },
+      "required": [
+        "version",
+        "steps"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "snapshot_list",
+    "description": "List in-memory environment checkpoints.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {},
+      "required": [],
+      "type": "object"
+    }
+  },
+  {
+    "name": "snapshot_create",
+    "description": "Capture all bots; stop external clients and polling first.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "pattern": "^[A-Za-z0-9_-]{1,64}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "snapshot_restore",
+    "description": "Restore all bots with unchanged topology. Stop external clients first; rewinds offsets and clears fault/URL permissions.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "pattern": "^[A-Za-z0-9_-]{1,64}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "snapshot_delete",
+    "description": "Delete a named in-memory checkpoint.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "pattern": "^[A-Za-z0-9_-]{1,64}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "fault_list",
+    "description": "List pending selected bot fault rules.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "bot_id": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [],
+      "type": "object"
+    }
+  },
+  {
+    "name": "fault_set",
+    "description": "Set a finite selected bot error, delay or rate-limit rule.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "bot_id": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "count": {
+          "maximum": 100,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "delay_ms": {
+          "maximum": 2000,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "kind": {
+          "enum": [
+            "error",
+            "delay",
+            "rate_limit"
+          ]
+        },
+        "method": {
+          "type": "string"
+        },
+        "retry_after": {
+          "maximum": 60,
+          "minimum": 1,
+          "type": "integer"
+        },
+        "status": {
+          "enum": [
+            500,
+            503
+          ]
+        }
+      },
+      "required": [
+        "method",
+        "count",
+        "kind"
+      ],
+      "type": "object"
+    }
+  },
+  {
+    "name": "fault_clear",
+    "description": "Clear pending selected bot fault rules.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "bot_id": {
+          "maximum": 9007199254740991,
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [],
+      "type": "object"
+    }
+  }
+]

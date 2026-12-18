@@ -1,4 +1,10 @@
-# Architecture proposal
+# Architecture
+
+## Native engine migration
+
+The owner approved independent Node.js and Python engines for new packages. [ADR 0005](adr/0005-native-engines.md) records the decision and the parity gate. Each engine serves the versioned local HTTP API and owns its state. The Go implementation remains the reference until the migration is accepted. See the [development guide](NATIVE-ENGINES.md) for startup and checks.
+
+## Go reference architecture
 
 ## Decision
 Go core as a standalone executable, React + TypeScript + Vite Studio embedded with go:embed; net/http plus Chi if routing warrants it; SQLite with pure-Go modernc.org/sqlite, sqlc and migrations as complexity warrants. TypeScript SDK (ESM/CJS/types) and Python SDK (sync/async httpx) wrap a common Control API. Go MCP SDK exposes bounded control tools; CLI via Cobra if needed. Public site uses dependency-free static HTML generation with Node.js, decoupled from runtime. Cloudflare Pages serves only the marketing site and docs.

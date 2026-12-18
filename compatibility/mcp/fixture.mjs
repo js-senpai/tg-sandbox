@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
-import {resolve} from 'node:path';
 import {Client} from '@modelcontextprotocol/sdk/client/index.js';
 import {StdioClientTransport} from '@modelcontextprotocol/sdk/client/stdio.js';
-import {Sandbox} from '../../sdk/node/index.mjs';
-const sandbox=await Sandbox.start({binary:resolve(process.env.TG_SANDBOX_BINARY)});
+import {startNativeSandbox} from '../native-sandbox.mjs';
+const sandbox=await startNativeSandbox();
 const client=new Client({name:'tg-sandbox-interop',version:'1'});
+const command=JSON.parse(process.env.TG_SANDBOX_MCP||'["node","sdk/node/mcp.cjs"]');
 const transport=new StdioClientTransport({
- command:resolve(process.env.TG_SANDBOX_MCP_BINARY),
- env:{TG_SANDBOX_API_ROOT:sandbox.apiRoot,TG_SANDBOX_CONTROL_KEY:sandbox.config.control_key},
+ command:command[0],args:command.slice(1),
+ env:{PATH:process.env.PATH,PYTHONPATH:process.env.PYTHONPATH||'sdk/python',TG_SANDBOX_API_ROOT:sandbox.apiRoot,TG_SANDBOX_CONTROL_KEY:sandbox.config.control_key},
  stderr:'pipe'
 });
 try{

@@ -1,10 +1,6 @@
 name: Publish source SDK packages (OIDC)
 on:
-  pull_request:
-    paths:
-      - '.github/workflows/publish.yml'
-      - 'scripts/registry_release_policy.py'
-      - 'scripts/registry-preflight.py'
+  # Historical Go-wrapper release only. New engines use publish-engines.yml.
   workflow_dispatch:
     inputs:
       source_tag:
@@ -57,6 +53,13 @@ jobs:
         with:
           python-version: '3.12'
       - run: python scripts/registry_release_policy.py --self-test
+      - name: Reject native-engine commits in the historical release workflow
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor "$GITHUB_SHA" ba5be67d32229a47b8604a6488d320d77daca84b || {
+            echo 'This workflow only supports historical Go wrappers. Use publish-engines.yml.'
+            exit 1
+          }
       - name: Verify release request against the workflow checkout
         id: policy
         env:

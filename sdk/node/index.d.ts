@@ -72,7 +72,7 @@ export type FaultRule = {method:string;count:number}&(
 export interface SnapshotInfo { name:string; bytes:number; }
 export class Sandbox {
  private constructor();
- static start(options?: {binary?: string; timeout?: number; databasePath?: string}): Promise<Sandbox>;
+ static start(options?: {timeout?: number; databasePath?: string}): Promise<Sandbox>;
  static attach(config: SandboxConfig): Promise<Sandbox>;
  readonly config: SandboxConfig;
  readonly token: string;

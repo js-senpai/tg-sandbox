@@ -1,5 +1,7 @@
 name: Runtime checks
-on: [push, pull_request]
+# Historical Go reference checks. Native engines are checked by engines.yml.
+on:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:

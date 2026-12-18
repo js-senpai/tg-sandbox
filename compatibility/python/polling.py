@@ -1,6 +1,5 @@
 """Exercise native framework polling loops through the public source SDK."""
 import asyncio
-import os
 import sys
 from tg_sandbox import Sandbox
 
@@ -178,7 +177,7 @@ async def ptb(sandbox):
         await rate_limit_retry(sandbox, app.bot, 'ptb')
 
 async def main(kind):
-    with Sandbox.start(os.environ["TG_SANDBOX_BINARY"]) as sandbox:
+    with Sandbox.start() as sandbox:
         try:
             await {"aiogram": aiogram, "ptb": ptb}[kind](sandbox)
             assert sandbox.bot_api("getUpdates", timeout=0) == []

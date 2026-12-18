@@ -5,7 +5,9 @@ const suite=process.argv[2];
 const cases=suite==='node'?['telegraf','grammy']:suite==='python'?['aiogram','ptb']:[];
 assert.ok(cases.length,'Specify node or python');
 for(const kind of cases){
- const child=spawn('./sandbox',['-port','0'],{stdio:['ignore','pipe','pipe']});
+ const command=JSON.parse(process.env.TG_SANDBOX_ENGINE||'["node","sdk/node/engine-cli.cjs"]');
+ assert.ok(Array.isArray(command)&&command.length,'Specify an engine command');
+ const child=spawn(command[0],command.slice(1),{stdio:['ignore','pipe','pipe']});
  let output='',stderr='';
  child.stdout.setEncoding('utf8');child.stderr.setEncoding('utf8');
  child.stdout.on('data',s=>{output+=s});child.stderr.on('data',s=>{stderr+=s});
@@ -13,13 +15,14 @@ for(const kind of cases){
  let fixture;
  try{
   const deadline=Date.now()+8000;
-  while(!/Local control key: [a-f0-9]+\n/.test(output)){
+  while(!output.includes('\n')){
    if(child.exitCode!==null||Date.now()>deadline)throw Error('Runtime startup failed: '+stderr);
    await new Promise(r=>setTimeout(r,50));
   }
-  const root=output.match(/Bot API root: (http:\/\/127\.0\.0\.1:\d+)/)[1];
-  const token=output.match(/Synthetic bot token: (\S+)/)[1];
-  const key=output.match(/Local control key: (\S+)/)[1];
+  const config=JSON.parse(output.split('\n')[0]);
+  assert.equal(config.protocol_version,1);
+  assert.match(config.api_root,/^http:\/\/127\.0\.0\.1:\d+$/);
+  const root=config.api_root,token=config.bot_token,key=config.control_key;
   async function api(path,body,auth){
    const r=await fetch(root+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json',...(auth?{Authorization:'Bearer '+key}:{})},...(body?{body:JSON.stringify(body)}:{})});
    assert.equal(r.status,200);const j=await r.json();assert.equal(j.ok,true);return j.result;

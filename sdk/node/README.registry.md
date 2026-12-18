@@ -1,5 +1,7 @@
 # TG Sandbox — Local Telegram Bot API Emulator
 
+> Historical template for the Go source-wrapper release. The independent Node.js package uses README.md.
+
 **Test the bot. Not your Telegram account.**
 
 [Documentation](https://tg-sandbox.pages.dev/docs/) · [Website](https://tg-sandbox.pages.dev/) · [GitHub](https://github.com/js-senpai/tg-sandbox) · [Compatibility](https://tg-sandbox.pages.dev/compatibility/) · [Issues](https://github.com/js-senpai/tg-sandbox/issues)
