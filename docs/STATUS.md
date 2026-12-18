@@ -1,5 +1,10 @@
 # Current project state
 
+## Registry descriptions and site refresh
+
+Python 0.2.0 was published. The 0.2.1 source packages include registry README improvements and installed-package checks. Registry publication and site deployment require separate verification. The Go runtime is historical; license evidence and package license files are retained.
+
+
 The active runtime tree now contains standalone Node.js and Python engines. Historical results below remain tied to their original commits.
 
 ## CI usage reduction — 2026-12-18
