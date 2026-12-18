@@ -61,6 +61,8 @@ export function knowledge(origin=''){
   '## Registry releases',
   '',
   'Historical source wrappers for npm (0.1.0-rc.1) and PyPI (0.1.0rc1) use the Go runtime. Their registry and Linux smoke checks apply to that historical release only. Standalone SDK versions are listed on npm and PyPI.',
+  '- [npm](https://www.npmjs.com/package/tg-sandbox)',
+  '- [PyPI](https://pypi.org/project/tg-sandbox/)',
   '- [Package release status]('+url('/docs/')+'#registry-release)',
   '- [Release workflow](https://github.com/js-senpai/tg-sandbox/actions/runs/50045462654)',
   '- [PyPI RC1](https://pypi.org/project/tg-sandbox/0.1.0rc1/)',
