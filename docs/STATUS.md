@@ -6,6 +6,8 @@ On `codex/native-engines`, corrected Python mutation response objects, repeated 
 
 Local verification passed 46 Node tests, 55 Python tests, 23 shared contract tests per engine with MCP, and 44 site tests. Offline npm and wheel installation and runtime smoke passed. See the [execution plan](plans/2026-12-18-qa-native-fixes.md) for commands and limitations. Hosted platform matrices remain unverified for these changes. No publication or deployment was performed.
 
+Follow-up: removed duplicate `with` keys from `.github/workflows/registry-preflight.yml` after reproducing a YAML validation error. A duplicate-key parser now confirms the checkout step retains its pinned `ref` and `persist-credentials: false`; hosted checks after push are pending.
+
 ## Native engine migration — 2026-12-18
 
 The owner approved two engines with a shared HTTP contract, independent releases and new storage formats. Both SDKs start without a binary. Go remains the behavioral reference. Development and verification are tracked in the [execution plan](plans/2026-12-18-native-engines.md). Historical results below apply to the Go implementation.

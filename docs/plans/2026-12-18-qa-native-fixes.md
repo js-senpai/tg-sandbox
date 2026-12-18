@@ -36,3 +36,9 @@ Startup can perform synchronous database initialization. Deadlines must account 
 - Local npm pack and offline installation passed archive inspection and a runtime roundtrip. A locally built Python wheel installed in a clean virtual environment with `--no-index --no-deps` and passed a runtime roundtrip. Temporary files were removed.
 - Independent code review found no blocking issues. Synchronous database initialization cannot be interrupted by a startup deadline. Oversized body draining is limited to 0.5 seconds and 2 MiB beyond the request limit. Slow senders can still see a disconnected socket.
 - Hosted OS matrices and new browser runs were not executed. No commit, publication or deployment was performed.
+
+## Follow-up — registry preflight workflow validation
+
+- Reproduced duplicate `with` keys in `.github/workflows/registry-preflight.yml` with a YAML loader that rejects duplicate mapping keys; the failure pointed to the checkout step.
+- Removed the redundant mapping while preserving the pinned checkout ref and `persist-credentials: false`.
+- The same parser and structural assertions pass after the change; `git diff --check` passes. Hosted workflow checks will run after push.

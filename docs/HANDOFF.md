@@ -1,5 +1,9 @@
 # TG Sandbox — canonical handoff
 
+## Registry preflight validation fix — 2026-12-18
+
+On `codex/native-engines`, removed a duplicate `with` mapping from the legacy registry preflight checkout step. A duplicate-key YAML validation reproduced the workflow defect before the fix and passed afterward, confirming the pinned checkout ref and `persist-credentials: false` remain in the same mapping. Push-triggered hosted checks are pending. No package release or deployment.
+
 ## Native engine QA fixes — 2026-12-18
 
 Work is local on `codex/native-engines` from `6e717ca`. See the [QA execution plan](plans/2026-12-18-qa-native-fixes.md) and [status](STATUS.md) for changes and verification. Node and Python suites and shared MCP contracts passed locally. Hosted platform checks remain pending. Review the working tree before any integration. No release or deployment was performed.
