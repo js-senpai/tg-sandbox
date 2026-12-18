@@ -8,11 +8,13 @@ Node.js 22.13 or newer. Persistent storage uses the built-in `node:sqlite` modul
 
 ## Installation
 
-The independent engine is a development version. Until it is published, install it from a checkout.
+Install the published package from [npm](https://www.npmjs.com/package/tg-sandbox) when version 0.2.1 is available.
 
 ```sh
-npm install --save-dev /path/to/tg-sandbox/sdk/node
+npm install --save-dev tg-sandbox@0.2.1
 ```
+
+For development from a checkout, run `npm install /path/to/tg-sandbox/sdk/node`.
 
 ## First test
 
@@ -50,4 +52,4 @@ From the repository root, run `node --test sdk/node/test/*.test.cjs`. The tests 
 
 ## Verify the package locally
 
-Run `npm pack` in `sdk/node`, then install the resulting tarball in a clean project with `npm install /path/to/tg-sandbox-0.2.0.tgz`. Installing the source directory may create a symlink and does not verify the package contents.
+Run `npm pack` in `sdk/node`, then install the resulting tarball in a clean project with `npm install /path/to/tg-sandbox-0.2.1.tgz`. Installing the source directory may create a symlink and does not verify the package contents.
