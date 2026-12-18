@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — registry descriptions and documentation
+
+- Prepare Node.js 0.2.1 with a registry installation guide and verify its packaged README.
+- Refresh website and SDK installation guidance for registry releases.
+- Remove the unused Python registry README template.
+
+
 ## Unreleased — CI usage
 
 - Remove macOS runners from routine CI, consolidate browser and dependency checks, and cancel superseded runs.
