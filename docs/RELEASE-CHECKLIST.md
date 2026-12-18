@@ -1,5 +1,13 @@
 # Release checklist — current gates only
 
+## Standalone registry and site verification
+
+- [ ] Publish Node.js and Python 0.2.1 using the protected-main workflow and the matching immutable tags.
+- [ ] Verify registry descriptions and clean installations of both exact versions.
+- [ ] Deploy the updated static site and check the public documentation routes.
+- [x] Remove the unused Python registry README template. Keep package license files and historical license evidence.
+
+
 ## Native engine release gates
 
 - [ ] Verify both standalone engines against the shared behavior fixtures and method inventory.
