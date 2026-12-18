@@ -27,3 +27,7 @@ Update the public development guide to state the verified QA status and release 
 - Hosted Linux/macOS/Windows runtime matrix: open; exact-head macOS Python 3.10/3.12/3.13 failed before the test-only budget change.
 - Native package/release workflow verification: open.
 - Owner explicitly requested release and site update; that authorization does not waive technical or redistribution gates. No package publication, merge or deployment has occurred.
+
+## Installed archive follow-up
+
+PR #14 head `fc1fa44` had 28 successful engine jobs and one failed macOS installed-wheel smoke (`155208904841`). The wheel installed successfully, but SQLite startup exceeded the SDK default deadline. Give this persistence smoke the same explicit 60-second test budget as the existing persistence suite. The SDK default and dedicated timeout regressions remain unchanged. Recheck the hosted matrix before publication.
