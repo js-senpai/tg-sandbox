@@ -9,7 +9,6 @@ from unittest.mock import patch
 from http.client import HTTPConnection
 from tg_sandbox import Sandbox
 
-BINARY = os.environ["TG_SANDBOX_BINARY"]
 
 class SandboxTests(unittest.TestCase):
     def test_invalid_local_credentials_before_io(self):
@@ -21,7 +20,7 @@ class SandboxTests(unittest.TestCase):
                 Sandbox({**good, **bad})
 
     def test_roundtrip_attach_isolation(self):
-        with Sandbox.start(BINARY) as a:
+        with Sandbox.start() as a:
             with Sandbox.attach(a.config) as b:
                 self.assertEqual(a.config["protocol_version"], 1)
                 self.assertTrue(b.bot_api("getMe")["is_bot"])
@@ -36,14 +35,14 @@ class SandboxTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     Sandbox.attach({**a.config, "api_root": "https://example.com"})
             self.assertEqual(len(a.messages()), 2)
-            with Sandbox.start(BINARY) as c:
+            with Sandbox.start() as c:
                 self.assertEqual(c.messages(), [])
         a.close()
         with self.assertRaises(RuntimeError):
             a.messages()
 
     def test_inline_callback(self):
-        with Sandbox.start(BINARY) as s:
+        with Sandbox.start() as s:
             message = s.bot_api("sendMessage", chat_id=100001, text="Choose",
                                 reply_markup={"inline_keyboard":[[{"text":"Confirm","callback_data":"confirm"}]]})
             query = s.click_button(message["message_id"], 0, 0)
@@ -56,20 +55,20 @@ class SandboxTests(unittest.TestCase):
     def test_persistent_restart(self):
         with tempfile.TemporaryDirectory() as temp:
             db = Path(temp) / "sandbox.sqlite"
-            with Sandbox.start(BINARY, database_path=db) as s:
+            with Sandbox.start(database_path=db, timeout=60) as s:
                 token = s.token
                 s.send_message("/start")
                 s.bot_api("sendMessage", chat_id=100001, text="Saved")
-            with Sandbox.start(BINARY, database_path=db) as s:
+            with Sandbox.start(database_path=db, timeout=60) as s:
                 self.assertNotEqual(s.token, token)
                 self.assertEqual([m["text"] for m in s.messages()], ["/start", "Saved"])
                 self.assertEqual(s.bot_api("getUpdates")[0]["message"]["text"], "/start")
                 s.bot_api("getUpdates", offset=2)
-            with Sandbox.start(BINARY, database_path=db) as s:
+            with Sandbox.start(database_path=db, timeout=60) as s:
                 self.assertEqual(s.bot_api("getUpdates"), [])
 
     def test_virtual_accounts(self):
-        with Sandbox.start(BINARY) as s:
+        with Sandbox.start() as s:
             alice = s.create_user("Alice", is_premium=True, language_code="en")["user"]["id"]
             bob = s.create_user("Bob")["user"]["id"]
             self.assertNotEqual(alice, bob)
@@ -86,7 +85,7 @@ class SandboxTests(unittest.TestCase):
             self.assertTrue(next(a for a in s.users() if a["user"]["id"] == alice)["blocked"])
 
     def test_retry_only_safe_reads(self):
-        with Sandbox.start(BINARY) as s:
+        with Sandbox.start() as s:
             original = HTTPConnection.request
             reset = ConnectionResetError(10054, "connection reset")
             attempts = 0
@@ -110,7 +109,7 @@ class SandboxTests(unittest.TestCase):
             self.assertEqual(s.messages(), [])
 
     def test_message_lifecycle_and_reply_keyboard(self):
-        with Sandbox.start(BINARY) as s:
+        with Sandbox.start() as s:
             incoming = s.send_message("question")
             m = s.bot_api("sendMessage", chat_id=100001, text="draft",
                           reply_parameters={"message_id": incoming["message_id"]})
@@ -130,7 +129,7 @@ class SandboxTests(unittest.TestCase):
     def test_multi_bot_restart(self):
         with tempfile.TemporaryDirectory() as temp:
             db = Path(temp) / "state.sqlite"
-            with Sandbox.start(BINARY, database_path=db) as root:
+            with Sandbox.start(database_path=db, timeout=60) as root:
                 with root.create_bot("Support", "support_test_bot") as bot:
                     bot_id, token = bot.bot_id, bot.token
                     root.send_message("root")
@@ -141,7 +140,7 @@ class SandboxTests(unittest.TestCase):
                     root.bot_api("getUpdates", offset=2)
                     self.assertEqual(len(bot.bot_api("getUpdates")), 1)
                 self.assertEqual(len(root.list_bots()), 2)
-            with Sandbox.start(BINARY, database_path=db) as root:
+            with Sandbox.start(database_path=db, timeout=60) as root:
                 with root.for_bot(bot_id) as bot:
                     self.assertNotEqual(bot.token, token)
                     self.assertEqual([m["text"] for m in bot.messages()], ["child"])
@@ -205,7 +204,7 @@ class SandboxTests(unittest.TestCase):
         self.assertEqual(requests, ["/health"])
 
     def test_shared_account_membership(self):
-        with Sandbox.start(BINARY) as root:
+        with Sandbox.start() as root:
             with root.create_bot("Support", "shared_test_bot") as child:
                 alice = root.create_user("Alice", is_premium=True)["user"]["id"]
                 bob = child.create_user("Bob")["user"]["id"]
@@ -224,7 +223,7 @@ class SandboxTests(unittest.TestCase):
                 self.assertEqual([m["text"] for m in child.messages(alice)], ["child"])
 
     def test_business_sdk_lifecycle(self):
-        with Sandbox.start(BINARY) as root:
+        with Sandbox.start() as root:
             with root.create_bot("Business", "business_sdk_bot") as child:
                 owner = child.create_user("Owner")["user"]["id"]
                 peer = child.create_user("Customer")["user"]["id"]
@@ -252,7 +251,7 @@ class SandboxTests(unittest.TestCase):
                     root.business_messages(cid)
 
     def test_webhook_sdk_scope(self):
-        with Sandbox.start(BINARY) as root:
+        with Sandbox.start() as root:
             with root.create_bot("Hook", "webhook_sdk_bot") as child:
                 url = "http://127.0.0.1:18081/hook"
                 with self.assertRaisesRegex(RuntimeError, "HTTP 403"):
@@ -273,7 +272,7 @@ class SandboxTests(unittest.TestCase):
                 self.assertEqual(child.webhook_authorization()["url"], "")
 
     def test_media_group_sdk(self):
-        with Sandbox.start(BINARY) as root:
+        with Sandbox.start() as root:
             with root.create_bot("Album", "album_sdk_bot") as child:
                 items = [{"type": "document", "data": b"first", "filename": "first.txt", "caption": "One"}, {"type": "document", "data": b"second", "filename": "second.txt"}]
                 messages = child.inject_media_group(items)
@@ -292,7 +291,7 @@ class SandboxTests(unittest.TestCase):
                 self.assertEqual(len(child.messages()), 4)
 
     def test_group_sdk(self):
-        with Sandbox.start(BINARY) as root:
+        with Sandbox.start() as root:
             with root.create_bot("Group", "group_sdk_bot") as child:
                 owner = root.create_user("Owner")["user"]["id"]
                 peer = root.create_user("Peer")["user"]["id"]
@@ -330,7 +329,7 @@ class SandboxTests(unittest.TestCase):
         import hashlib
         import hmac
         from urllib.parse import parse_qsl
-        with Sandbox.start(BINARY) as root:
+        with Sandbox.start() as root:
             url = "http://127.0.0.1:3000/app"
             with self.assertRaisesRegex(RuntimeError, "HTTP 403"):
                 root.mini_app_launch(100001, url)
@@ -350,7 +349,7 @@ class SandboxTests(unittest.TestCase):
                 root.mini_app_launch(100001, url)
 
     def test_mini_app_cloud_storage(self):
-        with Sandbox.start(BINARY) as root:
+        with Sandbox.start() as root:
             url = "http://127.0.0.1:3000/app"
             uid = root.create_user("Storage User")["user"]["id"]
             with root.create_bot("Storage Bot", "storage_sdk_bot") as child:
@@ -365,7 +364,7 @@ class SandboxTests(unittest.TestCase):
                 self.assertEqual(root.messages(), [])
 
     def test_stars_sdk(self):
-        with Sandbox.start(BINARY) as root:
+        with Sandbox.start() as root:
             uid = root.create_user("Buyer")["user"]["id"]
             root.send_message("/start", uid)
             with root.create_bot("Payment", "payment_sdk_bot") as child:
@@ -392,7 +391,7 @@ class SandboxTests(unittest.TestCase):
 
 
     def test_stars_subscription_sdk(self):
-        with Sandbox.start(BINARY) as root:
+        with Sandbox.start() as root:
             uid = 100001
             fields = dict(title="Membership", description="Local", payload="sdk-monthly", label="Month", amount=10)
             with self.assertRaisesRegex(ValueError, "subscription period"):
@@ -420,7 +419,7 @@ class SandboxTests(unittest.TestCase):
 
 
     def test_scenario_sdk(self):
-        with Sandbox.start(BINARY) as root:
+        with Sandbox.start() as root:
             with root.create_bot("Scenario", "scenario_sdk_bot") as child:
                 plan = {"version": 1, "steps": [
                     {"op": "send_message", "user_id": 100001, "text": "/start"},
@@ -443,7 +442,7 @@ class SandboxTests(unittest.TestCase):
 
 
     def test_snapshot_sdk_replay(self):
-        with Sandbox.start(BINARY) as root:
+        with Sandbox.start() as root:
             uid = 100001
             root.set_stars_balance(uid, 80)
             info = root.create_snapshot("baseline")
@@ -488,7 +487,7 @@ class SandboxTests(unittest.TestCase):
 
 
     def test_scenario_json_portability(self):
-        with Sandbox.start(BINARY) as root:
+        with Sandbox.start() as root:
             plan = {"version": 1, "steps": [
                 {"op": "send_message", "user_id": 100001, "text": "Привет 👋"},
                 {"op": "expect_message", "user_id": 100001, "text": "missing", "timeout_ms": 0},
@@ -508,7 +507,7 @@ class SandboxTests(unittest.TestCase):
 
 
     def test_fault_sdk_rate_limit(self):
-        with Sandbox.start(BINARY) as root:
+        with Sandbox.start() as root:
             with root.create_bot("Fault", "fault_sdk_bot") as child:
                 rule = {"method": "sendMessage", "kind": "rate_limit", "count": 2, "retry_after": 1}
                 self.assertEqual(child.set_fault(rule), rule)
@@ -527,9 +526,9 @@ class SandboxTests(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "HTTP 400"):
                     child.set_fault({**rule, "retry_after": 0})
 
-    def test_missing_binary(self):
-        with self.assertRaises(OSError):
-            Sandbox.start(BINARY + ".missing")
+    def test_start_rejects_binary_argument(self):
+        with self.assertRaises(TypeError):
+            Sandbox.start(binary="missing-sandbox-runtime.invalid")
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,5 +1,40 @@
 # Current project state
 
+The active runtime tree now contains standalone Node.js and Python engines. Historical results below remain tied to their original commits.
+
+## CI usage reduction — 2026-12-18
+
+Routine CI now runs on pull requests and pushes to main. Superseded runs are cancelled, macOS runners are removed, and browser and npm audit checks share their setup. Linux retains the full runtime version coverage, with a Windows smoke version for each language and installed packages checked on both platforms. CodeQL remains available on main, pull requests and manual dispatch. Hosted results for this configuration are pending. The full feature inventory remains open.
+
+## Native engine QA fixes — 2026-12-18
+
+On `codex/native-engines`, corrected Python mutation response objects, repeated Node `leaveChat`, one-time keyboard reopening in both engines, startup deadlines and Python handling of bounded oversized request bodies. Added shared HTTP success-response checks and clarified SDK and package documentation. Active polls return 409 on overlap. Immediate polls can finish sequentially.
+
+Local verification passed 46 Node tests, 55 Python tests, 23 shared contract tests per engine with MCP, and 44 site tests. Offline npm and wheel installation and runtime smoke passed. See the [execution plan](plans/2026-12-18-qa-native-fixes.md) for commands and limitations. Hosted platform matrices remain unverified for these changes. No publication or deployment was performed.
+
+Follow-up: removed duplicate `with` keys from `.github/workflows/registry-preflight.yml` after reproducing a YAML validation error. A duplicate-key parser now confirms the checkout step retains its pinned `ref` and `persist-credentials: false`. Foundation and dependency advisory checks passed on the follow-up commit; the independent-engine matrix remains queued.
+
+Hosted runs 50301033842 and 50303246334 exposed startup timeouts in `test_private_regular_files_and_sidecars` on macOS/Python 3.10/3.13, including after a 30-second test budget. Since this test is about file modes and SQLite sidecar paths, it now calls the database opener directly rather than starting the HTTP server. Run 50305598318 then timed out in `test_stale_writer_cannot_overwrite` on macOS/Python 3.10, 3.12 and 3.13. SQLite persistence lifecycle tests now use a 60-second test-only startup budget. SDK default and explicit deadline behavior remain unchanged. Focused database-security tests passed 3/3 and the full Python suite passed 55/55 locally; hosted confirmation is pending.
+
+## Site development-status refresh — 2026-12-18
+
+Updated `/docs/development/` to record local QA and four framework fixtures while explicitly stating that the hosted Linux/macOS/Windows matrix and full Go feature-inventory comparison remain open. The published RC1 continues to use the historical Go runtime; native Node.js and Python engines remain unpublished. Added regression coverage for those claims. Site tests passed 45/45 and `node site/build.mjs` built 17 pages. No deployment yet. The user requested a release and site update; technical release gates remain open.
+
+## Native engine migration — 2026-12-18
+
+The owner approved two engines with a shared HTTP contract, independent releases and new storage formats. Both SDKs start without a binary. Go remains the behavioral reference. Development and verification are tracked in the [execution plan](plans/2026-12-18-native-engines.md). Historical results below apply to the Go implementation.
+
+Local verification on macOS ARM64 passed.
+
+- `node --test sdk/node/test/*.test.cjs node/test/*.test.cjs` passed 42 tests on Node 22.13 and Node 24.5.
+- `PYTHONPATH=sdk/python python -m unittest discover -s sdk/python/tests -v` passed 48 tests on Python 3.10, 3.11 and 3.13.
+- Shared HTTP, security, automation, media, validation and MCP contracts passed 21 tests per engine without skips.
+- `scripts/compare-native-engines.py` matched 49 normalized scenario responses and 47 method validation responses per engine against the Go reference. Snapshot sizes and timestamps are normalized.
+- Pinned Telegraf, grammY, aiogram and python-telegram-bot fixtures passed against each engine. Official MCP client interoperability and Chromium Studio and Mini App checks passed for each engine.
+- Offline npm and wheel installation, startup, messaging and shutdown passed. Site tests passed 44 checks. Static build, production and preview preflight, output verification and agent configuration checks passed.
+
+These checks cover the tested slices. Full edge-case parity and hosted Linux, macOS and Windows matrices remain release gates. No new package was published or deployed.
+
 Last updated: 2026-12-12. Branch: feat/blue-studio-m0; draft PR #1. Main remains unchanged.
 
 ## Owner direction

@@ -1,5 +1,29 @@
 # Changelog
 
+## Unreleased — CI usage
+
+- Remove macOS runners from routine CI, consolidate browser and dependency checks, and cancel superseded runs.
+- Run branch changes through pull requests and retain main branch verification.
+
+## Unreleased — standalone engines
+
+- Remove the legacy runtime and its build and release automation. Compare the Node.js and Python engines using the shared fixtures and method inventory.
+
+## Unreleased — native engine QA fixes
+
+- Align Python account and subscription mutation responses with Node.
+- Reopen one-time reply keyboards on explicit presses and make repeated Node group departure safe.
+- Enforce startup readiness deadlines and return HTTP errors for bounded oversized Python requests.
+- Remove the duplicate checkout configuration from the legacy registry preflight workflow.
+- Exercise database permission and sidecar checks directly, without starting the HTTP engine in that filesystem-only test; give persistence lifecycle tests a longer test-only startup budget on slow runners.
+- Expand shared contract coverage and clarify SDK and package installation guidance.
+- Refresh the website's native-engine development status and release gates.
+
+## Unreleased — native engine migration
+
+- Develop standalone Node.js and Python engines with shared HTTP and MCP contracts.
+- Prepare separate package workflows and update the website and development guides. Release remains subject to full feature verification.
+
 ## Unreleased — 2026-12-17
 - Verify both published RC1 source wrappers by public SHA-256, clean Linux installation and runtime smoke; document exact install commands (site CI pending).
 - Record successful first PyPI upload and npm staging; prepare read-only registry download verification and align public status (CI pending).

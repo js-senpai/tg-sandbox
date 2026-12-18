@@ -1,5 +1,15 @@
 # Release checklist — current gates only
 
+## Native engine release gates
+
+- [ ] Verify both standalone engines against the shared behavior fixtures and method inventory.
+- [x] Verify clean package installation, Studio, MCP, security and persistence locally on macOS ARM64.
+- [ ] Verify the hosted Linux and Windows runtime matrices. macOS remains a local verification target.
+- [ ] Verify site content and release workflows against the actual packages.
+- [x] Owner explicitly requested the release and site update in the current session. This does not close other technical or redistribution gates.
+
+The historical Go release checklist follows.
+
 Updated 2026-12-16. Canonical branch: integration/relay-release. The internal technical RC1 is frozen at e2744cf00a6ccd2db6ce5d6fce244ae8dafbfbc7; later license/packaging changes are not part of that frozen candidate.
 
 ## Completed technical work

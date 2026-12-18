@@ -1,5 +1,53 @@
-# Node SDK (unreleased)
-Requires Node 22+ and an explicitly built Go executable. The development packaging spike can bundle a platform runtime; explicit binary path works from source.
-From the repository root: build with go build -o sandbox-sdk.exe ./cmd/sandbox.
-Import Sandbox from this directory's index.mjs or require index.cjs. Call await Sandbox.start({binary: './sandbox-sdk.exe'}). Use sandbox.token and sandbox.adapters.telegraf() or .grammy() with the respective bot constructor. Await sandbox.sendMessage('/start'), sandbox.messages(), and sandbox.stop() in finally. Sandbox.attach(sandbox.config) verifies and attaches to an existing local runtime; stopping an attached client never stops the owning process. Keep config private: it contains local credentials. No automatic production fallback. Installed development packages may use Sandbox.start() to resolve the platform-specific runtime. See scripts/package-sdk.py. Package names are provisional; publishing is not authorized.
+# TG Sandbox for Node.js
 
+Run a local Telegram Bot API sandbox directly in Node.js. The package includes the HTTP server, control API and Studio. No separate executable or Go installation is required.
+
+## Requirements
+
+Node.js 22.13 or newer. Persistent storage uses the built-in `node:sqlite` module, which may emit an experimental warning on some Node versions.
+
+## Installation
+
+The independent engine is a development version. Until it is published, install it from a checkout.
+
+```sh
+npm install --save-dev /path/to/tg-sandbox/sdk/node
+```
+
+## First test
+
+```js
+import assert from 'node:assert/strict';
+import { Sandbox } from 'tg-sandbox';
+
+const sandbox = await Sandbox.start();
+try {
+  await sandbox.sendMessage('/start');
+  const updates = await sandbox.botApi('getUpdates', { timeout: 0 });
+  await sandbox.botApi('sendMessage', {
+    chat_id: updates[0].message.chat.id,
+    text: 'Hello!',
+  });
+  assert.deepEqual((await sandbox.messages()).map(m => m.text), ['/start', 'Hello!']);
+} finally {
+  await sandbox.stop();
+}
+```
+
+Use `sandbox.studioUrl` to open the local Studio. The server listens on loopback and uses synthetic bot credentials. Keep `sandbox.config` private. `Sandbox.attach(config)` connects to an existing sandbox without taking ownership of it.
+
+Pass `{ databasePath: './sandbox.sqlite' }` to persist state. Use a private directory and a single writer for each database. The new database format does not open databases created by the Go runtime.
+
+## Features
+
+The SDK exposes virtual users and bots, message and keyboard fixtures, groups, Business, Mini Apps, virtual Stars, scenarios, snapshots, faults, and local webhook authorization. Webhooks and Mini App destinations require explicit loopback authorization. No production Telegram connection is made automatically.
+
+The sandbox implements a bounded HTTP Bot API subset. It does not implement MTProto or real payments. See the [documentation](https://tg-sandbox.pages.dev/docs/) and [compatibility guide](https://tg-sandbox.pages.dev/compatibility/) for verified behavior.
+
+## Development
+
+From the repository root, run `node --test sdk/node/test/*.test.cjs`. The tests bind loopback ports. The engine CLI is available as `node sdk/node/engine-cli.cjs -port 0 -json` and emits local connection details on stdout.
+
+## Verify the package locally
+
+Run `npm pack` in `sdk/node`, then install the resulting tarball in a clean project with `npm install /path/to/tg-sandbox-0.2.0.tgz`. Installing the source directory may create a symlink and does not verify the package contents.

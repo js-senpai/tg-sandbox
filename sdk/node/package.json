@@ -1,9 +1,21 @@
 {
   "name": "tg-sandbox",
-  "version": "0.0.0-alpha.0",
-  "private": true,
-  "description": "Source-only local Telegram sandbox SDK",
+  "version": "0.2.0",
+  "private": false,
+  "description": "Local Telegram Bot API sandbox for Node.js",
+  "homepage": "https://tg-sandbox.pages.dev/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/js-senpai/tg-sandbox.git",
+    "directory": "sdk/node"
+  },
+  "bugs": {
+    "url": "https://github.com/js-senpai/tg-sandbox/issues"
+  },
   "main": "./index.cjs",
+  "bin": {
+    "tg-sandbox-mcp": "./mcp.cjs"
+  },
   "module": "./index.mjs",
   "types": "./index.d.ts",
   "exports": {
@@ -22,7 +34,7 @@
     }
   },
   "engines": {
-    "node": ">=22"
+    "node": ">=22.13.0"
   },
   "files": [
     "index.cjs",
@@ -34,18 +46,20 @@
     "browser.mjs",
     "browser.d.ts",
     "LICENSE",
-    "PROJECT-LICENSE.md"
+    "PROJECT-LICENSE.md",
+    "runtime.cjs",
+    "engine-cli.cjs",
+    "studio/",
+    "mcp.cjs",
+    "mcp-tools.json",
+    "extensions.cjs",
+    "payments.cjs",
+    "social.cjs",
+    "photo.cjs",
+    "multipart.cjs"
   ],
   "scripts": {
     "test": "node --test test/*.test.cjs"
-  },
-  "optionalDependencies": {
-    "@tg-sandbox/runtime-linux-x64": "0.0.0-alpha.0",
-    "@tg-sandbox/runtime-linux-arm64": "0.0.0-alpha.0",
-    "@tg-sandbox/runtime-darwin-x64": "0.0.0-alpha.0",
-    "@tg-sandbox/runtime-darwin-arm64": "0.0.0-alpha.0",
-    "@tg-sandbox/runtime-win32-x64": "0.0.0-alpha.0",
-    "@tg-sandbox/runtime-win32-arm64": "0.0.0-alpha.0"
   },
   "license": "Apache-2.0"
 }

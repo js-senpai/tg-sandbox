@@ -4,15 +4,27 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tg-sandbox"
-version = "0.0.0a0"
-description = "Source-only SDK for local Telegram Bot API testing"
-license = {text = "Apache-2.0 for TG Sandbox project code; bundled third-party components retain their own licenses."}
+version = "0.2.0"
+description = "Local Telegram Bot API sandbox for Python"
+license = {text = "Apache-2.0"}
 requires-python = ">=3.10"
 dependencies = []
 
 [project.optional-dependencies]
 aiogram = ["aiogram>=3,<4"]
 
+[project.urls]
+Homepage = "https://tg-sandbox.pages.dev/"
+Documentation = "https://tg-sandbox.pages.dev/docs/installation/python/"
+Repository = "https://github.com/js-senpai/tg-sandbox"
+Issues = "https://github.com/js-senpai/tg-sandbox/issues"
+
+[project.scripts]
+tg-sandbox-mcp = "tg_sandbox.mcp:main"
+
 [tool.setuptools.packages.find]
 include = ["tg_sandbox*"]
+
+[tool.setuptools.package-data]
+tg_sandbox = ["studio/*.html", "studio/*.js", "studio/*.css", "studio/*.svg", "*.json"]
 

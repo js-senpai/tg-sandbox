@@ -1,5 +1,42 @@
 # TG Sandbox — canonical handoff
 
+## Standalone engines
+
+The active tree uses Node.js and Python only for runtime development and release. See the [removal plan](plans/remove-go-runtime.md). Historical release records follow.
+
+## CI usage reduction — 2026-12-18
+
+Routine workflows now run on main pushes and pull requests, cancel superseded runs, and omit macOS runners. Browser checks and npm audits reuse their setup. Linux and Windows coverage remains in the engine workflow. Verify the new hosted run after pushing. The full feature inventory remains open.
+
+## Site status and release readiness — 2026-12-18
+
+Updated `/docs/development/` to distinguish local QA evidence from the still-open full feature-inventory and hosted OS matrix gates. Site tests passed 45/45; `node site/build.mjs` built 17 pages. No public deployment yet. Owner requested a release and site update; this authorizes the requested release actions but does not clear remaining technical or redistribution gates. Independent review found the full Go feature inventory and complete hosted matrix are still outstanding. Current branch remains `codex/native-engines`; exact-head hosted checks must be reviewed before integration. See [release plan](plans/2026-12-18-site-native-engine-release.md).
+
+Hosted run 50303246334 showed the database-security test still timed out after 30 seconds on macOS/Python 3.10. That filesystem-only test now calls the database opener directly. The next hosted run timed out in a separate SQLite persistence lifecycle test on macOS/Python 3.10/3.12/3.13, so persistence tests now use a 60-second test-only startup budget; SDK defaults and explicit deadline tests are unchanged. Focused database-security checks passed 3/3 and the full Python suite passed 55/55 locally. The new commit needs hosted confirmation.
+
+## Python 3.10 macOS test startup — 2026-12-18
+
+Hosted runs 50301033842 and 50303246334 had a failure: `test_private_regular_files_and_sidecars` exceeded the Python startup deadline on macOS/Python 3.10/3.13. The later 30-second test timeout also expired in run 50303246334. The filesystem-focused test now exercises the database opener directly. Run 50305598318 then timed out in `test_stale_writer_cannot_overwrite` on macOS/Python 3.10, 3.12 and 3.13. Persistence lifecycle tests now use a 60-second test-only budget; the SDK default and explicit deadline tests are unchanged. Full Python suite passes locally; hosted confirmation is pending. No package release or deployment.
+
+## Registry preflight validation fix — 2026-12-18
+
+On `codex/native-engines`, removed a duplicate `with` mapping from the legacy registry preflight checkout step. A duplicate-key YAML validation reproduced the workflow defect before the fix and passed afterward, confirming the pinned checkout ref and `persist-credentials: false` remain in the same mapping. Push-triggered hosted checks are pending. No package release or deployment.
+
+## Native engine QA fixes — 2026-12-18
+
+Work is local on `codex/native-engines` from `6e717ca`. See the [QA execution plan](plans/2026-12-18-qa-native-fixes.md) and [status](STATUS.md) for changes and verification. Node and Python suites and shared MCP contracts passed locally. Hosted platform checks remain pending. Review the working tree before any integration. No release or deployment was performed.
+
+## Native engine migration — 2026-12-18
+
+Current working branch is `main`, based on `ba5be67`. The owner approved independent Node.js and Python engines in one repository with separate release tags. Changes are local and uncommitted. No release, deployment, merge or credential change was performed.
+
+Read [the execution plan](plans/2026-12-18-native-engines.md), [status](STATUS.md), [release checklist](RELEASE-CHECKLIST.md) and [ADR 0005](adr/0005-native-engines.md). The new SDKs start their own engines without a binary path. Go remains a historical reference. Each new engine has its own database format and rejects foreign databases.
+
+Local checks cover both language suites, shared HTTP and MCP contracts, normalized Go comparisons, real framework fixtures, Chromium Studio and Mini App scenarios, offline package installation and static site checks. Hosted platform matrices and registry authorization remain unverified. The release gate requires further review of the full feature inventory and explicit owner approval before publication.
+
+Next, review the complete working-tree diff and run `engines.yml` on a pull request. Preserve the historical tags and published packages. Do not treat local tests as completed hosted CI.
+
+## Historical handoff
 Updated 2026-12-17. **Current post-RC1 work: PR #7, release/publish-build-only targeting main; PR #5 and #6 are merged.** integration/relay-release retains pre-squash history. Do not use divergent design/feature branches. Read this file first, then AGENTS.md, STATUS.md, RELEASE-CHECKLIST.md and the active plan. Inspect branch, HEAD, working tree and actual CI before any change. Do not recreate completed functionality. Keep this short file current at every handoff, with evidence and next action; historical detail belongs in STATUS.md and docs/plans/.
 
 ## Baselines

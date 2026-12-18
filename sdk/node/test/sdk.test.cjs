@@ -1,9 +1,8 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {Sandbox}=require('../index.cjs');
-const binary=process.env.TG_SANDBOX_BINARY;
 test('owned process, attached client, actual bot reply and isolation',async()=>{
- const a=await Sandbox.start({binary});
+ const a=await Sandbox.start();
  try{
   const b=await Sandbox.attach(a.config);
   try{
@@ -20,16 +19,16 @@ test('owned process, attached client, actual bot reply and isolation',async()=>{
    await assert.rejects(Sandbox.attach({...a.config,api_root:'https://example.com'}));
   }finally{await b.stop()}
   assert.equal((await a.messages()).length,2);
-  const c=await Sandbox.start({binary});
+  const c=await Sandbox.start();
   try{assert.deepEqual(await c.messages(),[])}finally{await c.stop()}
  }finally{await a.stop();await a.stop()}
  await assert.rejects(a.messages());
 });
-test('missing executable rejects without hanging',async()=>{await assert.rejects(Sandbox.start({binary:binary+'.missing'}))});
+test('unknown startup options are rejected',async()=>{await assert.rejects(Sandbox.start({unsupportedOption:true}))});
 
 
 test('inline keyboard and callback answer through SDK',async()=>{
- const s=await Sandbox.start({binary});
+ const s=await Sandbox.start();
  try{
   const m=await s.botApi('sendMessage',{chat_id:100001,text:'Choose',reply_markup:{inline_keyboard:[[{text:'Confirm',callback_data:'confirm'}]]}});
   const q=await s.clickButton(m.message_id,0,0);
@@ -47,24 +46,24 @@ test('persistent history and queue survive owned process restart',async()=>{
  const databasePath=path.join(dir,'sandbox.sqlite');
  let s;
  try{
-  s=await Sandbox.start({binary,databasePath});
+  s=await Sandbox.start({databasePath});
   const oldToken=s.token;
   await s.sendMessage('/start');
   await s.botApi('sendMessage',{chat_id:100001,text:'Saved'});
   await s.stop();
-  s=await Sandbox.start({binary,databasePath});
+  s=await Sandbox.start({databasePath});
   assert.notEqual(s.token,oldToken);
   assert.deepEqual((await s.messages()).map(m=>m.text),['/start','Saved']);
   assert.equal((await s.botApi('getUpdates'))[0].message.text,'/start');
   await s.botApi('getUpdates',{offset:2});
   await s.stop();
-  s=await Sandbox.start({binary,databasePath});
+  s=await Sandbox.start({databasePath});
   assert.deepEqual(await s.botApi('getUpdates'),[]);
  }finally{if(s)await s.stop();await fs.rm(dir,{recursive:true,force:true})}
 });
 
 test('virtual accounts, private histories and blocked state through SDK',async()=>{
- const s=await Sandbox.start({binary});
+ const s=await Sandbox.start();
  try{
   const alice=(await s.createUser({first_name:'Alice',is_premium:true,language_code:'en'})).user.id;
   const bob=(await s.createUser({first_name:'Bob'})).user.id;
@@ -82,7 +81,7 @@ test('virtual accounts, private histories and blocked state through SDK',async()
 });
 
 test('reply, edit, delete and text keyboard through SDK',async()=>{
- const s=await Sandbox.start({binary});
+ const s=await Sandbox.start();
  try{
   const input=await s.sendMessage('question');
   const m=await s.botApi('sendMessage',{chat_id:100001,text:'draft',reply_parameters:{message_id:input.message_id}});
@@ -106,7 +105,7 @@ test('multiple bot clients isolate updates and persist independently',async()=>{
  const databasePath=path.join(dir,'sandbox.sqlite');
  let root;
  try{
-  root=await Sandbox.start({binary,databasePath});
+  root=await Sandbox.start({databasePath});
   const bot=await root.createBot({first_name:'Support',username:'support_test_bot'});
   const id=bot.botId,token=bot.token;
   await root.sendMessage('root');await bot.sendMessage('child');
@@ -116,7 +115,7 @@ test('multiple bot clients isolate updates and persist independently',async()=>{
   await root.botApi('getUpdates',{offset:2});
   assert.equal((await bot.botApi('getUpdates')).length,1);
   await bot.stop();assert.equal((await root.listBots()).length,2);
-  await root.stop();root=await Sandbox.start({binary,databasePath});
+  await root.stop();root=await Sandbox.start({databasePath});
   const restored=await root.forBot(id);
   assert.notEqual(restored.token,token);
   assert.deepEqual((await restored.messages()).map(m=>m.text),['child']);
@@ -127,7 +126,7 @@ test('multiple bot clients isolate updates and persist independently',async()=>{
 
 
 test('shared user memberships isolate chat state and propagate Premium',async()=>{
- const root=await Sandbox.start({binary});
+ const root=await Sandbox.start();
  try{
   const child=await root.createBot({first_name:'Support',username:'shared_test_bot'});
   try{
@@ -151,7 +150,7 @@ test('shared user memberships isolate chat state and propagate Premium',async()=
 });
 
 test('Business SDK lifecycle, scoped history and rights',async()=>{
- const root=await Sandbox.start({binary});
+ const root=await Sandbox.start();
  try{
   const child=await root.createBot({first_name:'Business',username:'business_sdk_bot'});
   try{
@@ -181,7 +180,7 @@ test('Business SDK lifecycle, scoped history and rights',async()=>{
 });
 
 test('scoped webhook SDK authorization and configuration',async()=>{
- const root=await Sandbox.start({binary});
+ const root=await Sandbox.start();
  try{
   const child=await root.createBot({first_name:'Hook',username:'webhook_sdk_bot'});
   try{
@@ -205,7 +204,7 @@ test('scoped webhook SDK authorization and configuration',async()=>{
 });
 
 test('scoped media SDK byte upload, reuse and download',async()=>{
- const root=await Sandbox.start({binary});
+ const root=await Sandbox.start();
  try{
   const child=await root.createBot({first_name:'Media',username:'media_sdk_bot'});
   try{
@@ -230,7 +229,7 @@ test('scoped media SDK byte upload, reuse and download',async()=>{
 });
 
 test('native album SDK preserves order and bot scope',async()=>{
- const root=await Sandbox.start({binary});
+ const root=await Sandbox.start();
  try{
   const child=await root.createBot({first_name:'Album',username:'album_sdk_bot'});
   try{
@@ -252,7 +251,7 @@ test('native album SDK preserves order and bot scope',async()=>{
 });
 
 test('group SDK shares history and applies moderation',async()=>{
- const root=await Sandbox.start({binary});
+ const root=await Sandbox.start();
  try{
   const child=await root.createBot({first_name:'Group',username:'group_sdk_bot'});
   try{
@@ -288,7 +287,7 @@ test('group SDK shares history and applies moderation',async()=>{
 });
 
 test('Mini App launch is scoped and signed',async()=>{
- const root=await Sandbox.start({binary});
+ const root=await Sandbox.start();
  try{
   const url='http://127.0.0.1:3000/app';
   await assert.rejects(root.miniAppLaunch(100001,url),/HTTP 403/);
@@ -311,7 +310,7 @@ test('Mini App launch is scoped and signed',async()=>{
 
 test('WebApp CloudStorage through native runtime and scoped SDK',async()=>{
  const {installWebApp}=await import('../webapp.mjs');
- const root=await Sandbox.start({binary});
+ const root=await Sandbox.start();
  const url='http://127.0.0.1:3000/app';
  try{
   const uid=(await root.createUser({first_name:'Storage User'})).user.id;
@@ -338,7 +337,7 @@ test('WebApp CloudStorage through native runtime and scoped SDK',async()=>{
 });
 
 test('Stars SDK funds, expiry, settlement, refunds and scope',async()=>{
- const root=await Sandbox.start({binary});
+ const root=await Sandbox.start();
  try{
   const child=await root.createBot({first_name:'Payment',username:'payment_sdk_bot'});
   try{
@@ -369,7 +368,7 @@ test('Stars SDK funds, expiry, settlement, refunds and scope',async()=>{
 });
 
 test('Stars subscriptions SDK cancellation, re-enable and insufficient funds',async()=>{
- const root=await Sandbox.start({binary});
+ const root=await Sandbox.start();
  try{
   const uid=100001, options={title:'Membership',description:'Local',payload:'sdk-monthly',label:'Month',amount:10,subscriptionPeriod:2592000};
   await assert.rejects(root.createStarsInvoiceLink({...options,subscriptionPeriod:1}),/subscription period/i);
@@ -395,7 +394,7 @@ test('Stars subscriptions SDK cancellation, re-enable and insufficient funds',as
 });
 
 test('scenario SDK report, scope and invalid plan',async()=>{
- const root=await Sandbox.start({binary});
+ const root=await Sandbox.start();
  try{
   const child=await root.createBot({first_name:'Scenario',username:'scenario_sdk_bot'});
   try{
@@ -414,7 +413,7 @@ test('scenario SDK report, scope and invalid plan',async()=>{
 });
 
 test('snapshot SDK restores scenario baseline, queues and balances',async()=>{
- const root=await Sandbox.start({binary});
+ const root=await Sandbox.start();
  try{
   const uid=100001;
   await root.setStarsBalance(uid,80);
@@ -448,7 +447,7 @@ test('snapshot SDK restores scenario baseline, queues and balances',async()=>{
 });
 
 test('scenario JSON import/export is validated and does not execute',async()=>{
- const root=await Sandbox.start({binary});
+ const root=await Sandbox.start();
  try{
   const plan={version:1,steps:[{op:'send_message',user_id:100001,text:'Привет 👋'},{op:'expect_message',user_id:100001,text:'missing',timeout_ms:0}]};
   assert.deepEqual(await root.validateScenario(plan),plan);
@@ -464,7 +463,7 @@ test('scenario JSON import/export is validated and does not execute',async()=>{
 });
 
 test('fault SDK rate limits, scope and clear',async()=>{
- const root=await Sandbox.start({binary});
+ const root=await Sandbox.start();
  try{
   const child=await root.createBot({first_name:'Fault',username:'fault_sdk_bot'});
   try{

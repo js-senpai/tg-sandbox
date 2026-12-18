@@ -9,7 +9,7 @@ function studio(){
  const document={getElementById(id){if(!nodes.has(id))nodes.set(id,node());return nodes.get(id)},createElement:node};
  const requests=[];
  const context=vm.createContext({document,setInterval(){},fetch:async(url,options)=>{requests.push({url,options});return {ok:true,json:async()=>({ok:true,result:[]})}}});
- vm.runInContext(readFileSync(new URL('../../internal/runtime/studio/app.js',import.meta.url),'utf8'),context);
+ vm.runInContext(readFileSync(new URL('../../sdk/node/studio/app.js',import.meta.url),'utf8'),context);
  return {context,requests,render(messages){context.fixture=messages;vm.runInContext('render(fixture)',context);return nodes.get('messages').children}};
 }
 test('Studio renders channel and media messages without a sender or text',()=>{

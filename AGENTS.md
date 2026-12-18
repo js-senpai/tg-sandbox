@@ -16,7 +16,7 @@ Functionality first (owner direction 2026-12-12): build and verify core protocol
 Owner scope decision (2026-12-13): keep one proportionate license/brand checklist. Preserve existing license evidence, notice bundle and CI checks; do not repeat completed source/header, marker, DWARF, inventory or archive investigations or build new audit tooling without a concrete new finding or relevant dependency/artifact change. No mandatory paid consultation, external certification, trademark registration or speculative legal work. Technical RC1 work may proceed using unpublished development artifacts. Public redistribution remains gated on actual applicable obligations for the pinned modernc code, required notices/source or other conditions, reconciliation of the project license and explicit publication approval. Unresolved obligations are not waived or deemed cleared.
 
 ## Non-negotiable engineering rules
-- One Go runtime; Python and Node SDKs manage the same binary and use a versioned HTTP Control API. Do not duplicate Telegram behavior in adapters.
+- New Node.js and Python packages own their respective engines under the owner approved migration in ADR 0005. Keep the shared HTTP contract and run the same behavior fixtures against both. Preserve shared behavior coverage across both supported engines.
 - Bot API wire compatibility is distinct from MTProto. No claim of compatibility without versioned, executable integration evidence.
 - Default loopback only, synthetic credentials, no production fallback, no external file fetching by default. Separate authenticated control plane; redact tokens and personal data. Explicitly allowlist webhook and Mini App network destinations; defend against SSRF, path traversal, XSS and malicious fixtures.
 - Implement behavior test-first: reproduce failure, demonstrate red, implement smallest fix, demonstrate green, run regression suite. Do not weaken tests to obtain green. Never invent results.
@@ -29,12 +29,7 @@ Owner scope decision (2026-12-13): keep one proportionate license/brand checklis
 - `node --test site/tests/*.test.mjs` — site tests
 - `node site/build.mjs` — static website build
 - `node scripts/check-agents.mjs` — role configuration parity
-- `go test -race -v ./...` — runtime tests
-- `go vet ./...` — static analysis
-- `go build ./cmd/sandbox` — build local runtime
-- `go run ./cmd/sandbox` — run local Studio (source-only)
-- `node --test sdk/node/test/*.test.cjs` — native Node SDK (set TG_SANDBOX_BINARY to the built executable)
-- `python -m unittest discover -s sdk/python/tests -v` — native Python SDK (set TG_SANDBOX_BINARY and PYTHONPATH=sdk/python)
-- `python scripts/package-sdk.py` — stage unpublished native artifacts (requires pinned build tools; see docs/SDK.md)
-- `python scripts/test-installed-sdk.py` — offline install smoke for staged artifacts
-- `go build ./cmd/sandbox-mcp` — experimental local MCP stdio adapter; see docs/MCP.md. Do not expose credentials or claim host compatibility before verification.
+- `node --test sdk/node/test/*.test.cjs node/test/*.test.cjs` — Node engine and SDK
+- `PYTHONPATH=sdk/python python -m unittest discover -s sdk/python/tests -v` — Python engine and SDK
+- `TG_SANDBOX_ENGINE='["node","sdk/node/engine-cli.cjs"]' python -m unittest discover -s tests/contract -v` — shared contracts. Set TG_SANDBOX_MCP to exercise MCP.
+- See [native engine development](docs/NATIVE-ENGINES.md) for package, framework and browser verification. Historical Go packaging scripts apply to the matching historical checkout.

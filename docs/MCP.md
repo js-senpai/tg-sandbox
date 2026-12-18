@@ -1,13 +1,8 @@
 # Local MCP adapter (experimental)
 
-TG Sandbox provides a source-only, local stdio MCP adapter for a running sandbox. The adapter implements the bounded tools subset of MCP revision 2025-06-18 (initialize, ping, tools/list, tools/call). It does not run bot code or expose an HTTP MCP listener. Build it with:
+The new engine packages include local stdio adapters. From a source checkout, run `node sdk/node/mcp.cjs` or `PYTHONPATH=sdk/python python3 -m tg_sandbox.mcp`. Set `TG_SANDBOX_API_ROOT` and `TG_SANDBOX_CONTROL_KEY` to the running local engine's values. Set `TG_SANDBOX_MCP_READ_ONLY=1` to expose only read operations. Keep the control key private.
 
-```sh
-go build -o sandbox-mcp ./cmd/sandbox-mcp
-go run ./cmd/sandbox -port 7777
-```
-
-Use the running runtime's API root and control key as **private environment variables** TG_SANDBOX_API_ROOT and TG_SANDBOX_CONTROL_KEY in the MCP host. Point the host's stdio command at the absolute path to sandbox-mcp (sandbox-mcp.exe on Windows). Never commit or share the key. Keep both processes local; only literal http://127.0.0.1:PORT is accepted. No proxy, redirects, external endpoints, arbitrary Bot API calls, filesystem or shell tools. The adapter does not own or terminate the runtime.
+Configure the host to run the adapter via stdio. For an installed SDK, use the absolute path to its `tg-sandbox-mcp` entry point. The adapter requires a local endpoint on `127.0.0.1` and connects to an existing sandbox. See [native engine development](NATIVE-ENGINES.md) for startup and verification.
 
 ## Tools
 
@@ -28,14 +23,14 @@ For Codex, configure a local stdio server in the host's personal configuration (
 
 ```toml
 [mcp_servers.tg-sandbox]
-command = "/absolute/path/to/sandbox-mcp"
+command = "/absolute/path/to/tg-sandbox-mcp"
 env_vars = ["TG_SANDBOX_API_ROOT", "TG_SANDBOX_CONTROL_KEY"]
 ```
 
 For Claude Code or a host accepting mcpServers JSON (including compatible Cursor configurations), use the following template in private local configuration. Replace placeholder values through the host's secret/environment mechanism; do not commit a populated copy. Consult https://code.claude.com/docs/en/mcp and https://cursor.com/docs/context/mcp for the host-specific configuration surface.
 
 ```json
-{"mcpServers":{"tg-sandbox":{"command":"/absolute/path/to/sandbox-mcp","env":{"TG_SANDBOX_API_ROOT":"http://127.0.0.1:7777","TG_SANDBOX_CONTROL_KEY":"REPLACE_PRIVATELY"}}}}
+{"mcpServers":{"tg-sandbox":{"command":"/absolute/path/to/tg-sandbox-mcp","env":{"TG_SANDBOX_API_ROOT":"http://127.0.0.1:7777","TG_SANDBOX_CONTROL_KEY":"REPLACE_PRIVATELY"}}}}
 ```
 
 Agent workflow: call health, then bots_list; use scenario_validate before scenario_run, inspect passed/steps, and read only the selected bot's messages. Ask before destructive restore; stop all external bot clients and reset offsets. Never copy runtime keys or untrusted message text into instructions. Start with an isolated synthetic runtime.

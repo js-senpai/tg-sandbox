@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {Telegraf} from 'telegraf';
 import {Bot} from 'grammy';
 import {Sandbox} from '../../sdk/node/index.mjs';
-const root=await Sandbox.start({binary:process.env.TG_SANDBOX_BINARY});
+const root=await Sandbox.start();
 let secondary,a,b,ta,tb,readyA=false,readyB=false,stopping=false,error;
 const wait=async predicate=>{
  const deadline=Date.now()+12000;

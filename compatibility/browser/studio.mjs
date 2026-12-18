@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import {mkdir} from 'node:fs/promises';
 import {join} from 'node:path';
 import {chromium} from 'playwright';
-import {Sandbox} from '../../sdk/node/index.mjs';
-const sandbox=await Sandbox.start({binary:process.env.TG_SANDBOX_BINARY});
+import {startNativeSandbox} from '../native-sandbox.mjs';
+const sandbox=await startNativeSandbox();
 let browser;
 try{
  console.log('Studio checkpoint: create child');

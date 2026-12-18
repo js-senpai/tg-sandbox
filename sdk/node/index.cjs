@@ -1,6 +1,4 @@
 'use strict';
-const {spawn}=require('node:child_process');
-const {resolve}=require('node:path');
 const http=require('node:http');
 const {randomBytes}=require('node:crypto');
 
@@ -23,29 +21,6 @@ function request(root,path,body,key,{contentType,raw=false}={}){
   const timer=setTimeout(()=>req.destroy(Error('Sandbox request timed out')),65000);
   req.on('close',()=>clearTimeout(timer));req.on('error',()=>reject(Error('Local sandbox connection failed')));
   req.end(data||undefined);
- });
-}
-function bundledBinary(){
- const suffix=process.platform==='win32'?'.exe':'';
- const name='@tg-sandbox/runtime-'+process.platform+'-'+process.arch;
- try{return require.resolve(name+'/bin/sandbox'+suffix)}catch{throw Error('No bundled runtime for this platform; provide an explicit executable path')}
-}
-function terminate(child){
- return new Promise(resolve=>{
-  if(!child||child.exitCode!==null||child.signalCode!==null){resolve();return}
-  let timer;const finish=()=>{clearTimeout(timer);resolve()};child.once('close',finish);
-  timer=setTimeout(()=>{try{child.kill('SIGKILL')}catch{}},5000);
-  try{child.kill('SIGTERM')}catch{finish()}
- });
-}
-function startup(child,timeout){
- return new Promise((resolve,reject)=>{
-  let output='',settled=false;
-  const finish=(err,value)=>{if(settled)return;settled=true;clearTimeout(timer);child.stdout.off('data',onData);child.off('close',onClose);if(err)reject(err);else resolve(value)};
-  const onClose=()=>finish(Error('Sandbox exited before startup'));
-  const onData=chunk=>{output+=chunk;if(output.length>8192){finish(Error('Invalid sandbox startup record'));return}const i=output.indexOf('\n');if(i>=0){try{finish(null,validate(JSON.parse(output.slice(0,i))))}catch{finish(Error('Invalid sandbox startup record'))}}};
-  const timer=setTimeout(()=>finish(Error('Sandbox startup timed out')),timeout);
-  child.stdout.setEncoding('utf8');child.stdout.on('data',onData);child.once('close',onClose);child.on('error',()=>finish(Error('Unable to start sandbox executable')));
  });
 }
 function multipartFiles(files,fields){
@@ -93,8 +68,8 @@ function positiveId(value){if(!Number.isSafeInteger(value)||value<1)throw Error(
 function enabledFlag(value){if(typeof value!=='boolean')throw Error('Invalid enabled flag');return value}
 function connectionId(value){if(typeof value!=='string'||!value||value.length>256)throw Error('Invalid business connection ID');return value}
 class Sandbox {
- #child;#closed=false;#config;
- constructor(config,child){this.#config=validate(config);this.#child=child}
+ #engine;#closed=false;#config;
+ constructor(config,engine){this.#config=validate(config);this.#engine=engine}
  get config(){return this.#config}
  get token(){return this.#config.bot_token}
  get botId(){return Number(this.token.split(':')[0])}
@@ -102,14 +77,23 @@ class Sandbox {
  get apiRoot(){return this.#config.api_root}
  get studioUrl(){return this.apiRoot+'/studio/'}
  get adapters(){this.#ensure();return {telegraf:()=>({telegram:{apiRoot:this.apiRoot}}),grammy:()=>({client:{apiRoot:this.apiRoot}})}}
- static async start({binary,timeout=10000,databasePath}={}){
-  if(binary===undefined)binary=bundledBinary();
-  if(typeof binary!=='string'||!binary||!Number.isFinite(timeout)||timeout<=0)throw Error('An executable path and positive startup timeout are required');
+ static async start(options={}){
+  if(!options||typeof options!=='object'||Array.isArray(options)||Object.keys(options).some(k=>!['timeout','databasePath'].includes(k)))throw Error('Invalid startup options');
+  const {timeout=10000,databasePath}=options;
+  if(!Number.isFinite(timeout)||timeout<=0||timeout>2147483647)throw Error('A positive startup timeout within the timer range is required');
   if(databasePath!==undefined&&(typeof databasePath!=='string'||!databasePath))throw Error('Invalid database path');
-  const args=['-port','0','-json',...(databasePath===undefined?[]:['-db',resolve(databasePath)])];
-  const child=spawn(resolve(binary),args,{stdio:['ignore','pipe','ignore'],windowsHide:true,shell:false});
-  try{const config=await startup(child,timeout);child.stdout.resume();const sandbox=new Sandbox(config,child);await sandbox.#verify();return sandbox}
-  catch(e){await terminate(child);throw e}
+  const deadline=performance.now()+timeout;
+  const engine=require('./runtime.cjs').createEngine({databasePath});
+  let timer;
+  try{
+   const remaining=deadline-performance.now();
+   if(remaining<=0)throw Error('Sandbox startup timed out');
+   const expired=new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('Sandbox startup timed out')),remaining)});
+   const checkDeadline=()=>{if(performance.now()>=deadline)throw Error('Sandbox startup timed out')};
+   const ready=(async()=>{const config=await engine.start();checkDeadline();const sandbox=new Sandbox(config,engine);await sandbox.#verify();checkDeadline();return sandbox})();
+   return await Promise.race([ready,expired]);
+  }catch(e){await engine.close();throw e}
+  finally{clearTimeout(timer)}
  }
  static async attach(config){const s=new Sandbox(config);await s.#verify();return s}
  #ensure(){if(this.#closed)throw Error('Sandbox client is closed')}
@@ -205,7 +189,7 @@ class Sandbox {
  async listBots(){this.#ensure();return request(this.apiRoot,'/sandbox/v1/bots',undefined,this.config.control_key)}
  async createBot(profile){this.#ensure();const result=await request(this.apiRoot,'/sandbox/v1/bots',profile,this.config.control_key);return Sandbox.attach({...this.config,bot_token:result.bot_token})}
  async forBot(botId){this.#ensure();if(!Number.isSafeInteger(botId)||botId<123456||botId>123487)throw Error('Invalid bot ID');const result=await request(this.apiRoot,'/sandbox/v1/bots/'+botId,undefined,this.config.control_key);return Sandbox.attach({...this.config,bot_token:result.bot_token})}
- async stop(){if(this.#closed)return;this.#closed=true;await terminate(this.#child)}
+ async stop(){if(this.#closed)return;this.#closed=true;if(this.#engine)await this.#engine.close()}
 }
 module.exports={Sandbox};
 

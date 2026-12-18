@@ -1,0 +1,268 @@
+name: Independent engines
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  mcp-client:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - engine: node
+            http: '["node","sdk/node/engine-cli.cjs","-port","0","-json"]'
+            mcp: '["node","sdk/node/mcp.cjs"]'
+          - engine: python
+            http: '["python","-m","tg_sandbox.engine_cli"]'
+            mcp: '["python","-m","tg_sandbox.mcp"]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PYTHONPATH: sdk/python
+      TG_SANDBOX_ENGINE: ${{ matrix.http }}
+      TG_SANDBOX_MCP: ${{ matrix.mcp }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install locked MCP client
+        run: npm ci --prefix compatibility/mcp --ignore-scripts --no-audit --no-fund
+      - name: Verify official MCP client interoperability
+        run: node compatibility/mcp/fixture.mjs
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PYTHONPATH: sdk/python
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install locked browser fixtures
+        run: npm ci --prefix compatibility/browser --ignore-scripts --no-audit --no-fund
+      - name: Install Chromium and system dependencies
+        run: npx --prefix compatibility/browser playwright install --with-deps chromium
+      - name: Verify Mini Apps and Studio against Node
+        env:
+          TG_SANDBOX_ENGINE: '["node","sdk/node/engine-cli.cjs","-port","0","-json"]'
+        run: |
+          node compatibility/browser/mini-app.mjs
+          node compatibility/browser/studio.mjs
+      - name: Verify Mini Apps and Studio against Python
+        env:
+          TG_SANDBOX_ENGINE: '["python","-m","tg_sandbox.engine_cli"]'
+        run: |
+          node compatibility/browser/mini-app.mjs
+          node compatibility/browser/studio.mjs
+      - name: Verify responsive public documentation
+        run: node compatibility/browser/public-site.mjs
+  parity:
+    runs-on: ubuntu-latest
+    env:
+      PYTHONPATH: sdk/python
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: >-
+          python scripts/compare-native-engines.py
+          --reference '["node","sdk/node/engine-cli.cjs","-port","0","-json"]'
+          --engine '["python","-m","tg_sandbox.engine_cli"]'
+  frameworks:
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [node, python]
+        suite: [node, python]
+        include:
+          - engine: node
+            http: '["node","sdk/node/engine-cli.cjs","-port","0","-json"]'
+          - engine: python
+            http: '["python","-m","tg_sandbox.engine_cli"]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONPATH: sdk/python
+      TG_SANDBOX_ENGINE: ${{ matrix.http }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install locked Node framework fixtures
+        if: matrix.suite == 'node'
+        run: npm ci --prefix compatibility/node --ignore-scripts --no-audit --no-fund
+      - name: Install locked Python framework fixtures
+        if: matrix.suite == 'python'
+        run: |
+          python -m venv "$RUNNER_TEMP/framework-venv"
+          "$RUNNER_TEMP/framework-venv/bin/python" -m pip install --only-binary=:all: --no-deps -r compatibility/python/requirements-linux-py312.lock
+          "$RUNNER_TEMP/framework-venv/bin/python" -m pip check
+          "$RUNNER_TEMP/framework-venv/bin/python" -m pip freeze > "$RUNNER_TEMP/installed-fixture.txt"
+          diff -u compatibility/python/requirements-linux-py312.lock "$RUNNER_TEMP/installed-fixture.txt"
+          echo "$RUNNER_TEMP/framework-venv/bin" >> "$GITHUB_PATH"
+      - name: Verify framework HTTP integration against selected engine
+        run: node scripts/framework-smoke.mjs ${{ matrix.suite }}
+        timeout-minutes: 5
+      - name: Verify native Node SDK polling
+        if: matrix.engine == 'node' && matrix.suite == 'node'
+        run: |
+          node compatibility/node/polling.mjs telegraf
+          node compatibility/node/polling.mjs grammy
+          node compatibility/node/multi-bot.mjs
+        timeout-minutes: 5
+      - name: Verify native Python SDK polling
+        if: matrix.engine == 'python' && matrix.suite == 'python'
+        run: |
+          python compatibility/python/polling.py aiogram
+          python compatibility/python/polling.py ptb
+        timeout-minutes: 5
+  contracts:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - engine: node
+            http: '["node","sdk/node/engine-cli.cjs","-port","0","-json"]'
+            mcp: '["node","sdk/node/mcp.cjs"]'
+          - engine: python
+            http: '["python","-m","tg_sandbox.engine_cli"]'
+            mcp: '["python","-m","tg_sandbox.mcp"]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONPATH: sdk/python
+      TG_SANDBOX_ENGINE: ${{ matrix.http }}
+      TG_SANDBOX_MCP: ${{ matrix.mcp }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run shared HTTP and MCP contracts without skips
+        run: |
+          python - <<'PY'
+          import sys, unittest
+          suite = unittest.defaultTestLoader.discover('tests/contract')
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          sys.exit(not (result.wasSuccessful() and result.testsRun and not result.skipped))
+          PY
+  node:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-latest, node: '22'}
+          - {os: ubuntu-latest, node: '24'}
+          - {os: windows-latest, node: '22'}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node --test sdk/node/test/*.test.cjs
+        shell: bash
+      - run: node --test node/test/*.test.cjs
+        shell: bash
+      - run: npm pack ./sdk/node --pack-destination .
+        shell: bash
+  python:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-latest, python: '3.10'}
+          - {os: ubuntu-latest, python: '3.12'}
+          - {os: ubuntu-latest, python: '3.13'}
+          - {os: windows-latest, python: '3.12'}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m unittest discover -s sdk/python/tests -v
+        env:
+          PYTHONPATH: sdk/python
+      - run: python -m pip wheel --no-deps ./sdk/python -w dist/python
+  installed:
+    needs: [node, python, contracts]
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install and start both packages from archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist/node dist/python
+          npm pack ./sdk/node --pack-destination dist/node
+          python -m pip wheel --no-deps ./sdk/python -w dist/python
+          workspace="$(pwd -P)"
+          if [ "$RUNNER_OS" = Windows ]; then
+            tempdir="$(cygpath -u "$RUNNER_TEMP")"
+          else
+            tempdir="$RUNNER_TEMP"
+          fi
+          cd "$tempdir"
+          mkdir engine-smoke
+          cd engine-smoke
+          npm install --offline --ignore-scripts --no-audit --no-fund "$workspace"/dist/node/*.tgz
+          node "$workspace/scripts/smoke-installed-node.cjs"
+          python -m venv venv
+          if [ -f venv/Scripts/python.exe ]; then py=venv/Scripts/python.exe; else py=venv/bin/python; fi
+          "$py" -m pip install --no-index --no-deps "$workspace"/dist/python/*.whl
+          "$py" "$workspace/scripts/smoke-installed-python.py"
