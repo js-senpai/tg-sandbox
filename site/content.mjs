@@ -25,7 +25,7 @@ export function knowledge(origin=''){
  return [
   '# TG Sandbox — developer knowledge',
   '',
-  '> Independent source-only release candidate v0.1.0-rc.1 for local Telegram Bot API testing. Both RC1 registry downloads and clean Linux runtime tests passed. Native binaries are not released. Not affiliated with Telegram.',
+  '> Standalone Node.js and Python engines for local Telegram Bot API testing. Version 0.2.0 packages are available from source checkout and unpublished. Historical v0.1.0-rc.1 remains available for the Go runtime. Not affiliated with Telegram.',
   '',
   '## What it does',
   '',
