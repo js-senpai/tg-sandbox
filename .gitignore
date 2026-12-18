@@ -10,13 +10,6 @@ __pycache__/
 .DS_Store
 
 
-/sandbox
-/sandbox.exe
-
-/sandbox-sdk.exe
 *.egg-info/
-__pycache__/
-
-
-/dist/sdk/
-
+/sdk/python/build/
+/dist/

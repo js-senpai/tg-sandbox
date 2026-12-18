@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — standalone engines
+
+- Remove the legacy runtime and its build and release automation. Compare the Node.js and Python engines using the shared fixtures and method inventory.
+
 ## Unreleased — native engine QA fixes
 
 - Align Python account and subscription mutation responses with Node.

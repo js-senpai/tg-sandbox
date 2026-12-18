@@ -2,7 +2,7 @@
 
 ## Native engine migration
 
-The owner approved full feature parity for the first Node.js and Python release, with a new storage format. Follow [the execution plan](plans/2026-12-18-native-engines.md) for the ordered work and acceptance checks. The release history below describes the Go reference.
+The active development tree contains standalone Node.js and Python engines. Track package and platform verification in the [release checklist](RELEASE-CHECKLIST.md). The milestones below record historical development and publication.
 
 ## Current release snapshot — 2026-12-17
 
@@ -25,7 +25,7 @@ M0 technical implementation gates are satisfied for the scoped prototype; indepe
 ## Delivery policy (owner direction, 2026-12-12)
 Functionality first: prioritize runtime behavior, real framework integration, SDKs, Business and test automation before final visual design. Keep the existing Studio only as a debugging surface; avoid landing-page redesign and polish until core functionality is stable. Final design/accessibility review remains a release gate.
 
-## First executable tasks after foundation
+## Historical foundation tasks
 1. Pin Go toolchain and create cmd/sandbox plus test package. Test GET /health and POST /bot{token}/getMe for known and unknown synthetic tokens. Expect proper Telegram envelope and rejection. Run go test ./... and go test -race ./... once initialized.
 2. Add private chat state and update queue; test that simulated user /start yields one message update, acknowledged offsets do not replay, two environments do not leak.
 3. Add sendMessage and verify bot reply persists and appears in a control API history query; test invalid chat and blocked bot.
