@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const read=path=>readFileSync(new URL(path,import.meta.url),'utf8');
-const runtime='../../internal/runtime/studio/';
+const runtime='../../sdk/node/studio/';
 test('brand assets match across public site and embedded Studio',()=>{
  for(const name of ['logo.svg','brand.css'])assert.equal(read('../assets/'+name),read(runtime+name));
  assert.match(read('../assets/logo.svg'),/viewBox="0 0 64 64"/);
