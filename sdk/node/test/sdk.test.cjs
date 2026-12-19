@@ -53,6 +53,8 @@ test('persistent history and queue survive owned process restart',async()=>{
   await s.stop();
   s=await Sandbox.start({databasePath});
   assert.notEqual(s.token,oldToken);
+  const stale=await fetch(s.apiRoot+'/bot'+oldToken+'/getMe');
+  assert.equal(stale.status,401);
   assert.deepEqual((await s.messages()).map(m=>m.text),['/start','Saved']);
   assert.equal((await s.botApi('getUpdates'))[0].message.text,'/start');
   await s.botApi('getUpdates',{offset:2});
@@ -60,6 +62,26 @@ test('persistent history and queue survive owned process restart',async()=>{
   s=await Sandbox.start({databasePath});
   assert.deepEqual(await s.botApi('getUpdates'),[]);
  }finally{if(s)await s.stop();await fs.rm(dir,{recursive:true,force:true})}
+});
+
+test('Bot API errors preserve wire code, description, status, and retry delay',async()=>{
+ const s=await Sandbox.start();
+ try{
+  await assert.rejects(s.botApi('getUpdates',{timeout:51}),e=>{
+   assert.equal(e.status,400);
+   assert.equal(e.error_code,400);
+   assert.match(e.description,/timeout/i);
+   return true;
+  });
+  await s.setFault({method:'sendMessage',kind:'rate_limit',count:1,retry_after:3});
+  await assert.rejects(s.botApi('sendMessage',{chat_id:100001,text:'limited'}),e=>{
+   assert.equal(e.status,429);
+   assert.equal(e.error_code,429);
+   assert.match(e.description,/retry after/i);
+   assert.equal(e.retryAfter,3);
+   return true;
+  });
+ }finally{await s.stop()}
 });
 
 test('virtual accounts, private histories and blocked state through SDK',async()=>{
@@ -326,8 +348,11 @@ test('WebApp CloudStorage through native runtime and scoped SDK',async()=>{
    const run=(method,...args)=>new Promise((resolve,reject)=>storage[method](...args,(err,value)=>err?reject(Error(err)):resolve(value)));
    assert.equal(await run('setItem','answer','42'),true);
    assert.equal(await run('getItem','answer'),'42');
-   assert.deepEqual(await child.miniAppStorage(uid,url,{operation:'get',keys:['answer']}),{answer:''});
+   assert.deepEqual(await child.miniAppStorage(uid,url,{operation:'get',keys:['answer']}),{});
    assert.deepEqual(await root.miniAppStorage(uid,url,{operation:'get_keys'}),['answer']);
+   await root.miniAppStorage(uid,url,{operation:'remove',keys:['answer']});
+   assert.deepEqual(await root.miniAppStorage(uid,url,{operation:'get',keys:['answer']}),{});
+   assert.equal(await run('getItem','answer'),'');
    await root.allowMiniApp('');
    await assert.rejects(run('getItem','answer'),/CloudStorage operation failed/);
    host.dispose();

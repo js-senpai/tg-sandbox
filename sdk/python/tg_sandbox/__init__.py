@@ -238,10 +238,17 @@ class Sandbox:
                 if response.status != 200:
                     error = RuntimeError(f"Sandbox request failed (HTTP {response.status})")
                     error.status = response.status
-                    if response.status == 429 and not raw_file:
+                    error.error_code = response.status
+                    error.description = ""
+                    if not raw_file:
                         try:
-                            retry = json.loads(raw).get("parameters", {}).get("retry_after")
-                            if type(retry) is int and 1 <= retry <= 60:
+                            payload = json.loads(raw)
+                            if type(payload.get("error_code")) is int:
+                                error.error_code = payload["error_code"]
+                            if isinstance(payload.get("description"), str):
+                                error.description = payload["description"]
+                            retry = payload.get("parameters", {}).get("retry_after")
+                            if response.status == 429 and type(retry) is int and 1 <= retry <= 60:
                                 error.retry_after = retry
                         except (ValueError, AttributeError, TypeError):
                             pass

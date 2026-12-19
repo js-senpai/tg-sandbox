@@ -2,6 +2,7 @@
 import time
 
 from .engine import ApiError, bad, clone, integer, valid_text
+from .json_boundary import loads as load_wire_json
 
 RIGHTS = {"can_reply", "can_read_messages", "can_delete_sent_messages", "can_delete_all_messages"}
 WINDOW = 86400
@@ -302,7 +303,7 @@ def bot_method(engine, method, p):
         if mid not in b["reads"]:
             b["reads"].append(mid)
         return True
-    fields(p, ["business_connection_id", "chat_id", "text"], ["business_connection_id", "chat_id", "text"])
+    fields(p, ["business_connection_id", "chat_id", "text", "reply_parameters"], ["business_connection_id", "chat_id", "text"])
     c = connection(b, p["business_connection_id"])
     uid = number(p["chat_id"])
     peer = engine.state["accounts"].get(str(uid))
@@ -312,10 +313,32 @@ def bot_method(engine, method, p):
         raise ApiError(403, "Forbidden: business reply not permitted")
     if len(b["messages"]) >= 10000:
         raise ApiError(429, "Sandbox business message capacity reached")
+    reply = None
+    reply_parameters = p.get("reply_parameters")
+    if "reply_parameters" in p:
+        if isinstance(reply_parameters, str):
+            try:
+                reply_parameters = load_wire_json(reply_parameters)
+            except ValueError:
+                bad("invalid business reply parameters")
+        if (not isinstance(reply_parameters, dict) or set(reply_parameters) - {"message_id", "allow_sending_without_reply"}
+                or "message_id" not in reply_parameters
+                or "allow_sending_without_reply" in reply_parameters and type(reply_parameters["allow_sending_without_reply"]) is not bool):
+            bad("invalid business reply parameters")
+        reply_id = number(reply_parameters["message_id"])
+        if reply_id <= 0:
+            bad("invalid business reply parameters")
+        reply = next((message for message in b["messages"]
+                      if message["business_connection_id"] == c["id"]
+                      and message["chat"]["id"] == uid and message["message_id"] == reply_id), None)
+        if reply is None and not reply_parameters.get("allow_sending_without_reply", False):
+            bad("business message to reply not found")
     b["next_message"] += 1
     owner = engine.state["accounts"][str(c["user_chat_id"])]["user"]
     m = {"message_id": b["next_message"], "from": clone(owner), "chat": engine.chat(peer),
          "date": now(b), "text": p["text"], "business_connection_id": c["id"],
          "sender_business_bot": clone(engine.state["bot"])}
+    if reply is not None:
+        m["reply_to_message"] = {key: clone(value) for key, value in reply.items() if key != "reply_to_message"}
     b["messages"].append(m)
     return m

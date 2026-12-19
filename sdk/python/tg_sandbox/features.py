@@ -109,7 +109,7 @@ def mini_app_control(engine, verb, path, p):
         storage = engine.state["cloud_storage"]
         items = storage.get(str(uid), {})
         if op == "get":
-            return {k: items.get(k, "") for k in keys}
+            return {k: items[k] for k in keys if k in items}
         if op == "get_keys":
             return sorted(items)
         if op == "remove":

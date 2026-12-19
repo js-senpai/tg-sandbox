@@ -1,5 +1,9 @@
 # Current project state
 
+## Independent QA audit follow-up — 2026-12-19
+
+Implemented the actionable findings from the published 0.2.1 package audit on the local `work` checkout based on `4d06857`. Bot API SDK errors now retain `error_code` and `description`; private `deleteMessages`, `can_pin_messages`, Business message replies and CloudStorage missing-key results are covered on both engines. Added `tests/contract/__init__.py` so the documented root discovery commands work. Clarified intentional credential rotation and Stars bot-cancel/user-auto-renew semantics; updated compatibility/site wording without changing framework pins. Added shared regressions and SDK lifecycle/error tests. Local verification: Node 47/47, Python 56/56, shared contracts 28/28 on each engine, site 40/40; build 17 pages; agent parity and diff checks passed. Independent read-only review found no concrete code defects; hosted OS CI was not run. No package publication, deployment, merge or credential change.
+
 ## Published SDKs
 
 Node.js and Python 0.2.1 are published. [Release verification](https://github.com/js-senpai/tg-sandbox/actions/runs/50429491145) passed registry README checks and clean installations for both packages.

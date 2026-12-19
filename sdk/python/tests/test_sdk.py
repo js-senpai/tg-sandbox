@@ -61,11 +61,31 @@ class SandboxTests(unittest.TestCase):
                 s.bot_api("sendMessage", chat_id=100001, text="Saved")
             with Sandbox.start(database_path=db, timeout=60) as s:
                 self.assertNotEqual(s.token, token)
+                from urllib.error import HTTPError
+                from urllib.request import urlopen
+                with self.assertRaises(HTTPError) as stale:
+                    urlopen(s.api_root + "/bot" + token + "/getMe", timeout=5)
+                self.assertEqual(stale.exception.code, 401)
                 self.assertEqual([m["text"] for m in s.messages()], ["/start", "Saved"])
                 self.assertEqual(s.bot_api("getUpdates")[0]["message"]["text"], "/start")
                 s.bot_api("getUpdates", offset=2)
             with Sandbox.start(database_path=db, timeout=60) as s:
                 self.assertEqual(s.bot_api("getUpdates"), [])
+
+    def test_bot_api_errors_preserve_wire_fields_and_retry_delay(self):
+        with Sandbox.start() as s:
+            with self.assertRaises(RuntimeError) as invalid:
+                s.bot_api("getUpdates", timeout=51)
+            self.assertEqual(invalid.exception.status, 400)
+            self.assertEqual(invalid.exception.error_code, 400)
+            self.assertIn("timeout", invalid.exception.description.lower())
+            s.set_fault({"method": "sendMessage", "kind": "rate_limit", "count": 1, "retry_after": 3})
+            with self.assertRaises(RuntimeError) as limited:
+                s.bot_api("sendMessage", chat_id=100001, text="limited")
+            self.assertEqual(limited.exception.status, 429)
+            self.assertEqual(limited.exception.error_code, 429)
+            self.assertIn("retry after", limited.exception.description.lower())
+            self.assertEqual(limited.exception.retry_after, 3)
 
     def test_virtual_accounts(self):
         with Sandbox.start() as s:
@@ -357,9 +377,10 @@ class SandboxTests(unittest.TestCase):
                 root.allow_mini_app(url)
                 child.allow_mini_app(url)
                 self.assertTrue(root.mini_app_storage(uid, url, "set", key="answer", value="42"))
-                self.assertEqual(root.mini_app_storage(uid, url, "get", keys=["answer", "missing"]), {"answer": "42", "missing": ""})
+                self.assertEqual(root.mini_app_storage(uid, url, "get", keys=["answer", "missing"]), {"answer": "42"})
                 self.assertEqual(child.mini_app_storage(uid, url, "get_keys"), [])
                 self.assertTrue(root.mini_app_storage(uid, url, "remove", keys=["answer"]))
+                self.assertEqual(root.mini_app_storage(uid, url, "get", keys=["answer"]), {})
                 self.assertEqual(root.mini_app_storage(uid, url, "get_keys"), [])
                 self.assertEqual(root.messages(), [])
 

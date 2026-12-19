@@ -38,13 +38,17 @@ try {
 
 Use `sandbox.studioUrl` to open the local Studio. The server listens on loopback and uses synthetic bot credentials. Keep `sandbox.config` private. `Sandbox.attach(config)` connects to an existing sandbox without taking ownership of it.
 
-Pass `{ databasePath: './sandbox.sqlite' }` to persist state. Use a private directory and a single writer for each database. The new database format does not open databases created by the Go runtime.
+Pass `{ databasePath: './sandbox.sqlite' }` to persist state. Persistence restores virtual state, not credentials: each start issues a new bot token, and a previous token no longer authenticates. Reconfigure your framework from the current `sandbox.token` or `sandbox.config` after restart. Use a private directory and a single writer for each database. The new database format does not open databases created by the Go runtime.
 
 ## Features
 
 The SDK exposes virtual users and bots, message and keyboard fixtures, groups, Business, Mini Apps, virtual Stars, scenarios, snapshots, faults, and local webhook authorization. Webhooks and Mini App destinations require explicit loopback authorization. No production Telegram connection is made automatically.
 
 The sandbox implements a bounded HTTP Bot API subset. It does not implement MTProto or real payments. See the [documentation](https://tg-sandbox.pages.dev/docs/) and [compatibility guide](https://tg-sandbox.pages.dev/compatibility/) for verified behavior.
+
+Node SDK calls return promises. When porting examples from Python, note that media-group items use `bytes` here (`data` in Python), and `miniAppStorage` accepts one operation object. The compatibility guide lists these interface differences.
+
+Failed API calls reject with an `Error` that includes `status`, `error_code` and the Bot API `description`. For a valid 429 retry delay, use `retryAfter`.
 
 ## Development
 
