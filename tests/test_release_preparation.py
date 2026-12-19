@@ -23,7 +23,9 @@ class ReleasePreparationTests(unittest.TestCase):
     def test_single_engine_modes_validate_tags(self):
         self.assertEqual(release.targets("stage-npm", "node-v1.2.3", "1.2.3", "1.2.3"),
                          [{"tag": "node-v1.2.3", "mode": "stage-npm"}])
-        for mode, tag in [("stage-npm", "python-v1.2.3"), ("publish-pypi", "python-v1.2.4"),
+        self.assertEqual(release.targets("publish-npm", "node-v1.2.3", "1.2.3", "1.2.3"),
+                         [{"tag": "node-v1.2.3", "mode": "publish-npm"}])
+        for mode, tag in [("publish-npm", "python-v1.2.3"), ("stage-npm", "python-v1.2.3"), ("publish-pypi", "python-v1.2.4"),
                           ("build-only", "node-v1.2.3;echo")]:
             with self.assertRaises(ValueError):
                 release.targets(mode, tag, "1.2.3", "1.2.3")
