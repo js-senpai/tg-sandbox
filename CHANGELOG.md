@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — 0.2.1 independent QA findings
+## 0.2.2 — 2026-12-19
 
 - Preserve Bot API error codes and descriptions in both SDKs, including existing retry metadata.
 - Accept `can_pin_messages`, allow private `deleteMessages`, support Business reply parameters, and use group-specific validation errors.

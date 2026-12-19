@@ -1,8 +1,10 @@
 # Current project state
 
-## Independent QA audit follow-up — 2026-12-19
+## 0.2.2 package release preparation — 2026-12-19
 
-Implemented the actionable findings from the published 0.2.1 package audit on the local `work` checkout based on `4d06857`. Bot API SDK errors now retain `error_code` and `description`; private `deleteMessages`, `can_pin_messages`, Business message replies and CloudStorage missing-key results are covered on both engines. Added `tests/contract/__init__.py` so the documented root discovery commands work. Clarified intentional credential rotation and Stars bot-cancel/user-auto-renew semantics; updated compatibility/site wording without changing framework pins. Added shared regressions and SDK lifecycle/error tests. Local verification: Node 47/47, Python 56/56, shared contracts 28/28 on each engine, site 40/40; build 17 pages; agent parity and diff checks passed. Independent read-only review found no concrete code defects; hosted OS CI was not run. No package publication, deployment, merge or credential change.
+The user authorized publishing both SDKs to npm and PyPI. Version 0.2.1 is already immutable in both registries, so this patch release updates both package manifests and current installation guidance to 0.2.2. Registry API checks returned 404 for both 0.2.2 packages, and no `node-v0.2.2` or `python-v0.2.2` tags exist. This preparation is on `codex/release-0.2.2` from merged `main` at `4456566`; it must pass PR CI and merge before the protected-main `release-all` dispatch. The release workflow will build, verify and publish both packages. No site deployment is included.
+
+QA audit fixes were merged in PR #22 at `4456566e922b701ee192bbb3c17eb504b328c178`. All four PR workflows and all four post-merge workflows passed. Post-merge Windows Python initially hit a transient GitHub checkout network failure; its rerun passed. The audit regression checks had already passed locally and on both hosted engines.
 
 ## Published SDKs
 

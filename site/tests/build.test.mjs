@@ -50,10 +50,10 @@ test('plain-text knowledge is linked, bounded to tested scope, and preview canno
   assert.match(full,/Historical source wrappers for npm/);
   assert.match(full,/49\/49 shared behavior scenarios/);
   assert.doesNotMatch(full,/npm public install smoke pending/);
-  assert.match(full,/version 0\.2\.1/);
+  assert.match(full,/version 0\.2\.2/);
   assert.doesNotMatch(full,/<script/i);
-  assert.match(full,/npm install tg-sandbox@0\.2\.1/);
-  assert.match(full,/pip install tg-sandbox==0\.2\.1/);
+  assert.match(full,/npm install tg-sandbox@0\.2\.2/);
+  assert.match(full,/pip install tg-sandbox==0\.2\.2/);
   const headers=await readFile(join(out,'_headers'),'utf8');
   assert.match(headers,/Content-Security-Policy: default-src 'none'/);
   assert.match(headers,/\/llms-full\.txt\n  Content-Type: text\/plain; charset=utf-8/);
