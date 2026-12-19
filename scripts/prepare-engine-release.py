@@ -18,13 +18,13 @@ def targets(mode, tag, node, python):
         return [{"tag": f"node-v{node}", "mode": "publish-npm"},
                 {"tag": f"python-v{python}", "mode": "publish-pypi"}]
     match = TAG.fullmatch(tag)
-    if not match or mode not in ("build-only", "stage-npm", "publish-pypi"):
+    if not match or mode not in ("build-only", "stage-npm", "publish-npm", "publish-pypi"):
         raise ValueError("Invalid release target")
     engine, version = match.groups()
     if version != (node if engine == "node" else python):
         raise ValueError("Package version does not match tag")
     if mode != "build-only" and (engine, mode) not in (
-            ("node", "stage-npm"), ("python", "publish-pypi")):
+            ("node", "stage-npm"), ("node", "publish-npm"), ("python", "publish-pypi")):
         raise ValueError("Mode does not match engine")
     return [{"tag": tag, "mode": mode}]
 
