@@ -45,7 +45,7 @@ test('development and compatibility evidence remains discoverable',()=>{
  assert.match(guide,/Sandbox\.start\(\)/);
  assert.match(guide,/47\/47 checks/);
  assert.match(roadmap,/Historical source RC1/);
- assert.match(roadmap,/Go databases are not migrated/);
+ assert.match(roadmap,/Legacy databases are not migrated/);
  assert.match(pages.find(p=>p.path==='/docs/integration/node/').body,/apiRoot/);
  assert.match(pages.find(p=>p.path==='/docs/integration/python/').body,/TelegramAPIServer/);
 });
