@@ -1,13 +1,18 @@
 # TG Sandbox — canonical handoff
 
+## Published SDKs
+
+Both 0.2.1 packages are public. [Release verification](https://github.com/js-senpai/tg-sandbox/actions/runs/50429491145) passed descriptions and clean installs. The site should link to the published versions.
+
+
 ## Workflow-driven releases
 
-Use the protected-main `release-all` mode in the [publishing workflow](REGISTRY-PUBLISHING.md) to create tags and publish both SDKs. The npm trusted publisher must allow direct publishing. Existing releases and registry configuration require separate verification.
+Use the protected-main `release-all` mode in the [publishing workflow](REGISTRY-PUBLISHING.md) to create tags and publish both SDKs. The npm trusted publisher must allow direct publishing. Both 0.2.1 packages passed [release verification](https://github.com/js-senpai/tg-sandbox/actions/runs/50429491145).
 
 
 ## Registry descriptions and site refresh
 
-The standalone SDK source packages target 0.2.1. Publish each engine through the protected-main release workflow, then verify its registry description and clean installation before deploying the updated site. See [registry publishing](REGISTRY-PUBLISHING.md). The obsolete Python registry README template has been removed. Package license copies remain required in distributions.
+The standalone SDKs 0.2.1 are published and verified. The site refresh links to the registry versions. See [registry publishing](REGISTRY-PUBLISHING.md). The obsolete Python registry README template has been removed. Package license copies remain required in distributions.
 
 
 ## Standalone engines
