@@ -18,6 +18,7 @@ on:
         options:
           - release-all
           - build-only
+          - publish-npm
           - stage-npm
           - publish-pypi
 permissions:
@@ -208,7 +209,7 @@ jobs:
         run: python scripts/prepare-engine-release.py
 
   stage-npm:
-    if: github.repository == 'js-senpai/tg-sandbox' && github.ref == 'refs/heads/main' && github.ref_protected && (inputs.mode == 'stage-npm' || inputs.mode == 'release-all') && needs.prepare.outputs.node_tag != ''
+    if: github.repository == 'js-senpai/tg-sandbox' && github.ref == 'refs/heads/main' && github.ref_protected && (inputs.mode == 'stage-npm' || inputs.mode == 'publish-npm' || inputs.mode == 'release-all') && needs.prepare.outputs.node_tag != ''
     needs: [prepare, build, tag-release]
     runs-on: ubuntu-latest
     environment: npm-publish
@@ -233,7 +234,7 @@ jobs:
           cd release
           sha256sum -c SHA256SUMS
           unset NODE_AUTH_TOKEN NPM_TOKEN
-          if [ "$MODE" = release-all ]; then
+          if [ "$MODE" = release-all ] || [ "$MODE" = publish-npm ]; then
             npm publish ./*.tgz --tag latest --access public --ignore-scripts
           else
             npm stage publish ./*.tgz --tag latest --access public --ignore-scripts
@@ -250,7 +251,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: verified-engine
+          name: verified-engine-${{ needs.prepare.outputs.python_tag }}
           path: release
       - name: Verify and prepare wheel
         run: |
