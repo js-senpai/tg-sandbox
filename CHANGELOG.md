@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — workflow-driven releases
+
+- Add a single GitHub Actions dispatch for creating SDK tags and publishing both packages with trusted publishing.
+
+
 ## Unreleased — registry descriptions and documentation
 
 - Prepare Node.js 0.2.1 with a registry installation guide and verify its packaged README.
