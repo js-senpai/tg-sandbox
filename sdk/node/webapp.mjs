@@ -108,7 +108,7 @@ export function installWebApp(manifest,{target=globalThis.window,onSendData,onSt
  const booleanResult=v=>{if(typeof v!=='boolean')throw Error('Invalid storage result');return v};
  const mapResult=(v,keys)=>{
   if(!v||typeof v!=='object'||Array.isArray(v))throw Error('Invalid storage result');
-  return Object.fromEntries(keys.map(k=>{if(!Object.hasOwn(v,k)||typeof v[k]!=='string')throw Error('Invalid storage result');return [k,v[k]]}));
+  return Object.fromEntries(keys.map(k=>{if(Object.hasOwn(v,k)&&typeof v[k]!=='string')throw Error('Invalid storage result');return [k,Object.hasOwn(v,k)?v[k]:'']}));
  };
  const cloudStorage=Object.freeze({
   setItem(key,value,callback){if(!storageKey(key)||typeof value!=='string'||Array.from(value).length>4096)throw Error('Invalid CloudStorage item');return storageOperation({operation:'set',key,value},callback,false,booleanResult)},

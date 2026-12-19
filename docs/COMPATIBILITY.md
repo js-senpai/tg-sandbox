@@ -49,3 +49,31 @@ Current fixture pins aiogram 3.34.0, aiohttp 3.14.5 and PTB 22.4, with Node fram
 
 ## Current locked integration baseline
 [49139019655](https://github.com/js-senpai/tg-sandbox/actions/runs/49139019655) at f451864 passed both native jobs with committed locks. Telegraf 4.16.3, grammY 1.35.0, aiogram 3.34.0 (aiohttp 3.14.5) and python-telegram-bot 22.4. Linux fixtures only: command/media/channel/Business where supported/Stars and native polling scenarios, Node simultaneous multi-bot polling. Python 3.12 pins are not hash-pinned wheels. See [RC1 readiness](RC1-READINESS.md); no claim of all framework versions, non-Linux framework compatibility or installed-artifact framework tests.
+
+## Independent package audit — 2026-12-19
+
+An independent QA report for the published 0.2.1 packages records Linux tests with Telegraf 4.16.3, grammY 1.48.0, aiogram 3.34.0 and python-telegram-bot 22.8. This is external audit evidence, not a project CI run or an update to the locked versions above. It does not establish support for every method, version or platform.
+
+## Node.js and Python SDK porting notes
+
+The engines share HTTP behavior, while idiomatic SDK interfaces differ:
+
+| Operation | Node.js | Python |
+| --- | --- | --- |
+| Calls | Promise-based / `async` | Synchronous |
+| `messages()`, `users()`, `callbacks()` | Return promises | Return values directly |
+| Media-group byte input | Item field `bytes` | Item field `data` |
+| Mini App storage | `miniAppStorage(userId, url, operationObject)` | `mini_app_storage(user_id, url, operation, **fields)` |
+| Framework adapters | `adapters.telegraf()` and `adapters.grammy()` | `adapters.ptb()` and `adapters.aiogram()` |
+
+Use `asyncio.to_thread` when calling the synchronous Python SDK from an async application. Python async integrations use the framework's adapter/session surface; they do not make the Python SDK methods asynchronous.
+
+Failed HTTP API calls raise an error with the HTTP `status`, Bot API `error_code` and wire `description` in both SDKs. For 429 responses, Node.js exposes `retryAfter` and Python exposes `retry_after` when Telegram supplies a valid retry delay.
+
+The trusted `miniAppStorage(..., operation: "get")` fixture omits keys that are not stored, including after `remove`. The browser `CloudStorage.getItem` and `getItems` facade maps an omitted requested key to the empty string expected by the Mini App API.
+
+## Persistence and subscription behavior
+
+Optional SQLite persistence restores virtual state, not credentials. Restarting a persistent sandbox generates a new bot token; the previous token no longer authenticates. Framework clients must use the new token/configuration after restart.
+
+For Stars subscriptions, `editUserStarSubscription(is_canceled=false)` removes a bot-side cancellation. It does not opt the user into auto-renew. The local subscription control returns 409 when auto-renew is explicitly re-enabled while `bot_canceled` remains true; clear that flag through the Bot API method first, then change auto-renew only when the test intends to model that separate user choice.

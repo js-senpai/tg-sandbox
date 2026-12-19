@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — 0.2.1 independent QA findings
+
+- Preserve Bot API error codes and descriptions in both SDKs, including existing retry metadata.
+- Accept `can_pin_messages`, allow private `deleteMessages`, support Business reply parameters, and use group-specific validation errors.
+- Omit absent Mini App storage keys from host helper results while keeping the browser CloudStorage facade compatible.
+- Clarify persistent credential rotation and Stars cancellation semantics; correct contract-test discovery and update compatibility guidance.
+
 ## Unreleased — published SDK documentation
 
 - Update installation guides and release status for npm and PyPI 0.2.1.

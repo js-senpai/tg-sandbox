@@ -1,5 +1,11 @@
 # TG Sandbox — canonical handoff
 
+## Independent 0.2.1 QA audit fixes — 2026-12-19
+
+Implementation is local on the `work` checkout based on `4d06857d35e912ee70f57f49221af84a7b0e5f5b`; preserve the uploaded audit under `attachments/`. Applied all agreed findings: Bot API SDK errors retain code/description and retry metadata; `can_pin_messages` is accepted; private `deleteMessages` and Business reply parameters work; group validation errors are scoped; missing CloudStorage keys are omitted by the host helper. Contract test discovery now works from the repository root. Persistence still rotates tokens on restart, and bot un-cancellation still does not silently turn on auto-renew. Documentation distinguishes those contracts and external audit versions from project CI pins.
+
+Local verification passed: Node 47/47, Python 56/56, shared HTTP/MCP contracts 28/28 against each engine, site 40/40, static build 17 pages, agent roster parity, and `git diff --check`. Independent read-only QA review found no concrete code defects; reviewer did not rerun the suites. No hosted matrix is claimed. No package release, deployment, merge or credential change. See [execution plan](plans/2026-12-19-qa-audit-fixes.md); do not include the uploaded audit file in source changes.
+
 ## Published SDKs
 
 Both 0.2.1 packages are public. [Release verification](https://github.com/js-senpai/tg-sandbox/actions/runs/50429491145) passed descriptions and clean installs. The site should link to the published versions.

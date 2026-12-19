@@ -62,7 +62,7 @@
         {
           "id": "storage",
           "title": "Local state and safety",
-          "body": "<p>Both engines bind to IPv4 loopback and use synthetic credentials. Keep the SDK configuration private. Optional persistence uses a new database format. Go databases are not migrated, so retain the matching Go release to read historical data. Use a private directory and a single writer per database.</p><p>Open the Studio using the URL exposed by the SDK. Webhook and Mini App destinations require explicit local authorization.</p>"
+          "body": "<p>Both engines bind to IPv4 loopback and use synthetic credentials. Keep the SDK configuration private. Optional persistence restores virtual state, not credentials: a restarted engine issues a new bot token, and the old token no longer authenticates. Reconfigure framework clients from the current SDK configuration. The database uses a new format; Go databases are not migrated, so retain the matching Go release to read historical data. Use a private directory and a single writer per database.</p><p>Open the Studio using the URL exposed by the SDK. Webhook and Mini App destinations require explicit local authorization.</p>"
         }
       ]
     },
@@ -390,7 +390,7 @@
         {
           "id": "bot-api",
           "title": "Bot API wire contract",
-          "body": "<div class=\"docs-table\"><table><thead><tr><th>Route / method</th><th>Status</th></tr></thead><tbody><tr><td>/bot{token}/{method}</td><td>Supported method subset</td></tr><tr><td>/file/bot{token}/{path}</td><td>Supported local media downloads</td></tr><tr><td>getMe · getUpdates · sendMessage</td><td>Tested</td></tr><tr><td>Other methods</td><td>See coverage and explicit limits</td></tr></tbody></table></div><p>Never send real tokens.</p>"
+          "body": "<div class=\"docs-table\"><table><thead><tr><th>Route / method</th><th>Status</th></tr></thead><tbody><tr><td>/bot{token}/{method}</td><td>Bounded supported method subset</td></tr><tr><td>/file/bot{token}/{path}</td><td>Supported local media downloads</td></tr><tr><td>Shared HTTP contract scenarios</td><td>Run against both standalone engines</td></tr><tr><td>Selected framework and feature scenarios</td><td>See versioned evidence and limits</td></tr></tbody></table></div><p>This is not full Bot API parity; coverage applies to the implemented methods and tested scenarios. Never send real tokens.</p>"
         },
         {
           "id": "control-api",
