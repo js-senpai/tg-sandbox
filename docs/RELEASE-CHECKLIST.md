@@ -1,5 +1,12 @@
 # Release checklist — current gates only
 
+## Workflow-driven release
+
+- [ ] Confirm npm permits direct publishing for the `publish-engines.yml` trusted publisher and PyPI trusts the `pypi` environment.
+- [ ] Run `release-all` on protected main and inspect both publication jobs.
+- [ ] Verify the exact registry versions, README descriptions and clean installations.
+
+
 ## Standalone registry and site verification
 
 - [ ] Publish Node.js and Python 0.2.1 using the protected-main workflow and the matching immutable tags.
