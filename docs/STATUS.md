@@ -1,14 +1,14 @@
 # Current project state
 
-## Published 0.2.2 SDKs — 2026-12-19
+## Published 0.2.3 SDKs — 2026-12-19
 
-Both standalone packages are published: [npm 0.2.2](https://www.npmjs.com/package/tg-sandbox/v/0.2.2) and [PyPI 0.2.2](https://pypi.org/project/tg-sandbox/0.2.2/). Protected-main `release-all` run [50457741428](https://github.com/js-senpai/tg-sandbox/actions/runs/50457741428) passed both engine builds, shared contracts, installed-package smoke tests, tag creation, trusted publication, registry-description checks, and clean installations from npm and PyPI. Both immutable tags point at `61a4f028d48f1081ca187d9fd06ba7db0f6ad59a`.
+Both standalone packages are published: [npm 0.2.3](https://www.npmjs.com/package/tg-sandbox/v/0.2.3) and [PyPI 0.2.3](https://pypi.org/project/tg-sandbox/0.2.3/). Protected-main `release-all` run [50493888273](https://github.com/js-senpai/tg-sandbox/actions/runs/50493888273) passed both engine builds, shared contracts, installed-package smoke tests, tag creation, trusted publication, registry-description checks, and clean installations from npm and PyPI. Both immutable tags point at `f7cdbecef191c664ec3f94f9973d792376ced59a`.
 
-Release-preparation PR #23 passed its four CI workflows and was squash-merged at `61a4f02`. The QA fixes from PR #22 at `4456566e922b701ee192bbb3c17eb504b328c178` passed all four PR and post-merge workflows; the single Windows Python post-merge checkout network error passed on retry. Site copy and install guides now name 0.2.2; no site deployment was requested. See the [release plan](plans/2026-12-19-release-0.2.2.md).
+Persistent token fix PR #25 was squash-merged at `f7cdbecef191c664ec3f94f9973d792376ced59a`; its four CI workflow categories passed. Release-preparation PR #23 and QA PR #22 history is in the [0.2.2 release plan](plans/2026-12-19-release-0.2.2.md). Site source now names 0.2.3; no site deployment was requested. See the [release plan](plans/2026-12-19-release-0.2.3.md).
 
 ## Persistent token correction — 2026-12-19
 
-Owner corrected the earlier BUG-1 decision: persistent worlds retain each bot's token across restart, while non-persistent starts still create a new world and token. Node and Python runtime changes, documentation and regression tests are complete locally: Node 48/48, Python 57/57, shared contracts 28/28 per engine (two optional MCP cases skipped per engine). See the [execution plan](plans/2026-12-19-persistent-token-fix.md). This source change is not part of published 0.2.2 and has not been released.
+Owner corrected the earlier BUG-1 decision: persistent worlds retain each bot's token across restart, while non-persistent starts still create a new world and token. Published in Node and Python 0.2.3 after PR #25 passed hosted matrices, contracts, MCP clients, browser checks and installed-package tests. Local verification: Node 48/48, Python 57/57, shared contracts 28/28 per engine (optional MCP cases skipped locally). See the [execution plan](plans/2026-12-19-persistent-token-fix.md).
 
 ## Published SDKs
 

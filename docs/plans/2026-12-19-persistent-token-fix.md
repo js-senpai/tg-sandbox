@@ -48,4 +48,6 @@ SQLite payloads may be malformed or predate the credential field. Validate befor
 - Implemented Node and Python persistence, strict token-shape/topology checks and legacy payload handling. Added tests proving old credential-less database payloads mint a token once and retain it on the next restart.
 - Targeted Node SDK tests passed 24/24. Python SDK tests passed 26/26 at the focused discovery run. Full Node engine/SDK tests passed 48/48; full Python engine/SDK tests passed 57/57.
 - Shared HTTP contracts passed 28 tests on Node and 28 on Python, with two optional MCP tests skipped for each because `TG_SANDBOX_MCP` was not set. An initial Python contract invocation used a noncanonical engine command and failed startup; rerun with the documented `python3 -m tg_sandbox.engine_cli` command passed.
-- Documentation, changelog, status and handoff updated. `git diff --check` passed. Independent read-only review found no concrete defects; reviewer did not rerun tests. No CI, merge, commit, or release was performed.
+- Independent read-only review found no concrete defects; reviewer did not rerun tests.
+- PR #25 squash-merged to `main` at `f7cdbecef191c664ec3f94f9973d792376ced59a`; all four PR and post-merge workflow categories passed.
+- Protected-main `release-all` run [50493888273](https://github.com/js-senpai/tg-sandbox/actions/runs/50493888273) succeeded, including both package builds, contracts, publication, registry descriptions and clean installs. Tags `node-v0.2.3` and `python-v0.2.3` point at the merge commit. No site deployment.
