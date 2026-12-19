@@ -1,5 +1,10 @@
 # Current project state
 
+## Workflow-driven releases
+
+The release workflow supports a single explicit dispatch for both engines. It creates immutable tags, verifies the packages and uses registry trusted publishing. Registry-side configuration and actual publication remain unverified.
+
+
 ## Registry descriptions and site refresh
 
 Python 0.2.0 was published. The 0.2.1 source packages include registry README improvements and installed-package checks. Registry publication and site deployment require separate verification. The Go runtime is historical; license evidence and package license files are retained.
