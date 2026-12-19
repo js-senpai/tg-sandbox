@@ -1,10 +1,10 @@
 # Current project state
 
-## 0.2.2 package release preparation — 2026-12-19
+## Published 0.2.2 SDKs — 2026-12-19
 
-The user authorized publishing both SDKs to npm and PyPI. Version 0.2.1 is already immutable in both registries, so this patch release updates both package manifests and current installation guidance to 0.2.2. Registry API checks returned 404 for both 0.2.2 packages, and no `node-v0.2.2` or `python-v0.2.2` tags exist. This preparation is on `codex/release-0.2.2` from merged `main` at `4456566`; it must pass PR CI and merge before the protected-main `release-all` dispatch. The release workflow will build, verify and publish both packages. No site deployment is included.
+Both standalone packages are published: [npm 0.2.2](https://www.npmjs.com/package/tg-sandbox/v/0.2.2) and [PyPI 0.2.2](https://pypi.org/project/tg-sandbox/0.2.2/). Protected-main `release-all` run [50457741428](https://github.com/js-senpai/tg-sandbox/actions/runs/50457741428) passed both engine builds, shared contracts, installed-package smoke tests, tag creation, trusted publication, registry-description checks, and clean installations from npm and PyPI. Both immutable tags point at `61a4f028d48f1081ca187d9fd06ba7db0f6ad59a`.
 
-QA audit fixes were merged in PR #22 at `4456566e922b701ee192bbb3c17eb504b328c178`. All four PR workflows and all four post-merge workflows passed. Post-merge Windows Python initially hit a transient GitHub checkout network failure; its rerun passed. The audit regression checks had already passed locally and on both hosted engines.
+Release-preparation PR #23 passed its four CI workflows and was squash-merged at `61a4f02`. The QA fixes from PR #22 at `4456566e922b701ee192bbb3c17eb504b328c178` passed all four PR and post-merge workflows; the single Windows Python post-merge checkout network error passed on retry. Site copy and install guides now name 0.2.2; no site deployment was requested. See the [release plan](plans/2026-12-19-release-0.2.2.md).
 
 ## Published SDKs
 
