@@ -19,7 +19,7 @@
         {
           "id": "quick-path",
           "title": "Your first test, in four steps",
-          "body": "<ol class=\"docs-steps\"><li><strong>Install the SDK</strong><p>Use Node.js 22.13+ or Python 3.10+.</p><pre><code>npm install tg-sandbox@0.2.1\n# or\npython -m pip install tg-sandbox==0.2.1</code></pre></li><li><strong>Start the local engine</strong><p>Node.js starts a child process and Python runs the engine in its own process. Both SDKs supply a synthetic token.</p></li><li><strong>Create a virtual interaction</strong><p>Use the SDK fixture methods or open its local Studio URL.</p></li><li><strong>Inspect and replay</strong><p>Assert replies through the SDK or supported Control API.</p></li></ol><p>Version 0.2.1 is published on npm and PyPI. <a href=\"/docs/development/\">Development guide</a> · <a href=\"https://github.com/js-senpai/tg-sandbox/releases/tag/v0.1.0-rc.1\">Historical v0.1.0-rc.1 source release</a>.</p>"
+          "body": "<ol class=\"docs-steps\"><li><strong>Install the SDK</strong><p>Use Node.js 22.13+ or Python 3.10+.</p><pre><code>npm install tg-sandbox@0.2.2\n# or\npython -m pip install tg-sandbox==0.2.2</code></pre></li><li><strong>Start the local engine</strong><p>Node.js starts a child process and Python runs the engine in its own process. Both SDKs supply a synthetic token.</p></li><li><strong>Create a virtual interaction</strong><p>Use the SDK fixture methods or open its local Studio URL.</p></li><li><strong>Inspect and replay</strong><p>Assert replies through the SDK or supported Control API.</p></li></ol><p>Version 0.2.2 is published on npm and PyPI. <a href=\"/docs/development/\">Development guide</a> · <a href=\"https://github.com/js-senpai/tg-sandbox/releases/tag/v0.1.0-rc.1\">Historical v0.1.0-rc.1 source release</a>.</p>"
         },
         {
           "id": "availability",
@@ -29,7 +29,7 @@
         {
           "id": "registry-release",
           "title": "Package release status",
-          "body": "<p>Check <a href=\"https://www.npmjs.com/package/tg-sandbox\">npm</a> and <a href=\"https://pypi.org/project/tg-sandbox/\">PyPI</a> for available standalone SDK versions. Both registries published version 0.2.1. Clean installations and README metadata passed <a href=\"https://github.com/js-senpai/tg-sandbox/actions/runs/50429491145\">release verification</a>. Shared behavior fixtures passed 49/49 scenarios and method validation passed 47/47 checks locally.</p><p><strong>Historical RC1:</strong> <a href=\"https://www.npmjs.com/package/tg-sandbox/v/0.1.0-rc.1\">npm 0.1.0-rc.1</a> and <a href=\"https://pypi.org/project/tg-sandbox/0.1.0rc1/\">PyPI 0.1.0rc1</a> use the historical Go runtime. Their checks apply to RC1 only. <a href=\"https://github.com/js-senpai/tg-sandbox/actions/runs/50051336121\">Historical verification run</a>.</p>"
+          "body": "<p>Check <a href=\"https://www.npmjs.com/package/tg-sandbox\">npm</a> and <a href=\"https://pypi.org/project/tg-sandbox/\">PyPI</a> for available standalone SDK versions. Both registries published version 0.2.2. The protected-main release workflow verifies clean installs and README metadata for each release. Shared behavior fixtures passed 49/49 scenarios and method validation passed 47/47 checks locally.</p><p><strong>Historical RC1:</strong> <a href=\"https://www.npmjs.com/package/tg-sandbox/v/0.1.0-rc.1\">npm 0.1.0-rc.1</a> and <a href=\"https://pypi.org/project/tg-sandbox/0.1.0rc1/\">PyPI 0.1.0rc1</a> use the historical Go runtime. Their checks apply to RC1 only. <a href=\"https://github.com/js-senpai/tg-sandbox/actions/runs/50051336121\">Historical verification run</a>.</p>"
         },
         {
           "id": "where-next",
@@ -47,7 +47,7 @@
         {
           "id": "status",
           "title": "Development status",
-          "body": "<p>Standalone Node.js and Python engines are available as separate SDK packages. Local Node.js and Python suites passed. Shared behavior fixtures passed 49/49 scenarios and method validation passed 47/47 checks; local integration fixtures passed for Telegraf, grammY, aiogram and python-telegram-bot. Linux runtime suites and Windows smoke checks passed in <a href=\"https://github.com/js-senpai/tg-sandbox/actions/runs/50341538662\">the main CI run</a>. Both 0.2.1 registry installations and README metadata passed <a href=\"https://github.com/js-senpai/tg-sandbox/actions/runs/50429491145\">release verification</a>. Historical RC1 packages continue to use the Go runtime. <a href=\"/docs/#registry-release\">Release status</a> · <a href=\"/roadmap/\">Roadmap</a>.</p>"
+          "body": "<p>Standalone Node.js and Python engines are available as separate SDK packages. Local Node.js and Python suites passed. Shared behavior fixtures passed 49/49 scenarios and method validation passed 47/47 checks; local integration fixtures passed for Telegraf, grammY, aiogram and python-telegram-bot. Linux runtime suites and Windows smoke checks passed in <a href=\"https://github.com/js-senpai/tg-sandbox/actions/runs/50341538662\">the main CI run</a>. Both 0.2.2 registry installations and README metadata are verified by the protected-main <a href=\"https://github.com/js-senpai/tg-sandbox/actions/workflows/publish-engines.yml\">release workflow</a>. Historical RC1 packages continue to use the Go runtime. <a href=\"/docs/#registry-release\">Release status</a> · <a href=\"/roadmap/\">Roadmap</a>.</p>"
         },
         {
           "id": "node",
@@ -80,7 +80,7 @@
         {
           "id": "release-status",
           "title": "Release status",
-          "body": "<aside class=\"docs-note\"><strong>Registry installation</strong><p>Version 0.2.1 is available on <a href=\"https://www.npmjs.com/package/tg-sandbox/v/0.2.1\">npm</a>. The historical Go-based RC1 uses a different runtime.</p></aside>"
+          "body": "<aside class=\"docs-note\"><strong>Registry installation</strong><p>Version 0.2.2 is available on <a href=\"https://www.npmjs.com/package/tg-sandbox/v/0.2.2\">npm</a>. The historical Go-based RC1 uses a different runtime.</p></aside>"
         },
         {
           "id": "requirements",
@@ -95,7 +95,7 @@
         {
           "id": "available-now",
           "title": "Build and run your first test",
-          "body": "<p>In a test project, install the published <a href=\"https://www.npmjs.com/package/tg-sandbox/v/0.2.1\">npm 0.2.1</a> package.</p><pre><code>npm install tg-sandbox@0.2.1</code></pre><p>Save as <code>first-test.mjs</code>:</p><pre><code>import { Sandbox } from 'tg-sandbox';\n\nconst sandbox = await Sandbox.start();\ntry {\n  await sandbox.sendMessage('/start');\n  console.log(await sandbox.messages());\n} finally {\n  await sandbox.stop();\n}</code></pre><p>Run <code>node first-test.mjs</code>. The SDK starts and stops the local engine as a child process. No production token is used.</p>"
+          "body": "<p>In a test project, install the published <a href=\"https://www.npmjs.com/package/tg-sandbox/v/0.2.2\">npm 0.2.2</a> package.</p><pre><code>npm install tg-sandbox@0.2.2</code></pre><p>Save as <code>first-test.mjs</code>:</p><pre><code>import { Sandbox } from 'tg-sandbox';\n\nconst sandbox = await Sandbox.start();\ntry {\n  await sandbox.sendMessage('/start');\n  console.log(await sandbox.messages());\n} finally {\n  await sandbox.stop();\n}</code></pre><p>Run <code>node first-test.mjs</code>. The SDK starts and stops the local engine as a child process. No production token is used.</p>"
         },
         {
           "id": "registry-install",
@@ -125,7 +125,7 @@
         {
           "id": "release-status",
           "title": "Release status",
-          "body": "<aside class=\"docs-note\"><strong>Registry installation</strong><p>Version 0.2.1 is available on <a href=\"https://pypi.org/project/tg-sandbox/0.2.1/\">PyPI</a>. The historical Go-based RC1 uses a different runtime.</p></aside>"
+          "body": "<aside class=\"docs-note\"><strong>Registry installation</strong><p>Version 0.2.2 is available on <a href=\"https://pypi.org/project/tg-sandbox/0.2.2/\">PyPI</a>. The historical Go-based RC1 uses a different runtime.</p></aside>"
         },
         {
           "id": "requirements",
@@ -140,7 +140,7 @@
         {
           "id": "available-now",
           "title": "Build and run your first test",
-          "body": "<p>In an activated virtual environment, install the published <a href=\"https://pypi.org/project/tg-sandbox/0.2.1/\">PyPI 0.2.1</a> package.</p><pre><code>python -m pip install tg-sandbox==0.2.1</code></pre><p>Save as <code>first-test.py</code>:</p><pre><code>from tg_sandbox import Sandbox\n\nwith Sandbox.start() as sandbox:\n    sandbox.send_message('/start')\n    print(sandbox.messages())</code></pre><p>Run <code>python first-test.py</code>. The SDK starts and stops the local engine inside Python. No production token is used.</p>"
+          "body": "<p>In an activated virtual environment, install the published <a href=\"https://pypi.org/project/tg-sandbox/0.2.2/\">PyPI 0.2.2</a> package.</p><pre><code>python -m pip install tg-sandbox==0.2.2</code></pre><p>Save as <code>first-test.py</code>:</p><pre><code>from tg_sandbox import Sandbox\n\nwith Sandbox.start() as sandbox:\n    sandbox.send_message('/start')\n    print(sandbox.messages())</code></pre><p>Run <code>python first-test.py</code>. The SDK starts and stops the local engine inside Python. No production token is used.</p>"
         },
         {
           "id": "registry-install",
