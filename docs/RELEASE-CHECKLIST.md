@@ -1,10 +1,16 @@
 # Release checklist — current gates only
 
-## Published 0.2.1
+## Published 0.2.2
+
+- [x] Publish both standalone SDKs through protected-main `release-all` at `61a4f028d48f1081ca187d9fd06ba7db0f6ad59a`.
+- [x] Verify both builds, shared contracts, installed-package smokes, registry descriptions and public installations in [release run 50457741428](https://github.com/js-senpai/tg-sandbox/actions/runs/50457741428).
+- [x] Verify immutable tags `node-v0.2.2` and `python-v0.2.2` point to the release commit.
+- [ ] Deploy the site refresh and check the public documentation routes.
+
+## Historical 0.2.1 publication
 
 - [x] Publish Node.js and Python 0.2.1 through the release workflow.
 - [x] Verify registry descriptions and clean installations in [release verification](https://github.com/js-senpai/tg-sandbox/actions/runs/50429491145).
-- [ ] Deploy the site refresh and check the public documentation routes.
 
 
 ## Workflow-driven release

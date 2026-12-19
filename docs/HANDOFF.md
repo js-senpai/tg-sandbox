@@ -1,10 +1,10 @@
 # TG Sandbox — canonical handoff
 
-## 0.2.2 registry release — 2026-12-19
+## Published SDKs 0.2.2 — 2026-12-19
 
-User authorized publishing the merged audit fixes to npm and PyPI. Both current releases are 0.2.1, so both package versions and current install guidance are being advanced to 0.2.2. The registry APIs returned 404 for 0.2.2 and the matching tags are absent. Release preparation is on `codex/release-0.2.2` from `main` at `4456566`; wait for exact-PR CI and merge before dispatching protected-main `release-all`. The workflow performs package and shared-contract tests, installed-package smokes, tag creation and trusted publishing. No Pages deployment was requested.
+Both packages were published from protected `main` at `61a4f028d48f1081ca187d9fd06ba7db0f6ad59a` by `release-all` run [50457741428](https://github.com/js-senpai/tg-sandbox/actions/runs/50457741428). Builds, shared contracts, installed-package smokes, immutable tags, npm/PyPI publication, registry descriptions and clean public installs all passed. Tags `node-v0.2.2` and `python-v0.2.2` point at that commit. [npm 0.2.2](https://www.npmjs.com/package/tg-sandbox/v/0.2.2) · [PyPI 0.2.2](https://pypi.org/project/tg-sandbox/0.2.2/).
 
-The audit fixes merged to `main` through PR #22 at `4456566e922b701ee192bbb3c17eb504b328c178`; all four PR and four post-merge workflows passed. The uploaded audit remains in `attachments/` and is not part of source changes. See [QA execution plan](plans/2026-12-19-qa-audit-fixes.md) and [0.2.2 release plan](plans/2026-12-19-release-0.2.2.md).
+The audit fixes merged through PR #22 at `4456566e922b701ee192bbb3c17eb504b328c178`; all four PR and four post-merge workflows passed. Version preparation merged through PR #23. The uploaded audit remains in `attachments/` and is not part of source changes. No site deployment was requested. See [QA execution plan](plans/2026-12-19-qa-audit-fixes.md) and [0.2.2 release plan](plans/2026-12-19-release-0.2.2.md).
 
 ## Published SDKs
 
