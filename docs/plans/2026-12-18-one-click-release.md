@@ -30,4 +30,7 @@ Tag rulesets may deny the workflow token. Registry permissions may allow staging
 ## Progress
 
 - Baseline and existing release workflow inspected.
-- Implementation and independent review pending.
+- Implemented the release-all matrix, immutable tag creation, trusted publishing and registry verification.
+- Added helper and workflow policy tests to the existing foundation checks.
+- Independent review identified and resolved the Python artifact name and direct npm recovery gaps.
+- Hosted CI and final review are pending on the pull request.
