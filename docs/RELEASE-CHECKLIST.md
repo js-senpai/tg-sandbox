@@ -1,19 +1,16 @@
 # Release checklist — current gates only
 
+## Published 0.2.1
+
+- [x] Publish Node.js and Python 0.2.1 through the release workflow.
+- [x] Verify registry descriptions and clean installations in [release verification](https://github.com/js-senpai/tg-sandbox/actions/runs/50429491145).
+- [ ] Deploy the site refresh and check the public documentation routes.
+
+
 ## Workflow-driven release
 
-- [ ] Confirm npm permits direct publishing for the `publish-engines.yml` trusted publisher and PyPI trusts the `pypi` environment.
-- [ ] Run `release-all` on protected main and inspect both publication jobs.
-- [ ] Verify the exact registry versions, README descriptions and clean installations.
-
-
-## Standalone registry and site verification
-
-- [ ] Publish Node.js and Python 0.2.1 using the protected-main workflow and the matching immutable tags.
-- [ ] Verify registry descriptions and clean installations of both exact versions.
-- [ ] Deploy the updated static site and check the public documentation routes.
-- [x] Remove the unused Python registry README template. Keep package license files and historical license evidence.
-
+- [x] Publish both packages and verify the registry descriptions and clean installations using `release-all`.
+- [ ] Deploy the site refresh and check the public documentation routes.
 
 ## Native engine release gates
 
