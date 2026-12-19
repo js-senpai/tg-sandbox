@@ -1,5 +1,10 @@
 # TG Sandbox — canonical handoff
 
+## Workflow-driven releases
+
+Use the protected-main `release-all` mode in the [publishing workflow](REGISTRY-PUBLISHING.md) to create tags and publish both SDKs. The npm trusted publisher must allow direct publishing. Existing releases and registry configuration require separate verification.
+
+
 ## Registry descriptions and site refresh
 
 The standalone SDK source packages target 0.2.1. Publish each engine through the protected-main release workflow, then verify its registry description and clean installation before deploying the updated site. See [registry publishing](REGISTRY-PUBLISHING.md). The obsolete Python registry README template has been removed. Package license copies remain required in distributions.

@@ -23,6 +23,14 @@ test('native contracts reject skipped tests and publication is manual', () => {
   assert.doesNotMatch(trigger(publish), /^  (push|pull_request):/m);
   assert.match(publish, /github\.ref_protected/);
   assert.match(publish, /id-token: write/);
+  assert.match(publish, /release-all/);
+  assert.match(publish, /fromJSON\(needs\.prepare\.outputs\.matrix\)/);
+  assert.match(publish, /verified-engine-\$\{\{ matrix\.tag \}\}/);
+  assert.match(publish, /npm publish \.\/\*\.tgz/);
+  assert.match(publish, /tag-release:/);
+  assert.match(publish, /verify-registries:/);
+  assert.match(publish, /verified-engine-\$\{\{ needs\.prepare\.outputs\.python_tag \}\}/);
+  assert.match(publish, /inputs\.mode == 'publish-npm'/);
 });
 
 test('routine CI avoids duplicate branch pushes and macOS runners', () => {

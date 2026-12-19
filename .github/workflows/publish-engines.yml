@@ -4,11 +4,11 @@ on:
     inputs:
       tag:
         description: 'Exact tag node-vX.Y.Z or python-vX.Y.Z on protected main'
-        required: true
+        required: false
         type: string
       expected_sha:
-        description: Full SHA of the current protected main commit
-        required: true
+        description: Full SHA for single-engine modes; leave blank for release-all
+        required: false
         type: string
       mode:
         description: Build or explicitly submit the selected package
@@ -16,7 +16,9 @@ on:
         default: build-only
         type: choice
         options:
+          - release-all
           - build-only
+          - publish-npm
           - stage-npm
           - publish-pypi
 permissions:
@@ -25,7 +27,34 @@ concurrency:
   group: independent-engine-release-${{ github.ref }}
   cancel-in-progress: false
 jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      matrix: ${{ steps.prepare.outputs.matrix }}
+      node_tag: ${{ steps.prepare.outputs.node_tag }}
+      python_tag: ${{ steps.prepare.outputs.python_tag }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - name: Prepare release targets
+        id: prepare
+        env:
+          MODE: ${{ inputs.mode }}
+          TAG: ${{ inputs.tag }}
+          PROTECTED: ${{ github.ref_protected }}
+        run: python scripts/prepare-engine-release.py
+
   build:
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     outputs:
@@ -45,9 +74,10 @@ jobs:
       - name: Verify immutable release target
         id: policy
         env:
-          TAG: ${{ inputs.tag }}
-          SHA: ${{ inputs.expected_sha }}
-          MODE: ${{ inputs.mode }}
+          TAG: ${{ matrix.tag }}
+          SHA: ${{ inputs.mode == 'release-all' && github.sha || inputs.expected_sha }}
+          MODE: ${{ matrix.mode }}
+          RELEASE_ALL: ${{ inputs.mode == 'release-all' }}
           PROTECTED: ${{ github.ref_protected }}
         run: |
           python - <<'PY'
@@ -64,15 +94,17 @@ jobs:
           require(re.fullmatch('[0-9a-f]{40}', sha) and sha == os.environ['GITHUB_SHA'], 'Expected SHA must match workflow commit')
           def git(*args):
               return subprocess.check_output(['git', *args], text=True).strip()
-          require(git('rev-parse', 'HEAD') == sha and git('rev-parse', '--verify', 'refs/tags/' + tag + '^{commit}') == sha, 'Tag must point to workflow commit')
-          require(mode == 'build-only' or (engine, mode) in [('node', 'stage-npm'), ('python', 'publish-pypi')], 'Mode does not match engine')
+          require(git('rev-parse', 'HEAD') == sha, 'Checkout must match workflow commit')
+          if os.environ['RELEASE_ALL'] != 'true':
+              require(git('rev-parse', '--verify', 'refs/tags/' + tag + '^{commit}') == sha, 'Tag must point to workflow commit')
+          require(mode == 'build-only' or (engine, mode) in [('node', 'stage-npm'), ('node', 'publish-npm'), ('python', 'publish-pypi')], 'Mode does not match engine')
           pkg = json.loads(Path('sdk/node/package.json').read_text()) if engine == 'node' else tomllib.loads(Path('sdk/python/pyproject.toml').read_text())['project']
           require(pkg['name'] == 'tg-sandbox' and pkg['version'] == version, 'Package metadata does not match tag')
           with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
               print('engine=' + engine, 'version=' + version, sep='\n', file=out)
           PY
       - name: Reject versions already present in the selected registry
-        if: inputs.mode != 'build-only'
+        if: matrix.mode != 'build-only'
         env:
           ENGINE: ${{ steps.policy.outputs.engine }}
           VERSION: ${{ steps.policy.outputs.version }}
@@ -149,14 +181,36 @@ jobs:
           if [ "$ENGINE" = node ]; then sha256sum *.tgz > SHA256SUMS; else sha256sum *.whl > SHA256SUMS; fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: verified-engine
+          name: verified-engine-${{ matrix.tag }}
           path: release/
           if-no-files-found: error
           retention-days: 2
 
+  tag-release:
+    needs: [prepare, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - name: Create immutable release tags after verification
+        if: inputs.mode == 'release-all'
+        env:
+          MODE: ${{ inputs.mode }}
+          TAG: ${{ inputs.tag }}
+          PROTECTED: ${{ github.ref_protected }}
+          GH_TOKEN: ${{ github.token }}
+          CREATE_TAGS: 'true'
+        run: python scripts/prepare-engine-release.py
+
   stage-npm:
-    if: github.repository == 'js-senpai/tg-sandbox' && github.ref == 'refs/heads/main' && github.ref_protected && inputs.mode == 'stage-npm' && needs.build.outputs.engine == 'node'
-    needs: build
+    if: github.repository == 'js-senpai/tg-sandbox' && github.ref == 'refs/heads/main' && github.ref_protected && (inputs.mode == 'stage-npm' || inputs.mode == 'publish-npm' || inputs.mode == 'release-all') && needs.prepare.outputs.node_tag != ''
+    needs: [prepare, build, tag-release]
     runs-on: ubuntu-latest
     environment: npm-publish
     permissions:
@@ -165,24 +219,30 @@ jobs:
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: verified-engine
+          name: verified-engine-${{ needs.prepare.outputs.node_tag }}
           path: release
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
           registry-url: https://registry.npmjs.org
       - run: npm install --global npm@11.15.0 --ignore-scripts --no-audit --no-fund
-      - name: Verify and stage
+      - name: Verify and publish
+        env:
+          MODE: ${{ inputs.mode }}
         run: |
           set -euo pipefail
           cd release
           sha256sum -c SHA256SUMS
           unset NODE_AUTH_TOKEN NPM_TOKEN
-          npm stage publish ./*.tgz --tag latest --access public --ignore-scripts
+          if [ "$MODE" = release-all ] || [ "$MODE" = publish-npm ]; then
+            npm publish ./*.tgz --tag latest --access public --ignore-scripts
+          else
+            npm stage publish ./*.tgz --tag latest --access public --ignore-scripts
+          fi
 
   publish-pypi:
-    if: github.repository == 'js-senpai/tg-sandbox' && github.ref == 'refs/heads/main' && github.ref_protected && inputs.mode == 'publish-pypi' && needs.build.outputs.engine == 'python'
-    needs: build
+    if: github.repository == 'js-senpai/tg-sandbox' && github.ref == 'refs/heads/main' && github.ref_protected && (inputs.mode == 'publish-pypi' || inputs.mode == 'release-all') && needs.prepare.outputs.python_tag != ''
+    needs: [prepare, build, tag-release]
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
@@ -191,7 +251,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
-          name: verified-engine
+          name: verified-engine-${{ needs.prepare.outputs.python_tag }}
           path: release
       - name: Verify and prepare wheel
         run: |
@@ -204,3 +264,62 @@ jobs:
         with:
           packages-dir: publish-dist/
           skip-existing: false
+
+  verify-registries:
+    if: inputs.mode == 'release-all'
+    needs: [prepare, stage-npm, publish-pypi]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - name: Verify published descriptions
+        env:
+          NODE_TAG: ${{ needs.prepare.outputs.node_tag }}
+          PYTHON_TAG: ${{ needs.prepare.outputs.python_tag }}
+        run: |
+          python - <<'PY'
+          import json, os, time, urllib.request
+          node = os.environ['NODE_TAG'].removeprefix('node-v')
+          python = os.environ['PYTHON_TAG'].removeprefix('python-v')
+          def read(url):
+              with urllib.request.urlopen(url, timeout=20) as response:
+                  return json.load(response)
+          for attempt in range(12):
+              try:
+                  npm = read('https://registry.npmjs.org/tg-sandbox')
+                  pypi = read('https://pypi.org/pypi/tg-sandbox/' + python + '/json')
+                  assert npm['dist-tags']['latest'] == node
+                  assert node in npm['versions']
+                  assert '# TG Sandbox for Node.js' in npm.get('readme', '')
+                  assert pypi['info']['version'] == python
+                  assert '# TG Sandbox for Python' in pypi['info'].get('description', '')
+                  print('Both registry descriptions verified')
+                  break
+              except (OSError, ValueError, KeyError, AssertionError):
+                  if attempt == 11:
+                      raise
+                  time.sleep(10)
+          PY
+      - name: Install and exercise published SDKs
+        env:
+          NODE_TAG: ${{ needs.prepare.outputs.node_tag }}
+          PYTHON_TAG: ${{ needs.prepare.outputs.python_tag }}
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/registry-node" "$RUNNER_TEMP/registry-python"
+          cd "$RUNNER_TEMP/registry-node"
+          npm install --no-save --ignore-scripts --no-audit --no-fund "tg-sandbox@${NODE_TAG#node-v}"
+          node "$GITHUB_WORKSPACE/scripts/smoke-installed-node.cjs"
+          cd "$RUNNER_TEMP/registry-python"
+          python -m venv venv
+          venv/bin/python -m pip install --disable-pip-version-check "tg-sandbox==${PYTHON_TAG#python-v}"
+          venv/bin/python "$GITHUB_WORKSPACE/scripts/smoke-installed-python.py"
