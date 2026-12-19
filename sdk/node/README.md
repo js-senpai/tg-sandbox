@@ -8,10 +8,10 @@ Node.js 22.13 or newer. Persistent storage uses the built-in `node:sqlite` modul
 
 ## Installation
 
-Install the published package from [npm](https://www.npmjs.com/package/tg-sandbox) when version 0.2.2 is available.
+Install the published package from [npm](https://www.npmjs.com/package/tg-sandbox) when version 0.2.3 is available.
 
 ```sh
-npm install --save-dev tg-sandbox@0.2.2
+npm install --save-dev tg-sandbox@0.2.3
 ```
 
 For development from a checkout, run `npm install /path/to/tg-sandbox/sdk/node`.
@@ -38,7 +38,7 @@ try {
 
 Use `sandbox.studioUrl` to open the local Studio. The server listens on loopback and uses synthetic bot credentials. Keep `sandbox.config` private. `Sandbox.attach(config)` connects to an existing sandbox without taking ownership of it.
 
-Pass `{ databasePath: './sandbox.sqlite' }` to persist state. Persistence restores virtual state, not credentials: each start issues a new bot token, and a previous token no longer authenticates. Reconfigure your framework from the current `sandbox.token` or `sandbox.config` after restart. Use a private directory and a single writer for each database. The new database format does not open databases created by the Go runtime.
+Pass `{ databasePath: './sandbox.sqlite' }` to persist state and bot tokens. Existing tokens, including tokens for additional bots, remain valid after restart. A database created by a version that did not store tokens receives fresh tokens on first open, then retains them on subsequent restarts. The session control key remains process-local, so attach clients with the current `sandbox.config`. Use a private directory and a single writer for each database. The new database format does not open databases created by the Go runtime.
 
 ## Features
 
@@ -56,4 +56,4 @@ From the repository root, run `node --test sdk/node/test/*.test.cjs`. The tests 
 
 ## Verify the package locally
 
-Run `npm pack` in `sdk/node`, then install the resulting tarball in a clean project with `npm install /path/to/tg-sandbox-0.2.2.tgz`. Installing the source directory may create a symlink and does not verify the package contents.
+Run `npm pack` in `sdk/node`, then install the resulting tarball in a clean project with `npm install /path/to/tg-sandbox-0.2.3.tgz`. Installing the source directory may create a symlink and does not verify the package contents.

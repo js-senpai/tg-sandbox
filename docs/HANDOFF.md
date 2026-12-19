@@ -4,6 +4,10 @@
 
 Both packages were published from protected `main` at `61a4f028d48f1081ca187d9fd06ba7db0f6ad59a` by `release-all` run [50457741428](https://github.com/js-senpai/tg-sandbox/actions/runs/50457741428). Builds, shared contracts, installed-package smokes, immutable tags, npm/PyPI publication, registry descriptions and clean public installs all passed. Tags `node-v0.2.2` and `python-v0.2.2` point at that commit. [npm 0.2.2](https://www.npmjs.com/package/tg-sandbox/v/0.2.2) · [PyPI 0.2.2](https://pypi.org/project/tg-sandbox/0.2.2/).
 
+## Active release — persistent bot tokens, 0.2.3
+
+The owner corrected the earlier BUG-1 decision: token rotation remains expected for non-persistent starts, while a database-backed world must retain root and additional bot tokens across restart. The Node/Python implementations and 0.2.3 release metadata are prepared on `release/persistent-token-0.2.3`; PR, hosted CI, merge and publication are pending. See the [bug-fix plan](plans/2026-12-19-persistent-token-fix.md) and [release plan](plans/2026-12-19-release-0.2.3.md). The uploaded audit in `attachments/` is pre-existing user data and remains untracked.
+
 The audit fixes merged through PR #22 at `4456566e922b701ee192bbb3c17eb504b328c178`; all four PR and four post-merge workflows passed. Version preparation merged through PR #23. The uploaded audit remains in `attachments/` and is not part of source changes. No site deployment was requested. See [QA execution plan](plans/2026-12-19-qa-audit-fixes.md) and [0.2.2 release plan](plans/2026-12-19-release-0.2.2.md).
 
 ## Published SDKs

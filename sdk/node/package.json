@@ -1,6 +1,6 @@
 {
   "name": "tg-sandbox",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "private": false,
   "description": "Local Telegram Bot API sandbox for Node.js",
   "homepage": "https://tg-sandbox.pages.dev/",

@@ -74,6 +74,6 @@ The trusted `miniAppStorage(..., operation: "get")` fixture omits keys that are 
 
 ## Persistence and subscription behavior
 
-Optional SQLite persistence restores virtual state, not credentials. Restarting a persistent sandbox generates a new bot token; the previous token no longer authenticates. Framework clients must use the new token/configuration after restart.
+Optional SQLite persistence restores virtual state and each bot's token. Restarting a persistent sandbox keeps existing bot tokens valid, including tokens for additional bots. A database created by an older version that did not store credentials receives fresh tokens on its first open with this behavior; those tokens then persist across later restarts. Session control keys remain new for each process, so attach clients using the current session config.
 
 For Stars subscriptions, `editUserStarSubscription(is_canceled=false)` removes a bot-side cancellation. It does not opt the user into auto-renew. The local subscription control returns 409 when auto-renew is explicitly re-enabled while `bot_canceled` remains true; clear that flag through the Bot API method first, then change auto-renew only when the test intends to model that separate user choice.
