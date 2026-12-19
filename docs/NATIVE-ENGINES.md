@@ -39,7 +39,7 @@ Both engines bind to IPv4 loopback and generate synthetic credentials. Keep the 
 
 An optional database path enables persistence in the new versioned format. Each engine owns its format. Do not open a Python database with Node.js, or the reverse. Do not point either engine at a Go database. The first release does not include a Go database importer. Keep the matching Go release to read historical databases. Use a private directory and a single active writer per database. A stale writer fails when it attempts to persist a mutation.
 
-Persistence restores virtual state, not credentials. A restarted engine issues a new bot token (and a new session configuration); the previous token no longer authenticates. Reconfigure framework clients from the new `sandbox.token` or `sandbox.config` after every start.
+Persistence restores virtual state and each bot's token, so existing Bot API clients remain authenticated after a database-backed restart. Databases created by an older version that did not store credentials receive fresh bot tokens on first open, and retain those tokens on later restarts. The session control key remains process-local; use the current `sandbox.config` when attaching a client.
 
 ## SDK connections and integrations
 

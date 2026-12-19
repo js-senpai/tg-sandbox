@@ -6,7 +6,7 @@ Resolve the actionable findings in the independent QA audit of published 0.2.1 p
 
 ## Scope and acceptance
 
-- BUG-1: retain session credential rotation; document that database persistence restores virtual state, not credentials, and test that the new token works while the old token is rejected.
+- BUG-1 initial decision: retain credential rotation and treat tokens as session state. Superseded by the owner's 2026-12-19 correction; see [persistent token fix](2026-12-19-persistent-token-fix.md).
 - BUG-2: expose Bot API error code and description in both SDKs while preserving existing status/retry attributes.
 - BUG-3/6: accept `can_pin_messages` for promotion and report parameter errors using the relevant domain; align Node and Python behavior.
 - BUG-4: allow valid `deleteMessages` batches in private chats with existing deletion ownership and time-boundary rules.
@@ -43,7 +43,8 @@ The changes affect Bot API response errors and deletion, Business reply validati
 
 ## Decisions and progress
 
-- 2026-12-19: Owner selected all nine audit items and related docs. Persistence token rotation remains intentional. Missing CloudStorage keys are omitted. BUG-9's expectation that bot-side un-cancellation also enables user auto-renew is rejected; existing 409 is retained and documented.
+- 2026-12-19: Owner selected all nine audit items and related docs. At that point persistence token rotation was selected. Missing CloudStorage keys are omitted. BUG-9's expectation that bot-side un-cancellation also enables user auto-renew is rejected; existing 409 is retained and documented.
+- 2026-12-19 follow-up: Owner corrected BUG-1: retain token rotation for non-persistent worlds, but preserve bot tokens in database-backed worlds. Implementation tracked separately in the linked plan.
 - Test-first evidence: the new Node SDK error test failed on missing `error_code`; Python failed on missing error attributes; four of five new Node contract tests failed on Business replies, CloudStorage result shape, private deletion, and promotion/domain validation.
 - Implemented matching Node/Python HTTP behavior and SDK error metadata. Browser CloudStorage maps omitted host keys to `""`, while SDK host-helper `get` returns only present keys.
 - Local verification passed: Node 47/47; Python 56/56; shared contract suite 28/28 on Node and 28/28 on Python including MCP; site 40/40; static build 17 pages; agent parity and `git diff --check`.

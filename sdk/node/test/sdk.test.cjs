@@ -3,6 +3,7 @@ const assert=require('node:assert/strict');
 const {Sandbox}=require('../index.cjs');
 test('owned process, attached client, actual bot reply and isolation',async()=>{
  const a=await Sandbox.start();
+ const firstToken=a.token;
  try{
   const b=await Sandbox.attach(a.config);
   try{
@@ -20,7 +21,7 @@ test('owned process, attached client, actual bot reply and isolation',async()=>{
   }finally{await b.stop()}
   assert.equal((await a.messages()).length,2);
   const c=await Sandbox.start();
-  try{assert.deepEqual(await c.messages(),[])}finally{await c.stop()}
+  try{assert.notEqual(c.token,firstToken);assert.deepEqual(await c.messages(),[])}finally{await c.stop()}
  }finally{await a.stop();await a.stop()}
  await assert.rejects(a.messages());
 });
@@ -52,15 +53,30 @@ test('persistent history and queue survive owned process restart',async()=>{
   await s.botApi('sendMessage',{chat_id:100001,text:'Saved'});
   await s.stop();
   s=await Sandbox.start({databasePath});
-  assert.notEqual(s.token,oldToken);
-  const stale=await fetch(s.apiRoot+'/bot'+oldToken+'/getMe');
-  assert.equal(stale.status,401);
+  assert.equal(s.token,oldToken);
+  assert.equal((await fetch(s.apiRoot+'/bot'+oldToken+'/getMe')).status,200);
   assert.deepEqual((await s.messages()).map(m=>m.text),['/start','Saved']);
   assert.equal((await s.botApi('getUpdates'))[0].message.text,'/start');
   await s.botApi('getUpdates',{offset:2});
   await s.stop();
   s=await Sandbox.start({databasePath});
   assert.deepEqual(await s.botApi('getUpdates'),[]);
+ }finally{if(s)await s.stop();await fs.rm(dir,{recursive:true,force:true})}
+});
+
+test('legacy persistent database mints a token once and then retains it',async()=>{
+ const fs=require('node:fs/promises'),os=require('node:os'),path=require('node:path');
+ const {DatabaseSync}=require('node:sqlite');
+ const dir=await fs.mkdtemp(path.join(os.tmpdir(),'tg-legacy-token-'));
+ const databasePath=path.join(dir,'sandbox.sqlite');let s;
+ try{
+  s=await Sandbox.start({databasePath});await s.stop();
+  const db=new DatabaseSync(databasePath);
+  const payload=JSON.parse(db.prepare('SELECT payload FROM sandbox_state WHERE id=1').get().payload);
+  delete payload._credentials;
+  db.prepare('UPDATE sandbox_state SET payload=? WHERE id=1').run(JSON.stringify(payload));db.close();
+  s=await Sandbox.start({databasePath});const firstToken=s.token;await s.stop();
+  s=await Sandbox.start({databasePath});assert.equal(s.token,firstToken);
  }finally{if(s)await s.stop();await fs.rm(dir,{recursive:true,force:true})}
 });
 
@@ -139,7 +155,8 @@ test('multiple bot clients isolate updates and persist independently',async()=>{
   await bot.stop();assert.equal((await root.listBots()).length,2);
   await root.stop();root=await Sandbox.start({databasePath});
   const restored=await root.forBot(id);
-  assert.notEqual(restored.token,token);
+  assert.equal(restored.token,token);
+  assert.equal((await fetch(root.apiRoot+'/bot'+token+'/getMe')).status,200);
   assert.deepEqual((await restored.messages()).map(m=>m.text),['child']);
   assert.deepEqual((await root.messages()).map(m=>m.text),['root']);
   await restored.stop();

@@ -2,6 +2,7 @@ import os
 import unittest
 import tempfile
 import json
+import sqlite3
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -21,6 +22,7 @@ class SandboxTests(unittest.TestCase):
 
     def test_roundtrip_attach_isolation(self):
         with Sandbox.start() as a:
+            first_token = a.token
             with Sandbox.attach(a.config) as b:
                 self.assertEqual(a.config["protocol_version"], 1)
                 self.assertTrue(b.bot_api("getMe")["is_bot"])
@@ -36,6 +38,7 @@ class SandboxTests(unittest.TestCase):
                     Sandbox.attach({**a.config, "api_root": "https://example.com"})
             self.assertEqual(len(a.messages()), 2)
             with Sandbox.start() as c:
+                self.assertNotEqual(c.token, first_token)
                 self.assertEqual(c.messages(), [])
         a.close()
         with self.assertRaises(RuntimeError):
@@ -60,17 +63,31 @@ class SandboxTests(unittest.TestCase):
                 s.send_message("/start")
                 s.bot_api("sendMessage", chat_id=100001, text="Saved")
             with Sandbox.start(database_path=db, timeout=60) as s:
-                self.assertNotEqual(s.token, token)
-                from urllib.error import HTTPError
+                self.assertEqual(s.token, token)
                 from urllib.request import urlopen
-                with self.assertRaises(HTTPError) as stale:
-                    urlopen(s.api_root + "/bot" + token + "/getMe", timeout=5)
-                self.assertEqual(stale.exception.code, 401)
+                with urlopen(s.api_root + "/bot" + token + "/getMe", timeout=5) as response:
+                    self.assertEqual(response.status, 200)
                 self.assertEqual([m["text"] for m in s.messages()], ["/start", "Saved"])
                 self.assertEqual(s.bot_api("getUpdates")[0]["message"]["text"], "/start")
                 s.bot_api("getUpdates", offset=2)
             with Sandbox.start(database_path=db, timeout=60) as s:
                 self.assertEqual(s.bot_api("getUpdates"), [])
+
+    def test_legacy_persistent_database_mints_token_once(self):
+        with tempfile.TemporaryDirectory() as temp:
+            db = Path(temp) / "sandbox.sqlite"
+            with Sandbox.start(database_path=db, timeout=60):
+                pass
+            connection = sqlite3.connect(db)
+            payload = json.loads(connection.execute("SELECT payload FROM sandbox_state WHERE id=1").fetchone()[0])
+            payload.pop("_credentials", None)
+            connection.execute("UPDATE sandbox_state SET payload=? WHERE id=1", (json.dumps(payload),))
+            connection.commit()
+            connection.close()
+            with Sandbox.start(database_path=db, timeout=60) as s:
+                first_token = s.token
+            with Sandbox.start(database_path=db, timeout=60) as s:
+                self.assertEqual(s.token, first_token)
 
     def test_bot_api_errors_preserve_wire_fields_and_retry_delay(self):
         with Sandbox.start() as s:
@@ -162,7 +179,10 @@ class SandboxTests(unittest.TestCase):
                 self.assertEqual(len(root.list_bots()), 2)
             with Sandbox.start(database_path=db, timeout=60) as root:
                 with root.for_bot(bot_id) as bot:
-                    self.assertNotEqual(bot.token, token)
+                    self.assertEqual(bot.token, token)
+                    from urllib.request import urlopen
+                    with urlopen(root.api_root + "/bot" + token + "/getMe", timeout=5) as response:
+                        self.assertEqual(response.status, 200)
                     self.assertEqual([m["text"] for m in bot.messages()], ["child"])
                     self.assertEqual([m["text"] for m in root.messages()], ["root"])
 

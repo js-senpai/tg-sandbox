@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.3 — 2026-12-19
+
+- Preserve each bot's token across SQLite-backed restarts in the Node and Python engines. Existing databases without stored credentials mint tokens once on first open; non-persistent worlds still receive new tokens on each start.
+- Clarify persistence and attachment behavior in SDK and engine documentation.
+
 ## 0.2.2 — 2026-12-19
 
 - Preserve Bot API error codes and descriptions in both SDKs, including existing retry metadata.

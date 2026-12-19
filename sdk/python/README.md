@@ -33,7 +33,7 @@ with Sandbox.start(database_path="sandbox.sqlite") as sandbox:
     sandbox.send_message("Saved")
 ```
 
-The new SQLite format is specific to the Python engine and cannot open databases created by the former Go runtime. Persistence restores virtual state, not credentials: each start issues a new bot token, and a previous token no longer authenticates. Reconfigure your framework from the current `sandbox.token` or `sandbox.config` after restart. Omit `database_path` for an isolated in-memory session. Use `Sandbox.attach(sandbox.config)` to connect another client to a running engine. Closing an attached client leaves the engine running. Treat the configuration as private because it contains the control key.
+The new SQLite format is specific to the Python engine and cannot open databases created by the former Go runtime. Persistence restores virtual state and each bot's token, so existing bot tokens remain valid across database-backed restarts. Databases created by a version that did not store tokens receive fresh tokens on first open, then retain them on subsequent restarts. The session control key remains process-local; use the current `sandbox.config` to attach another client. Omit `database_path` for an isolated in-memory session. Closing an attached client leaves the engine running. Treat the configuration as private because it contains the control key.
 
 ## Testing features
 
