@@ -16,7 +16,7 @@ function structuredData(page,origin){
  const website=origin+'/#website', project=origin+'/#project', url=origin+page.path;
  const graph=[
   {'@type':'WebSite','@id':website,url:origin+'/',name:'TG Sandbox',inLanguage:'en'},
-  {'@type':'SoftwareSourceCode','@id':project,name:'TG Sandbox',description:pages[0].description,codeRepository:repo,programmingLanguage:['Go','JavaScript','Python']},
+  {'@type':'SoftwareSourceCode','@id':project,name:'TG Sandbox',description:pages[0].description,codeRepository:repo,programmingLanguage:['JavaScript','Python']},
   {'@type':'WebPage','@id':url+'#page',url,name:page.title,description:page.description,inLanguage:'en',isPartOf:{'@id':website},about:{'@id':project},...(page.path==='/'?{mainEntity:{'@id':project}}:{breadcrumb:{'@id':url+'#breadcrumb'}})}
  ];
  if(page.path!=='/')graph.push({'@type':'BreadcrumbList','@id':url+'#breadcrumb',itemListElement:[{'@type':'ListItem',position:1,name:'TG Sandbox',item:origin+'/'},{'@type':'ListItem',position:2,name:page.title,item:url}]});
