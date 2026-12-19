@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — published SDK documentation
+
+- Update installation guides and release status for npm and PyPI 0.2.1.
+
+
 ## Unreleased — workflow-driven releases
 
 - Add a single GitHub Actions dispatch for creating SDK tags and publishing both packages with trusted publishing.
