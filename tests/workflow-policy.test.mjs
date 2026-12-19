@@ -29,6 +29,8 @@ test('native contracts reject skipped tests and publication is manual', () => {
   assert.match(publish, /npm publish \.\/\*\.tgz/);
   assert.match(publish, /tag-release:/);
   assert.match(publish, /verify-registries:/);
+  assert.match(publish, /verified-engine-\$\{\{ needs\.prepare\.outputs\.python_tag \}\}/);
+  assert.match(publish, /inputs\.mode == 'publish-npm'/);
 });
 
 test('routine CI avoids duplicate branch pushes and macOS runners', () => {
