@@ -1,13 +1,18 @@
 # Current project state
 
+## Published SDKs
+
+Node.js and Python 0.2.1 are published. [Release verification](https://github.com/js-senpai/tg-sandbox/actions/runs/50429491145) passed registry README checks and clean installations for both packages.
+
+
 ## Workflow-driven releases
 
-The release workflow supports a single explicit dispatch for both engines. It creates immutable tags, verifies the packages and uses registry trusted publishing. Registry-side configuration and actual publication remain unverified.
+The release workflow supports a single explicit dispatch for both engines. It creates immutable tags, verifies the packages and uses registry trusted publishing. Both 0.2.1 packages have since been published and verified in the [release run](https://github.com/js-senpai/tg-sandbox/actions/runs/50429491145).
 
 
 ## Registry descriptions and site refresh
 
-Python 0.2.0 was published. The 0.2.1 source packages include registry README improvements and installed-package checks. Registry publication and site deployment require separate verification. The Go runtime is historical; license evidence and package license files are retained.
+Node.js and Python 0.2.1 include registry README improvements and installed-package checks. The site refresh records the published versions. The Go runtime is historical; license evidence and package license files are retained.
 
 
 The active runtime tree now contains standalone Node.js and Python engines. Historical results below remain tied to their original commits.
