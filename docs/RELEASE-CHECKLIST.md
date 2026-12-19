@@ -1,5 +1,13 @@
 # Release checklist — current gates only
 
+## Published 0.2.3
+
+- [x] Merge persistent-token fix PR #25 to protected `main` at `f7cdbecef191c664ec3f94f9973d792376ced59a`; four PR and post-merge workflow categories passed.
+- [x] Publish both standalone packages via protected-main `release-all` run [50493888273](https://github.com/js-senpai/tg-sandbox/actions/runs/50493888273).
+- [x] Verify immutable tags `node-v0.2.3` and `python-v0.2.3` point to the release commit.
+- [x] Verify npm and PyPI descriptions and clean installs from both registries in the release workflow.
+- [x] Refresh repository website source to 0.2.3. No website deployment requested or performed.
+
 ## Published 0.2.2
 
 - [x] Publish both standalone SDKs through protected-main `release-all` at `61a4f028d48f1081ca187d9fd06ba7db0f6ad59a`.
