@@ -2,7 +2,7 @@
 
 ## 0.3.0 release candidate — 2026-12-20
 
-Both engines include expanded message formatting, forwarding and copying, polls, reactions, inline queries and Business edits. Local verification passed 55 Node tests, 64 Python tests, 46 shared contract tests per engine and 41 site tests. The method inventory recognizes 65 of 194 documented methods; full Bot API parity is not established. Live Telegram comparisons remain unverified.
+Both engines include expanded message formatting, forwarding and copying, polls, reactions, inline queries and Business edits. Local verification passed 55 Node tests, 64 Python tests, 47 shared contract tests per engine and 41 site tests. The method inventory recognizes 65 of 194 documented methods; full Bot API parity is not established. Live Telegram comparisons remain unverified.
 
 ## Telegram behavior corrections — 2026-12-20
 

@@ -10,4 +10,4 @@ Acceptance requires matching documented behavior, negative cases, state transiti
 
 ## Release verification
 
-Local Node 55/55, Python 64/64, shared contracts 46/46 per engine and site 41/41 passed. The documented method inventory contains 194 methods; 65 are recognized and 129 remain unrecognized. Full conformance and live Telegram equivalence remain open. Publish only with these limits documented.
+Local Node 55/55, Python 64/64, shared contracts 47/47 per engine and site 41/41 passed. The documented method inventory contains 194 methods; 65 are recognized and 129 remain unrecognized. Full conformance and live Telegram equivalence remain open. Publish only with these limits documented.
