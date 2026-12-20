@@ -3,9 +3,9 @@
 ## 0.3.0
 
 - [x] Prepare both SDK manifests and run local language, shared contract and site suites.
-- [ ] Merge to protected main and verify hosted checks.
-- [ ] Run release-all and verify both registry installations.
-- [ ] Update release evidence after publication.
+- [x] Merge PR #27 to protected main and verify all hosted checks.
+- [x] Run [release-all](https://github.com/js-senpai/tg-sandbox/actions/runs/50674741105) and verify both registry installations.
+- [x] Update release evidence after publication.
 
 ## Published 0.2.3
 

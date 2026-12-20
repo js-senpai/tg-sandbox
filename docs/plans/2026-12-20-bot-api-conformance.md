@@ -10,4 +10,6 @@ Acceptance requires matching documented behavior, negative cases, state transiti
 
 ## Release verification
 
-Local Node 55/55, Python 64/64, shared contracts 47/47 per engine and site 41/41 passed. The documented method inventory contains 194 methods; 65 are recognized and 129 remain unrecognized. Full conformance and live Telegram equivalence remain open. Publish only with these limits documented.
+Local Node 55/55, Python 64/64, shared contracts 48/48 per engine and site 41/41 passed. The documented method inventory contains 194 methods; 65 are recognized and 129 remain unrecognized. Full conformance and live Telegram equivalence remain open. Publish only with these limits documented.
+
+PR #27 merged at `e38a3e27d371305ddec3b74cdd62b57c4265f0bf`. [Release run](https://github.com/js-senpai/tg-sandbox/actions/runs/50674741105) published and verified both 0.3.0 packages. Hosted parity passed 49/49 scenarios and 47/47 validation checks.

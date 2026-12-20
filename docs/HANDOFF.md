@@ -1,8 +1,8 @@
 # TG Sandbox — canonical handoff
 
-## 0.3.0 release preparation — 2026-12-20
+## Published 0.3.0 — 2026-12-20
 
-The Node.js and Python SDK manifests are prepared for 0.3.0. Local suites and shared contracts pass. Full Telegram Bot API parity remains open: 65 of 194 documented methods are recognized, and recognition does not establish complete behavioral parity. Release publication requires the protected-main workflow.
+Node.js and Python 0.3.0 were published from `e38a3e27d371305ddec3b74cdd62b57c4265f0bf`. [Release verification](https://github.com/js-senpai/tg-sandbox/actions/runs/50674741105) passed both builds, tags, publication and clean installs. Local suites and shared contracts pass. Full Telegram Bot API parity remains open: 65 of 194 documented methods are recognized, and recognition does not establish complete behavioral parity. Release publication requires the protected-main workflow.
 
 ## Telegram behavior corrections — 2026-12-20
 
