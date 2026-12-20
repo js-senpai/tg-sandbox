@@ -188,6 +188,72 @@ test('shared user memberships isolate chat state and propagate Premium',async()=
  }finally{await root.stop()}
 });
 
+test('Business owner mode follows a shared identity attached after activation',async()=>{
+ const root=await Sandbox.start();
+ try{
+  const owner=(await root.createUser({first_name:'Owner'})).user.id;
+  await root.setBusinessAccount(owner,true);
+  const child=await root.createBot({first_name:'Business',username:'business_attach_bot'});
+  try{
+   await child.attachUser(owner,root.botId);
+   await assert.rejects(child.setBusinessConnection(owner,true),/HTTP 403/);
+   await child.setBusinessEligibility(true);
+   assert.equal((await child.setBusinessConnection(owner,true)).is_enabled,true);
+   assert.deepEqual(await root.businessConnections(),[]);
+   await root.setBusinessAccount(owner,false);
+   assert.equal((await child.businessConnections())[0].is_enabled,false);
+   await assert.rejects(child.setBusinessConnection(owner,true),/HTTP 403/);
+  }finally{await child.stop()}
+ }finally{await root.stop()}
+});
+
+test('shared Business owner mode, revocation and bot eligibility survive restart',async()=>{
+ const fs=require('node:fs/promises'),os=require('node:os'),path=require('node:path');
+ const dir=await fs.mkdtemp(path.join(os.tmpdir(),'tg-business-state-'));
+ const databasePath=path.join(dir,'state.sqlite');
+ let root,child;
+ try{
+  root=await Sandbox.start({databasePath});
+  const owner=(await root.createUser({first_name:'Owner'})).user.id;
+  child=await root.createBot({first_name:'Business',username:'shared_business_bot'});
+  const childId=child.botId;
+  await child.attachUser(owner,root.botId);
+  await child.setBusinessAccount(owner,true);
+  assert.ok((await root.businessAccounts()).includes(owner));
+  await root.setBusinessEligibility(true);
+  await child.setBusinessEligibility(true);
+  const first=await root.setBusinessConnection(owner,true);
+  const second=await child.setBusinessConnection(owner,true);
+  assert.notEqual(first.id,second.id);
+  await child.stop();
+  await root.stop();
+  // Reproduce a database written by the previous attach implementation.
+  const {DatabaseSync}=require('node:sqlite');
+  const db=new DatabaseSync(databasePath);
+  try{
+   const state=JSON.parse(db.prepare('SELECT payload FROM sandbox_state WHERE id=1').get().payload);
+   delete state[childId].business.owners[owner];
+   delete state[childId].business.connections[owner];
+   db.prepare('UPDATE sandbox_state SET payload=? WHERE id=1').run(JSON.stringify(state));
+  }finally{db.close()}
+  root=await Sandbox.start({databasePath});
+  child=await root.forBot(childId);
+  assert.equal((await child.businessConnections()).length,0);
+  assert.equal((await child.setBusinessConnection(owner,true)).is_enabled,true);
+  assert.equal((await child.businessConnections())[0].is_enabled,true);
+  assert.ok((await child.businessAccounts()).includes(owner));
+  await child.setBusinessAccount(owner,false);
+  assert.equal((await root.businessConnections())[0].is_enabled,false);
+  assert.equal((await child.businessConnections())[0].is_enabled,false);
+  assert.deepEqual(await root.businessAccounts(),[]);
+  assert.deepEqual(await child.businessAccounts(),[]);
+ }finally{
+  if(child)await child.stop();
+  if(root)await root.stop();
+  await fs.rm(dir,{recursive:true,force:true});
+ }
+});
+
 test('Business SDK lifecycle, scoped history and rights',async()=>{
  const root=await Sandbox.start();
  try{
@@ -287,6 +353,22 @@ test('native album SDK preserves order and bot scope',async()=>{
    assert.equal((await child.messages()).length,4);
   }finally{await child.stop()}
  }finally{await root.stop()}
+});
+
+test('incoming group and private URLs have UTF-16 entities on creation and edit',async()=>{
+ const s=await Sandbox.start();
+ try{
+  const owner=(await s.createUser({first_name:'Owner'})).user.id;
+  const g=(await s.createGroup('Links','supergroup',owner)).chat.id;
+  const text='😀 https://example.com/a?x=1, http://example.org.';
+  const entities=[{type:'url',offset:3,length:25},{type:'url',offset:30,length:18}];
+  const m=await s.injectGroupMessage(g,owner,text);
+  assert.deepEqual(m.entities,entities);
+  assert.deepEqual((await s.messages(g))[0].entities,entities);
+  const edited=await s.editGroupMessage(g,owner,m.message_id,'/start https://example.com');
+  assert.deepEqual(edited.entities,[{type:'bot_command',offset:0,length:6},{type:'url',offset:7,length:19}]);
+  assert.deepEqual((await s.sendMessage(text,owner)).entities,entities);
+ }finally{await s.stop()}
 });
 
 test('group SDK shares history and applies moderation',async()=>{

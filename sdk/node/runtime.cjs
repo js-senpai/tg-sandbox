@@ -6,6 +6,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const {DatabaseSync}=require('node:sqlite');
 const {TextDecoder}=require('node:util');
+const {format}=require('./formatting.cjs');
 const clone=x=>structuredClone(x);
 const secret=()=>randomBytes(24).toString('hex');
 function validCredentials(credentials,states){
@@ -21,13 +22,49 @@ const bad=message=>fail(400,'Bad Request: '+message);
 const textOK=t=>typeof t==='string'&&t.trim()!==''&&Array.from(t).length<=4096;
 const nameOK=t=>typeof t==='string'&&t.trim()!==''&&Array.from(t).length<=64;
 const idOK=n=>Number.isSafeInteger(n)&&n>0;
-const faultMethods=new Set(('getMe getUpdates getWebhookInfo setWebhook deleteWebhook sendMessage editMessageText editMessageReplyMarkup deleteMessage deleteMessages answerCallbackQuery sendDocument sendPhoto sendMediaGroup editMessageCaption getFile getChat getChatMember getChatMemberCount getChatAdministrators banChatMember unbanChatMember restrictChatMember promoteChatMember setChatPermissions setChatTitle setChatDescription leaveChat getBusinessConnection readBusinessMessage deleteBusinessMessages setMyName getMyName setMyDescription getMyDescription setMyShortDescription getMyShortDescription setMyCommands getMyCommands deleteMyCommands createInvoiceLink sendInvoice answerPreCheckoutQuery getMyStarBalance refundStarPayment getStarTransactions editUserStarSubscription').split(' '));
+const faultMethods=new Set(('getMe getUpdates getWebhookInfo setWebhook deleteWebhook sendMessage editMessageText editMessageReplyMarkup deleteMessage deleteMessages answerCallbackQuery sendDocument sendPhoto sendVideo sendAudio sendVoice sendAnimation sendVideoNote sendSticker sendMediaGroup sendPoll stopPoll setMessageReaction answerInlineQuery editMessageCaption getFile getChat getChatMember getChatMemberCount getChatAdministrators banChatMember unbanChatMember restrictChatMember promoteChatMember setChatPermissions setChatTitle setChatDescription leaveChat getBusinessConnection readBusinessMessage deleteBusinessMessages setMyName getMyName setMyDescription getMyDescription setMyShortDescription getMyShortDescription setMyCommands getMyCommands deleteMyCommands createInvoiceLink sendInvoice answerPreCheckoutQuery getMyStarBalance refundStarPayment getStarTransactions editUserStarSubscription').split(' '));
+for(const method of ['sendChatAction','sendLocation','sendContact','sendVenue','forwardMessage','copyMessage','forwardMessages','copyMessages'])faultMethods.add(method);
+const canonicalMethod=new Map([...faultMethods].map(method=>[method.toLowerCase(),method]));
 const tokenEqual=(a,b)=>typeof a==='string'&&typeof b==='string'&&Buffer.byteLength(a)===Buffer.byteLength(b)&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
 function validLocalUrl(raw){
  if(typeof raw!=='string'||raw.length>2048||!/^http:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}\/[A-Za-z0-9._/-]*$/.test(raw))return false;
  try{const u=new URL(raw);return +u.port>0&&+u.port<=65535&&!raw.split('/').some(p=>p==='.'||p==='..')}catch{return false}
 }
 const userChat=u=>({id:u.id,type:'private',first_name:u.first_name,...(u.username?{username:u.username}:{})});
+function textEntities(txt,commands=false){
+ const entities=[];
+ const command=commands&&txt.match(/^(\/[A-Za-z0-9_]{1,32}(?:@[A-Za-z0-9_]{1,32})?)(?:\s|$)/);
+ if(command)entities.push({type:'bot_command',offset:0,length:command[1].length});
+ for(const match of txt.matchAll(/(?<![\p{L}\p{N}_])https?:\/\/[^\s<>"\x00-\x1f]+/giu)){
+  let url=match[0];
+  while(url){
+   const last=url.at(-1),open={')':'(',']':'[','}':'{'}[last];
+   if('.,!?;:'.includes(last)||open&&url.split(last).length>url.split(open).length)url=url.slice(0,-1);
+   else break;
+  }
+  try{if(/^https?:\/\/[^/\\?#]+/i.test(url)&&!url.includes('\\')&&!new URL(url).hostname.startsWith('.')&&new URL(url).hostname)entities.push({type:'url',offset:match.index,length:url.length})}catch{}
+ }
+ return entities;
+}
+function updateEntities(m,txt,commands=false){
+ const entities=textEntities(txt,commands);
+ if(entities.length)m.entities=entities;
+ else delete m.entities;
+}
+function formatted(q,key='text'){
+ const field=key==='caption'?'caption_entities':'entities';
+ try{
+  const result=format(q[key]??(key==='caption'?'':undefined),q.parse_mode,q[field]);
+  if(key==='text'&&!textOK(result.text)||key==='caption'&&Array.from(result.text).length>1024)bad('invalid formatted text');
+  return {...result,entities:result.entities??textEntities(result.text)};
+ }catch{bad('invalid message entities or parse mode')}
+}
+function applyFormatted(m,result,key='text'){
+ const field=key==='caption'?'caption_entities':'entities';
+ m[key]=result.text;
+ if(result.entities.length)m[field]=result.entities;
+ else delete m[field];
+}
 function partition(id,name='Sandbox Bot',username='sandbox_fixture_bot'){
  return {bot:{id,is_bot:true,first_name:name,username},accounts:{100001:{user:{id:100001,is_bot:false,first_name:'Test User'},started:true,blocked:false}},nextUser:100001,nextMessage:0,nextUpdate:0,nextCallback:0,messages:[],updates:[],callbacks:[],keyboards:{},commands:{},profile:{},faults:{},snapshots:{},groups:{},nextGroup:0,messageUpdates:true,callbackUpdates:true,allowed:{},business:{},payments:null,miniAppStorage:{},miniAppAllowed:'',webhookAllowed:'',webhook:null};
 }
@@ -100,18 +137,18 @@ function createEngine({databasePath,port=0}={}){
   const wakes=transient[p.bot.id]?.wakes||[];for(const wake of wakes)wake();
   if(p.webhook)queueMicrotask(()=>deliver(p.bot.id));
  }
- const updateKinds=['message','callback_query','business_connection','business_message','edited_business_message','deleted_business_messages','chat_member','my_chat_member','edited_message','channel_post','edited_channel_post','pre_checkout_query'];
+ const updateKinds=['message','callback_query','business_connection','business_message','edited_business_message','deleted_business_messages','chat_member','my_chat_member','edited_message','channel_post','edited_channel_post','pre_checkout_query','poll','poll_answer','inline_query','message_reaction','message_reaction_count'];
  function setAllowed(p,value){
   let kinds=value;if(typeof kinds==='string'){try{kinds=JSON.parse(kinds)}catch{bad('invalid allowed_updates')}}
   if(!Array.isArray(kinds)||kinds.some(k=>typeof k!=='string'||!k))bad('invalid allowed_updates');
-  p.allowed=Object.fromEntries(updateKinds.map(k=>[k,kinds.length===0?k!=='chat_member':kinds.includes(k)]));
+  p.allowed=Object.fromEntries(updateKinds.map(k=>[k,kinds.length===0?!['chat_member','message_reaction','message_reaction_count'].includes(k):kinds.includes(k)]));
   p.messageUpdates=p.allowed.message;p.callbackUpdates=p.allowed.callback_query;
  }
  function message(p,from,chat,txt){
   if(p.messages.length>=10000)fail(429,'Sandbox capacity reached');
   const m={message_id:++p.nextMessage,from:clone(from),chat:clone(chat),date:Math.floor(Date.now()/1000)};
   if(txt!==undefined)m.text=txt;
-  if(!from.is_bot&&txt){const match=txt.match(/^(\/[A-Za-z0-9_]{1,32}(?:@[A-Za-z0-9_]{1,32})?)(?:\s|$)/);if(match)m.entities=[{type:'bot_command',offset:0,length:match[1].length}]}
+  if(txt)updateEntities(m,txt,!from.is_bot);
   p.messages.push(m);return m;
  }
  function account(p,id=100001){if(!idOK(id)||!Object.hasOwn(p.accounts,id))bad('user not found');return p.accounts[id]}
@@ -182,7 +219,7 @@ function createEngine({databasePath,port=0}={}){
      (!Number.isSafeInteger(id('chat_id'))||id('chat_id')===0||!(id('message_id')>=1)))invalid('invalid chat or message');
   if(method==='deleteMessages'&&Object.keys(q).length!==2)invalid('invalid deletion parameters');
   if(method==='answerCallbackQuery'&&!q.callback_query_id)invalid('invalid or unsupported callback answer');
-  if(['sendDocument','sendPhoto','sendMediaGroup'].includes(method)&&!(id('chat_id')>=1))invalid('invalid chat');
+  if(['sendDocument','sendPhoto','sendVideo','sendAudio','sendVoice','sendAnimation','sendVideoNote','sendSticker','sendMediaGroup'].includes(method)&&!(id('chat_id')>=1))invalid('invalid chat');
   if(method==='getFile'&&Object.keys(q).length!==1)invalid('invalid file parameters');
   if(['getChat','getChatMember','getChatMemberCount','getChatAdministrators'].includes(method)&&
      (!Number.isSafeInteger(id('chat_id'))||id('chat_id')===0||Object.keys(q).length!==(method==='getChatMember'?2:1)))invalid('invalid chat parameters');
@@ -200,6 +237,8 @@ function createEngine({databasePath,port=0}={}){
  }
  function botCall(p,method,q){
   validateBotShape(method,q);
+  if(['sendPoll','stopPoll','setMessageReaction','answerInlineQuery'].includes(method))return interactions.bot(p,method,q);
+  if(['sendChatAction','sendLocation','sendContact','sendVenue','forwardMessage','copyMessage','forwardMessages','copyMessages'].includes(method))return extraMessages.send(p,method,q);
   const social=extensions.socialBot(p,method,q);if(social!==undefined)return social;
   switch(method){
    case 'getMe':return {...bot(p),can_join_groups:true,can_connect_to_business:!!p.business?.eligible,
@@ -207,8 +246,8 @@ function createEngine({databasePath,port=0}={}){
     needs_inline_query_location:false,has_main_web_app:false,has_topics_enabled:false,
     allows_users_to_create_topics:false,has_topic_sidebar:false,can_manage_bots:false,supports_join_request_queries:false};
    case 'sendMessage':{
-    if(!only(q,['chat_id','text','reply_markup','reply_parameters','reply_to_message_id','allow_sending_without_reply','business_connection_id']))bad('unsupported sendMessage parameter');
-    const id=number(q.chat_id);if(!Number.isSafeInteger(id)||!textOK(q.text))bad('invalid chat or text');
+    if(!only(q,['chat_id','text','reply_markup','reply_parameters','reply_to_message_id','allow_sending_without_reply','business_connection_id','parse_mode','entities']))bad('unsupported sendMessage parameter');
+    const id=number(q.chat_id),result=formatted(q);if(!Number.isSafeInteger(id))bad('invalid chat or text');
     if(!idOK(id)||!Object.hasOwn(p.accounts,id))bad('chat not found');
     const a=account(p,id);if(!a.started||a.blocked)fail(403,'Forbidden: bot cannot send to this user');
     const mark=q.reply_markup===undefined?{}:markup(q.reply_markup);
@@ -217,7 +256,7 @@ function createEngine({databasePath,port=0}={}){
     const replyId=number(rp?.message_id??q.reply_to_message_id);if(!Number.isSafeInteger(replyId)||replyId<0)bad('invalid or unsupported reply parameters');
     const reply=replyId?p.messages.find(m=>m.message_id===replyId&&m.chat.id===id):undefined;
     if(replyId&&!reply&&!(rp?.allow_sending_without_reply??q.allow_sending_without_reply))bad('message to reply not found');
-    const m=message(p,bot(p),userChat(a.user),q.text);if(mark.inline)m.reply_markup=mark.inline;if(reply){m.reply_to_message=clone(reply);delete m.reply_to_message.reply_to_message}
+    const m=message(p,bot(p),userChat(a.user),result.text);applyFormatted(m,result);if(mark.inline)m.reply_markup=mark.inline;if(reply){m.reply_to_message=clone(reply);delete m.reply_to_message.reply_to_message}
     if(mark.keyboard)p.keyboards[id]=mark.keyboard;if(mark.remove)delete p.keyboards[id];return m;
    }
    case 'editMessageText':case 'editMessageReplyMarkup':case 'deleteMessage':{
@@ -225,10 +264,10 @@ function createEngine({databasePath,port=0}={}){
     if(idx<0)bad('message not found');const m=p.messages[idx];
     if(method==='deleteMessage'){if(Date.now()/1000-m.date>=172800)bad('message cannot be deleted');p.messages.splice(idx,1);return true}
     if(!m.from.is_bot||m.from.id!==p.bot.id)bad('message cannot be edited');
-    if(method==='editMessageText'&&!textOK(q.text))bad('invalid text');
+    const result=method==='editMessageText'?formatted(q):undefined;
     const mark=q.reply_markup===undefined?{}:markup(q.reply_markup);
-    if(method==='editMessageText'&&m.text===q.text&&JSON.stringify(m.reply_markup)===JSON.stringify(mark.inline))bad('message is not modified');
-    const n=clone(m);if(method==='editMessageText'){n.text=q.text;delete n.entities}
+    if(method==='editMessageText'&&m.text===result.text&&JSON.stringify(m.entities??[])===JSON.stringify(result.entities)&&JSON.stringify(m.reply_markup)===JSON.stringify(mark.inline))bad('message is not modified');
+    const n=clone(m);if(result)applyFormatted(n,result)
     if(mark.inline)n.reply_markup=mark.inline;else delete n.reply_markup;n.edit_date=Math.floor(Date.now()/1000);p.messages[idx]=n;return n;
    }
    case 'answerCallbackQuery':{
@@ -236,7 +275,7 @@ function createEngine({databasePath,port=0}={}){
     if(q.text!==undefined&&(typeof q.text!=='string'||Array.from(q.text).length>200))bad('invalid callback answer text');
     cb.answered=true;cb.show_alert=q.show_alert===true;if(q.text)cb.text=q.text;return true;
    }
-   case 'getWebhookInfo':return {url:p.webhook?.url||'',has_custom_certificate:false,pending_update_count:p.updates.length,...(p.webhook?{max_connections:1,ip_address:'127.0.0.1'}:{}),...(p.webhook?.error?{last_error_message:p.webhook.error,last_error_date:p.webhook.errorDate}:{}),allowed_updates:updateKinds.filter(k=>p.allowed[k]??k!=='chat_member')};
+   case 'getWebhookInfo':return {url:p.webhook?.url||'',has_custom_certificate:false,pending_update_count:p.updates.length,...(p.webhook?{max_connections:1,ip_address:'127.0.0.1'}:{}),...(p.webhook?.error?{last_error_message:p.webhook.error,last_error_date:p.webhook.errorDate}:{}),allowed_updates:updateKinds.filter(k=>p.allowed[k]??!['chat_member','message_reaction','message_reaction_count'].includes(k))};
    case 'deleteWebhook':if(transient[p.bot.id]?.inFlight)fail(409,'Conflict: webhook delivery active');p.webhook=null;if(q.drop_pending_updates===true)p.updates=[];return true;
    case 'setWebhook':
     if(!only(q,['url','secret_token','drop_pending_updates','allowed_updates','max_connections']))bad('unsupported webhook parameter');
@@ -252,6 +291,7 @@ function createEngine({databasePath,port=0}={}){
  }
  function extendedBot(p,method,q){return extensions.bot(p,method,q)}
  function control(p,route,q,method){
+  if(['polls/votes','inline-queries','reactions'].includes(route))return interactions.control(p,route,q,method);
   switch(route){
    case 'messages':
     if(method==='GET'){const id=q.chat_id===undefined?0:number(q.chat_id);if(id>0&&!p.accounts[id]||id<0&&!p.groups[id])bad('chat not found');return clone(p.messages.filter(m=>!id||m.chat.id===id))}
@@ -296,6 +336,7 @@ function createEngine({databasePath,port=0}={}){
    if(match[2]==='attach'){
     const src=states[q.source_bot_id]?.accounts[id];if(!src||p.accounts[id]||id===100001)bad('invalid shared user');
     src.shared_identity=true;
+    extensions.shareBusinessOwner(states[q.source_bot_id],p,id);
     return p.accounts[id]={user:clone(src.user),started:false,blocked:false,shared_identity:true};
    }
    const a=account(p,id);
@@ -350,7 +391,7 @@ function createEngine({databasePath,port=0}={}){
    const saved=root.snapshots[q.name];
    if(q.action==='delete'){delete root.snapshots[q.name];return true}
    if(Object.keys(saved).sort().join()!==Object.keys(states).sort().join())fail(409,'Conflict: snapshot bot topology changed');
-   const snapshots=root.snapshots;states=clone(saved);states[123456].snapshots=snapshots;return true;
+   const snapshots=root.snapshots;states=clone(saved);states[123456].snapshots=snapshots;extensions.reconcileSharedOwners();return true;
   }
   if(route==='bots'){
    if(method==='GET')return Object.values(states).map(x=>bot(x)).sort((a,b)=>a.id-b.id);
@@ -400,7 +441,12 @@ function createEngine({databasePath,port=0}={}){
   res.end(data);
  }
  const assets={'/studio/':['index.html','text/html; charset=utf-8'],'/studio/app.js':['app.js','text/javascript; charset=utf-8'],'/studio/brand.css':['brand.css','text/css; charset=utf-8'],'/studio/style.css':['style.css','text/css; charset=utf-8'],'/studio/logo.svg':['logo.svg','image/svg+xml']};
- const extensions=require('./extensions.cjs').create({clone,fail,bad,textOK,nameOK,idOK,number,only,account,message,enqueue,bot,userChat,markup,tokenFor,control,persist,getStates:()=>states});
+ const extensions=require('./extensions.cjs').create({clone,fail,bad,textOK,nameOK,idOK,number,only,account,message,updateEntities,formatted,applyFormatted,enqueue,bot,userChat,markup,tokenFor,control,persist,getStates:()=>states});
+ const extraMessages=require('./messages-extra.cjs').create({clone,bad,fail,number,only,account,message,bot,userChat,
+  groupSend:(p,id,text)=>extensions.socialGroup(p,id,p.bot.id,text),groupHistory:extensions.linkedGroups});
+ const interactions=require('./interactions.cjs').create({clone,bad,fail,number,only,account,message,bot,userChat,enqueue,
+  groupSend:(p,id,text)=>extensions.socialGroup(p,id,p.bot.id,text),groupHistory:extensions.linkedGroups});
+ extensions.reconcileSharedOwners();
  const server=http.createServer(async(req,res)=>{
   let checkpoint;
   try{
@@ -439,7 +485,7 @@ function createEngine({databasePath,port=0}={}){
     if(!match)fail(404,'Not Found');
     const botToken=match[1].replace(/%3a/ig,':');
     id=Number(botToken.split(':')[0]);if(!states[id]||!tokenEqual(botToken,tokenFor(id)))fail(401,'Unauthorized');
-    method=match[2];if(!['GET','POST'].includes(req.method))fail(405,'Method not allowed');
+    method=canonicalMethod.get(match[2].toLowerCase())??match[2];if(!['GET','POST'].includes(req.method))fail(405,'Method not allowed');
    }
   const q=await read(req,url);
    if(method){

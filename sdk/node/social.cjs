@@ -1,12 +1,25 @@
 'use strict';
 // Business and group behavior for the local Node engine.
 function create(ctx) {
- const {clone,fail,bad,textOK,nameOK,idOK,number,only,account,message,enqueue,bot,userChat,getStates}=ctx;
+ const {clone,fail,bad,textOK,nameOK,idOK,number,only,account,message,updateEntities,formatted,applyFormatted,enqueue,bot,userChat,getStates}=ctx;
  const rightsKeys=['can_reply','can_read_messages','can_delete_sent_messages','can_delete_all_messages'];
  const time=()=>Math.floor(Date.now()/1000);
  function business(p) {
   if(!p.business?.connections)p.business={eligible:false,owners:{},connections:{},chats:{},messages:[],reads:[],clock:0,nextMessage:0};
   return p.business;
+ }
+ function reconcileSharedOwners(){
+  const states=Object.values(getStates()),owners=new Set();
+  for(const p of states){
+   for(const id of Object.keys(p.accounts)){
+    if(p.accounts[id].shared_identity&&p.business?.owners?.[id])owners.add(id);
+   }
+  }
+  for(const p of states){
+   for(const id of owners){
+    if(p.accounts[id]?.shared_identity)business(p).owners[id]=true;
+   }
+  }
  }
  function fields(q,allowed,required=[],message='invalid group parameters') {
   if(!q||typeof q!=='object'||Array.isArray(q)||!only(q,allowed)||required.some(k=>!Object.hasOwn(q,k)))bad(message);
@@ -95,7 +108,7 @@ function create(ctx) {
     if(b.messages.length>=10000)fail(429,'Sandbox business message capacity reached');
     queue(p,'business_message');b.clock=now(b);b.chats[key(c.id,uid)].last_incoming=b.clock;
     const m={message_id:++b.nextMessage,from:clone(a.user),chat:userChat(a.user),date:b.clock,text:q.text,business_connection_id:c.id};
-    b.messages.push(m);emit(p,'business_message',m);return m;
+    updateEntities(m,q.text,true);b.messages.push(m);emit(p,'business_message',m);return m;
    }
    case 'business/edit':return edit(p,b,q);
    case 'business/delete':return del(p,b,q,true);
@@ -108,7 +121,7 @@ function create(ctx) {
   if(m.chat.id!==uid||!textOK(q.text))bad('invalid business edit');
   if(!active(b,c,uid)||m.sender_business_bot)fail(403,'Forbidden: business edit not permitted');
   if(m.text===q.text)bad('message is not modified');
-  queue(p,'edited_business_message');m.text=q.text;delete m.entities;m.edit_date=now(b);
+  queue(p,'edited_business_message');m.text=q.text;updateEntities(m,q.text,true);m.edit_date=now(b);
   emit(p,'edited_business_message',m);return m;
  }
  function del(p,b,q,fixture){
@@ -139,9 +152,17 @@ function create(ctx) {
    if(!c.rights.can_read_messages||!active(b,c,uid,true)||m.sender_business_bot)fail(403,'Forbidden: business read not permitted');
    if(!b.reads.includes(m.message_id))b.reads.push(m.message_id);return true;
   }
-  const keys=['business_connection_id','chat_id','text','reply_parameters'];fields(q,keys,['business_connection_id','chat_id','text'],'invalid business parameters');
-  const c=cid(b,q.business_connection_id),uid=number(q.chat_id),a=p.accounts[uid];
-  if(!a||uid===c.user_chat_id||!textOK(q.text))bad('invalid business message');
+  const keys=['business_connection_id','chat_id','text',...(method==='editMessageText'?['message_id']:[])];
+  fields(q,[...keys,'parse_mode','entities',...(method==='sendMessage'?['reply_parameters']:[])],keys,'invalid business parameters');
+  const c=cid(b,q.business_connection_id),uid=number(q.chat_id),a=p.accounts[uid],result=formatted(q);
+  if(!a||uid===c.user_chat_id)bad('invalid business message');
+  if(method==='editMessageText'){
+   const m=find(b,c,number(q.message_id));
+   if(m.chat.id!==uid)bad('business message not found');
+   if(!c.rights.can_reply||!active(b,c,uid,true)||!m.sender_business_bot)fail(403,'Forbidden: business edit not permitted');
+   if(m.text===result.text&&JSON.stringify(m.entities??[])===JSON.stringify(result.entities))bad('message is not modified');
+   applyFormatted(m,result);m.edit_date=now(b);return m;
+  }
   if(!c.rights.can_reply||!active(b,c,uid,true))fail(403,'Forbidden: business reply not permitted');
   if(b.messages.length>=10000)fail(429,'Sandbox business message capacity reached');
   let rp=q.reply_parameters;
@@ -151,12 +172,12 @@ function create(ctx) {
   if(rp!==undefined&&(!Number.isSafeInteger(replyId)||replyId<1||rp.allow_sending_without_reply!==undefined&&typeof rp.allow_sending_without_reply!=='boolean'))bad('invalid business reply parameters');
   const reply=replyId?b.messages.find(m=>m.business_connection_id===c.id&&m.chat.id===uid&&m.message_id===replyId):undefined;
   if(replyId&&!reply&&!allowMissing)bad('business message to reply not found');
-  const m={message_id:++b.nextMessage,from:clone(p.accounts[c.user_chat_id].user),chat:userChat(a.user),date:now(b),text:q.text,business_connection_id:c.id,sender_business_bot:bot(p)};
+  const m={message_id:++b.nextMessage,from:clone(p.accounts[c.user_chat_id].user),chat:userChat(a.user),date:now(b),text:result.text,business_connection_id:c.id,sender_business_bot:bot(p)};
   if(reply){m.reply_to_message=clone(reply);delete m.reply_to_message.reply_to_message}
-  b.messages.push(m);return m;
+  applyFormatted(m,result);b.messages.push(m);return m;
  }
  function socialBot(p,method,q){
-  if(['getBusinessConnection','readBusinessMessage','deleteBusinessMessages'].includes(method)||method==='sendMessage'&&Object.hasOwn(q,'business_connection_id'))return businessBot(p,method,q);
+  if(['getBusinessConnection','readBusinessMessage','deleteBusinessMessages'].includes(method)||['sendMessage','editMessageText'].includes(method)&&Object.hasOwn(q,'business_connection_id'))return businessBot(p,method,q);
   if(method==='deleteMessages'){
    if(Object.keys(q).length!==2)bad('invalid deletion parameters');
    const chatId=number(q.chat_id);
@@ -236,7 +257,7 @@ function create(ctx) {
   for(const e of peers){const target=groups(e)[gid];target.members[id]=clone(next);emitMember(e,target,id,old,next,actor)}
   return clone(groups(p)[gid]);
  }
- function groupMessage(p,gid,id,txt,replyId=0,incoming=false,allowMissing=false){
+ function groupMessage(p,gid,id,txt,replyId=0,incoming=false,allowMissing=false,result){
   const g=groups(p)[gid];if(!g)fail(incoming?404:400,incoming?'Sandbox group not found':'Bad Request: chat not found');
   const sender=incoming?user(p,id):bot(p);
   if(!canSend(g,g.members[id]))fail(403,'Forbidden: group member cannot send');
@@ -248,9 +269,10 @@ function create(ctx) {
   if(peers.some(e=>e.messages.length>=10000||e.updates.length>=10000))fail(429,'Sandbox capacity reached');
   p.nextMessage=Math.max(...peers.map(e=>e.nextMessage));
   const m=message(p,sender,g.chat,txt);
+  if(result)applyFormatted(m,result);
   if(reply)m.reply_to_message=reply;
   const channel=g.chat.type==='channel';
-  if(channel){delete m.from;delete m.entities;m.sender_chat=clone(g.chat)}
+  if(channel){delete m.from;if(!result)updateEntities(m,txt);m.sender_chat=clone(g.chat)}
   for(const e of peers){
    if(e!==p){e.nextMessage=m.message_id;e.messages.push(clone(m))}
    const member=groups(e)[gid].members[e.bot.id];
@@ -261,19 +283,16 @@ function create(ctx) {
   }
   return clone(m);
  }
- function groupEdit(p,gid,mid,id,txt,incoming){
+ function groupEdit(p,gid,mid,id,txt,incoming,result){
   const g=groups(p)[gid],m=p.messages.find(m=>m.chat.id===gid&&m.message_id===mid);
   if(!g||!m)bad('message not found');
   const member=g.members[id],channel=g.chat.type==='channel';
   const allowed=channel?(incoming&&member?.status==='creator'||member?.status==='administrator'&&member.rights?.can_edit_messages):
    m.from?.id===id&&!!m.from?.is_bot!==incoming&&canSend(g,member);
   if(!allowed)fail(403,'Forbidden: group edit not permitted');
-  if(m.text===txt)bad('unsupported or unchanged text');
-  const updated={...clone(m),text:txt,edit_date:time()};delete updated.entities;
-  if(incoming&&!channel){
-   const cmd=/^(\/[A-Za-z0-9_]{1,32}(?:@[A-Za-z0-9_]{1,32})?)(?:\s|$)/.exec(txt);
-   if(cmd)updated.entities=[{type:'bot_command',offset:0,length:cmd[1].length}];
-  }
+  if(m.text===txt&&(!result||JSON.stringify(m.entities??[])===JSON.stringify(result.entities)))bad('unsupported or unchanged text');
+  const updated={...clone(m),text:txt,edit_date:time()};
+  if(result)applyFormatted(updated,result);else updateEntities(updated,txt,incoming&&!channel);
   for(const e of linked(gid)){
    const i=e.messages.findIndex(m=>m.chat.id===gid&&m.message_id===mid);
    if(i<0)fail(503,'Sandbox group history inconsistent');
@@ -354,8 +373,8 @@ function create(ctx) {
   const g=groups(p)[gid];if(!g)bad('chat not found');
   const id=p.bot.id,actor=g.members[id]??{},kind=g.chat.type;
   if(method==='sendMessage'){
-   fields(q,['chat_id','text','reply_parameters','reply_to_message_id','allow_sending_without_reply'],['chat_id','text']);
-   if(!textOK(q.text))bad('invalid group message');
+   fields(q,['chat_id','text','reply_parameters','reply_to_message_id','allow_sending_without_reply','parse_mode','entities'],['chat_id','text']);
+   const result=formatted(q);
    let rp=q.reply_parameters??{};if(typeof rp==='string'){try{rp=JSON.parse(rp)}catch{bad('invalid reply parameters')}}
    fields(rp,['message_id','allow_sending_without_reply']);
    if(q.reply_parameters!==undefined&&(q.reply_to_message_id!==undefined||q.allow_sending_without_reply!==undefined))bad('invalid reply parameters');
@@ -363,11 +382,11 @@ function create(ctx) {
    if(!Number.isSafeInteger(mid)||mid<0)bad('invalid reply parameters');
    const allow=rp.allow_sending_without_reply??q.allow_sending_without_reply??false;
    if(typeof allow!=='boolean')bad('invalid reply parameters');
-   return groupMessage(p,gid,id,q.text,mid,false,allow);
+   return groupMessage(p,gid,id,result.text,mid,false,allow,result);
   }
   if(method==='editMessageText'){
-   fields(q,['chat_id','message_id','text'],['chat_id','message_id','text']);if(!textOK(q.text))bad('invalid text');
-   return groupEdit(p,gid,number(q.message_id),id,q.text,false);
+   fields(q,['chat_id','message_id','text','parse_mode','entities'],['chat_id','message_id','text']);const result=formatted(q);
+   return groupEdit(p,gid,number(q.message_id),id,result.text,false,result);
   }
   if(['deleteMessage','deleteMessages'].includes(method)){
    const k=method==='deleteMessage'?'message_id':'message_ids';fields(q,['chat_id',k],['chat_id',k]);
@@ -435,6 +454,6 @@ function create(ctx) {
   }else fail(404,'Not Found: method not implemented');
   changeMember(p,gid,uid,next,bot(p));return true;
  }
- return {bot:socialBot,control:socialControl};
+ return {bot:socialBot,control:socialControl,groupMessage,linked,reconcileSharedOwners,shareBusinessOwner(source,target,id){if(source.business?.owners?.[id])business(target).owners[id]=true}};
 }
 module.exports={create};

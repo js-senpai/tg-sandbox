@@ -1,7 +1,7 @@
 """Business simulation for the local Python engine. Calls run under the engine lock."""
 import time
 
-from .engine import ApiError, bad, clone, integer, valid_text
+from .engine import ApiError, bad, clone, integer, valid_text, set_text_entities
 from .json_boundary import loads as load_wire_json
 
 RIGHTS = {"can_reply", "can_read_messages", "can_delete_sent_messages", "can_delete_all_messages"}
@@ -13,6 +13,20 @@ def state(engine):
         "eligible": False, "owners": {}, "connections": {}, "chats": {},
         "messages": [], "reads": [], "clock": 0, "next_message": 0,
     })
+
+
+def reconcile_shared_owners(root):
+    """Restore account-wide Business Mode projections in existing snapshots."""
+    partitions = root.partitions.values()
+    enabled = {
+        uid for partition in partitions
+        for uid in partition.state.get("business", {}).get("owners", {})
+        if partition.state["accounts"].get(uid, {}).get("shared_identity")
+    }
+    for partition in partitions:
+        for uid in enabled:
+            if partition.state["accounts"].get(uid, {}).get("shared_identity"):
+                state(partition)["owners"][uid] = True
 
 
 def fields(p, allowed, required=()):
@@ -195,6 +209,7 @@ def control(engine, verb, path, p):
         b["next_message"] += 1
         m = {"message_id": b["next_message"], "from": clone(peer["user"]), "chat": engine.chat(peer),
              "date": b["clock"], "text": p["text"], "business_connection_id": c["id"]}
+        set_text_entities(m, commands=True)
         b["messages"].append(m)
         emit(engine, "business_message", m)
         return m
@@ -243,6 +258,7 @@ def edit(engine, b, p):
     if (not allowed or "edited_business_message" in allowed) and len(engine.state["updates"]) >= 10000:
         raise ApiError(429, "Sandbox update capacity reached")
     m["text"], m["edit_date"] = p["text"], now(b)
+    set_text_entities(m, commands=True)
     emit(engine, "edited_business_message", m)
     return m
 
@@ -303,11 +319,29 @@ def bot_method(engine, method, p):
         if mid not in b["reads"]:
             b["reads"].append(mid)
         return True
-    fields(p, ["business_connection_id", "chat_id", "text", "reply_parameters"], ["business_connection_id", "chat_id", "text"])
+    from .formatting import format_text, assign
+    if method == "editMessageText":
+        fields(p, ["business_connection_id", "chat_id", "message_id", "text", "parse_mode", "entities"],
+               ["business_connection_id", "chat_id", "message_id", "text"])
+        c = connection(b, p["business_connection_id"])
+        uid, mid = number(p["chat_id"]), number(p["message_id"])
+        m = find_message(b, c["id"], mid)
+        if m["chat"]["id"] != uid:
+            bad("business message not found")
+        if not active(b, c, uid, True) or not c["rights"].get("can_reply") or "sender_business_bot" not in m:
+            raise ApiError(403, "Forbidden: business edit not permitted")
+        text, entities = format_text(p)
+        if m["text"] == text and m.get("entities", []) == entities:
+            bad("message is not modified")
+        m["text"], m["edit_date"] = text, now(b)
+        assign(m, entities)
+        return m
+    fields(p, ["business_connection_id", "chat_id", "text", "parse_mode", "entities", "reply_parameters"], ["business_connection_id", "chat_id", "text"])
+    text, entities = format_text(p)
     c = connection(b, p["business_connection_id"])
     uid = number(p["chat_id"])
     peer = engine.state["accounts"].get(str(uid))
-    if not peer or uid == c["user_chat_id"] or not valid_text(p["text"]):
+    if not peer or uid == c["user_chat_id"]:
         bad("invalid business message")
     if not c["rights"].get("can_reply") or not active(b, c, uid, True):
         raise ApiError(403, "Forbidden: business reply not permitted")
@@ -336,8 +370,9 @@ def bot_method(engine, method, p):
     b["next_message"] += 1
     owner = engine.state["accounts"][str(c["user_chat_id"])]["user"]
     m = {"message_id": b["next_message"], "from": clone(owner), "chat": engine.chat(peer),
-         "date": now(b), "text": p["text"], "business_connection_id": c["id"],
+         "date": now(b), "text": text, "business_connection_id": c["id"],
          "sender_business_bot": clone(engine.state["bot"])}
+    assign(m, entities)
     if reply is not None:
         m["reply_to_message"] = {key: clone(value) for key, value in reply.items() if key != "reply_to_message"}
     b["messages"].append(m)

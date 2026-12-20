@@ -1,5 +1,15 @@
 # Current project state
 
+## 0.3.0 release candidate — 2026-12-20
+
+Both engines include expanded message formatting, forwarding and copying, polls, reactions, inline queries and Business edits. Local verification passed 55 Node tests, 64 Python tests, 47 shared contract tests per engine and 41 site tests. The method inventory recognizes 65 of 194 documented methods; full Bot API parity is not established. Live Telegram comparisons remain unverified.
+
+## Telegram behavior corrections — 2026-12-20
+
+The Node.js and Python engines now recognize plain HTTP(S) URLs in incoming and outgoing text messages, preserve UTF-16 entity offsets, and recompute entities on edits. Shared users attached to child bots inherit the existing Business owner setting; older missing projections are repaired on database open and snapshot restore. Bot eligibility, individual connection consent and unrelated account isolation are enforced. Bot API method names are case-insensitive across HTTP requests, including multipart uploads.
+
+See [verification and compatibility gaps](plans/2026-12-20-telegram-behavior.md) for local test results, documented limits and the independent contract review. Hosted CI, live Telegram comparison and publication remain pending.
+
 ## Published 0.2.3 SDKs — 2026-12-19
 
 Both standalone packages are published: [npm 0.2.3](https://www.npmjs.com/package/tg-sandbox/v/0.2.3) and [PyPI 0.2.3](https://pypi.org/project/tg-sandbox/0.2.3/). Protected-main `release-all` run [50493888273](https://github.com/js-senpai/tg-sandbox/actions/runs/50493888273) passed both engine builds, shared contracts, installed-package smoke tests, tag creation, trusted publication, registry-description checks, and clean installations from npm and PyPI. Both immutable tags point at `f7cdbecef191c664ec3f94f9973d792376ced59a`.

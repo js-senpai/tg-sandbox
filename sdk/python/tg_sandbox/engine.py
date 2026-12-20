@@ -15,7 +15,39 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from .database import open_database
+from .tracing import canonical_method
 from urllib.parse import parse_qs, urlsplit
+
+
+def set_text_entities(message, commands=False):
+    """Populate plain-text entities using Telegram UTF-16 coordinates."""
+    text = message["text"]
+    entities = []
+    command = commands and re.match(r"^(/[A-Za-z0-9_]{1,32}(?:@[A-Za-z0-9_]{1,32})?)(?:\s|$)", text)
+    if command:
+        entities.append({"type": "bot_command", "offset": 0, "length": len(command[1])})
+    for match in re.finditer(r'(?<![\w])https?://[^\s<>"\x00-\x1f]+', text, re.IGNORECASE):
+        url = match[0].rstrip(".,!?;:")
+        while url and url[-1] in ")]}":
+            opening = {")": "(", "]": "[", "}": "{"}[url[-1]]
+            if url.count(url[-1]) <= url.count(opening):
+                break
+            url = url[:-1].rstrip(".,!?;:")
+        try:
+            parsed = urlsplit(url)
+            if not parsed.hostname or "\\" in url or parsed.hostname.startswith("."):
+                continue
+            if parsed.port is not None and not 0 <= parsed.port <= 65535:
+                continue
+        except ValueError:
+            continue
+        offset = len(text[:match.start()].encode("utf-16-le")) // 2
+        length = len(url.encode("utf-16-le")) // 2
+        entities.append({"type": "url", "offset": offset, "length": length})
+    if entities:
+        message["entities"] = entities
+    else:
+        message.pop("entities", None)
 
 
 class LocalHTTPServer(ThreadingHTTPServer):
@@ -185,6 +217,8 @@ class LocalEngine:
         self.partitions = {123456: self}
         for bot_id, state in self.state.pop("partitions", {}).items():
             self.partitions[int(bot_id)] = self._partition(int(bot_id), state)
+        from .business import reconcile_shared_owners
+        reconcile_shared_owners(self)
         self._save()
         engine = self
 
@@ -294,14 +328,14 @@ class LocalEngine:
                     params = {k: v[0] for k, v in query.items()}
                     if raw:
                         if multipart:
-                            from .media import parse_multipart
+                            from .media import parse_multipart, MEDIA_METHODS
                             if params:
                                 bad("invalid parameters")
                             params = parse_multipart(content_type, raw)
                             if "method" in params:
-                                method = path.path.rsplit("/", 1)[-1]
-                                if (not path.path.startswith("/bot") or method not in ("sendDocument", "sendPhoto", "sendMediaGroup")
-                                        or params.pop("method") != method):
+                                method = canonical_method(path.path.rsplit("/", 1)[-1])
+                                if (not path.path.startswith("/bot") or method not in (MEDIA_METHODS.keys() | {"sendMediaGroup"})
+                                        or canonical_method(params.pop("method")) != method):
                                     bad("invalid multipart method")
                         elif content_type.startswith("application/x-www-form-urlencoded"):
                             form = parse_qs(raw.decode("utf-8"), keep_blank_values=True, errors="strict")
@@ -417,10 +451,7 @@ class LocalEngine:
         self.state["next_message"] += 1
         msg = {"message_id": self.state["next_message"], "from": clone(sender),
                "chat": clone(chat), "date": int(time.time()), "text": text}
-        if not sender.get("is_bot"):
-            m = re.match(r"^(/[A-Za-z0-9_]{1,32}(?:@[A-Za-z0-9_]{1,32})?)(?:\s|$)", text)
-            if m:
-                msg["entities"] = [{"type": "bot_command", "offset": 0, "length": len(m.group(1))}]
+        set_text_entities(msg, commands=not sender.get("is_bot"))
         self.state["messages"].append(msg)
         return msg
 
@@ -475,6 +506,7 @@ class LocalEngine:
                 if len(parts) != 2:
                     raise ApiError(404, "Not Found")
                 token, method = parts
+                method = canonical_method(method)
                 target = next((b for b in self.root.partitions.values()
                                if hmac.compare_digest(token.encode("utf-8"), b.token.encode())), None)
                 if target is None:
@@ -498,6 +530,9 @@ class LocalEngine:
 
     def control(self, verb, path, p):
         s = self.state
+        if path in ("/polls/votes", "/reactions", "/inline-queries"):
+            from .interactions import control
+            return control(self, verb, path, p)
         if path == "/bot-profile":
             from .profile import profile_control
             return profile_control(self, verb, p)
@@ -638,6 +673,9 @@ class LocalEngine:
             a["shared_identity"] = True
             member = {"user": clone(a["user"]), "started": False, "blocked": False, "shared_identity": True}
             s["accounts"][uid] = member
+            from .business import state as business_state
+            if source.state.get("business", {}).get("owners", {}).get(uid):
+                business_state(self)["owners"][uid] = True
             s["next_user"] = max(s["next_user"], int(uid))
             return member
         if re.fullmatch(r"/users/[0-9]+/settings", path) and verb == "POST":
@@ -754,6 +792,8 @@ class LocalEngine:
                     b.state["faults"] = {}
                     b.mini_app_allowed = ""
                     b.webhook_allowed = ""
+                from .business import reconcile_shared_owners
+                reconcile_shared_owners(self.root)
             return True
         if path == "/bots":
             if verb == "GET":
@@ -827,14 +867,21 @@ class LocalEngine:
                 self.active_fault_delays -= 1
         from .validation import validate_bot_shape
         validate_bot_shape(method, p)
-        if method in ("sendDocument", "sendPhoto", "sendMediaGroup", "getFile", "editMessageCaption"):
+        if method in ("sendPoll", "stopPoll", "setMessageReaction", "answerInlineQuery"):
+            from .interactions import bot_method
+            return bot_method(self, method, p)
+        if method in ("sendChatAction", "sendLocation", "sendContact", "sendVenue", "forwardMessage", "copyMessage", "forwardMessages", "copyMessages"):
+            from .messages_extra import send
+            return send(self, method, p)
+        from .media import MEDIA_METHODS
+        if method in MEDIA_METHODS or method in ("sendMediaGroup", "getFile", "editMessageCaption"):
             from .media import media_bot
             return media_bot(self, method, p)
         if method in ("sendInvoice", "createInvoiceLink", "answerPreCheckoutQuery", "getMyStarBalance",
                       "refundStarPayment", "getStarTransactions", "editUserStarSubscription"):
             from .payments import payment_bot
             return payment_bot(self, method, p)
-        if method in ("getBusinessConnection", "readBusinessMessage", "deleteBusinessMessages") or method == "sendMessage" and "business_connection_id" in p:
+        if method in ("getBusinessConnection", "readBusinessMessage", "deleteBusinessMessages") or method in ("sendMessage", "editMessageText") and "business_connection_id" in p:
             from .business import bot_method
             return bot_method(self, method, p)
         if method in ("getChat", "getChatMember", "getChatMemberCount", "getChatAdministrators", "banChatMember",
@@ -850,12 +897,11 @@ class LocalEngine:
                     "has_topics_enabled": False, "allows_users_to_create_topics": False, "has_topic_sidebar": False,
                     "can_manage_bots": False, "supports_join_request_queries": False}
         if method == "sendMessage":
-            if set(p) - {"chat_id", "text", "reply_markup", "reply_parameters", "reply_to_message_id", "allow_sending_without_reply"}:
+            if set(p) - {"chat_id", "text", "reply_markup", "reply_parameters", "reply_to_message_id", "allow_sending_without_reply", "parse_mode", "entities"}:
                 bad("unsupported sendMessage parameter")
             uid = integer(p.get("chat_id", 0))
-            text = p.get("text")
-            if not valid_text(text):
-                bad("invalid chat or text")
+            from .formatting import format_text, assign
+            text, entities = format_text(p)
             a = s["accounts"].get(str(uid))
             if not a:
                 bad("chat not found")
@@ -878,6 +924,7 @@ class LocalEngine:
                 bad("message to reply not found")
             from .profile import effective_bot
             msg = self.message(effective_bot(self), self.chat(a), text)
+            assign(msg, entities)
             if markup:
                 msg["reply_markup"] = markup
             if parent:
@@ -909,14 +956,14 @@ class LocalEngine:
             if not msg["from"]["is_bot"]:
                 bad("message cannot be edited")
             if method == "editMessageText":
-                if not valid_text(p.get("text")):
-                    bad("invalid text")
-                msg["text"] = p["text"]
-                msg.pop("entities", None)
+                from .formatting import format_text, assign
+                msg["text"], entities = format_text(p)
+                assign(msg, entities)
             markup, keyboard, remove = self.parse_markup(p["reply_markup"]) if "reply_markup" in p else (None, None, False)
             if keyboard or remove:
                 bad("unsupported reply markup")
-            if msg.get("reply_markup") == markup and msg.get("text") == s["messages"][index].get("text"):
+            if (msg.get("reply_markup") == markup and msg.get("text") == s["messages"][index].get("text")
+                    and msg.get("entities") == s["messages"][index].get("entities")):
                 bad("message is not modified")
             msg.pop("reply_markup", None)
             if markup:

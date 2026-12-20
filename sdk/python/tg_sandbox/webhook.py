@@ -12,7 +12,8 @@ from .features import valid_local_url
 
 KINDS = ["message", "callback_query", "business_connection", "business_message",
          "edited_business_message", "deleted_business_messages", "my_chat_member",
-         "edited_message", "channel_post", "edited_channel_post", "pre_checkout_query"]
+         "edited_message", "channel_post", "edited_channel_post", "pre_checkout_query",
+         "poll", "poll_answer", "inline_query", "chat_member", "message_reaction", "message_reaction_count"]
 
 
 def boolean(value):
@@ -29,7 +30,8 @@ def webhook_info(engine):
     run = engine.webhook
     info = {"url": run["url"] if run else "", "has_custom_certificate": False,
             "pending_update_count": len(engine.state["updates"]),
-            "allowed_updates": engine.state["allowed_updates"] or KINDS}
+            "allowed_updates": [kind for kind in KINDS if (kind in engine.state["allowed_updates"]
+                if engine.state["allowed_updates"] else kind not in ("chat_member", "message_reaction", "message_reaction_count"))]}
     if run:
         info.update(max_connections=1, ip_address="127.0.0.1")
         if run.get("error"):

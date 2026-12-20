@@ -5,7 +5,7 @@ import re
 import time
 from contextlib import contextmanager
 
-from .engine import ApiError, bad, integer, valid_text
+from .engine import ApiError, bad, integer, valid_text, set_text_entities
 
 
 GROUP_BOT_METHODS = frozenset({
@@ -274,7 +274,7 @@ def text_visible(engine, group, text, reply=None):
     return bool(command and (not command[1] or command[1].lower() == "@" + engine.state["bot"]["username"].lower()))
 
 
-def group_message(engine, gid, uid, text, reply_id=0, incoming=False, allow_missing=False):
+def group_message(engine, gid, uid, text, reply_id=0, incoming=False, allow_missing=False, entities=None):
     group = groups(engine).get(str(gid))
     if not group:
         error(404 if incoming else 400, "Sandbox group not found" if incoming else "Bad Request: chat not found")
@@ -307,8 +307,11 @@ def group_message(engine, gid, uid, text, reply_id=0, incoming=False, allow_miss
     channel = group["chat"]["type"] == "channel"
     if channel:
         msg.pop("from", None)
-        msg.pop("entities", None)
+        set_text_entities(msg)
         msg["sender_chat"] = copy.deepcopy(group["chat"])
+    if entities is not None:
+        from .formatting import assign
+        assign(msg, entities)
     for e in peers:
         if e is not engine:
             e.state["next_message"] = msg["message_id"]
@@ -324,7 +327,7 @@ def group_message(engine, gid, uid, text, reply_id=0, incoming=False, allow_miss
     return copy.deepcopy(msg)
 
 
-def edit_message(engine, gid, mid, uid, text, incoming):
+def edit_message(engine, gid, mid, uid, text, incoming, entities=None):
     group = groups(engine).get(str(gid))
     if not group:
         bad("chat not found")
@@ -341,11 +344,14 @@ def edit_message(engine, gid, mid, uid, text, incoming):
         allowed = sender.get("id") == uid and bool(sender.get("is_bot")) != incoming and can_send(group, member)
     if not allowed:
         error(403, "Forbidden: group edit not permitted")
-    if original.get("text") == text:
-        bad("unsupported or unchanged text")
     updated = copy.deepcopy(original)
     updated.update(text=text, edit_date=int(time.time()))
-    updated.pop("entities", None)
+    set_text_entities(updated, commands=incoming and group["chat"]["type"] != "channel")
+    if entities is not None:
+        from .formatting import assign
+        assign(updated, entities)
+    if original.get("text") == text and original.get("entities") == updated.get("entities"):
+        bad("unsupported or unchanged text")
     for e in linked(engine, gid):
         index = next((i for i, m in enumerate(e.state["messages"]) if m["chat"]["id"] == gid and m["message_id"] == mid), None)
         if index is None:
@@ -411,7 +417,7 @@ def group_bot(engine, method, p):
         actor = group["members"].get(str(actor_id), {})
         kind = group["chat"]["type"]
         if method == "sendMessage":
-            if set(p) - {"chat_id", "text", "reply_parameters", "reply_to_message_id", "allow_sending_without_reply"} or not valid_text(p.get("text")):
+            if set(p) - {"chat_id", "text", "reply_parameters", "reply_to_message_id", "allow_sending_without_reply", "parse_mode", "entities"}:
                 bad("invalid or unsupported group message")
             reply = p.get("reply_parameters", {})
             if isinstance(reply, str):
@@ -425,11 +431,15 @@ def group_bot(engine, method, p):
             if mid < 0 or "reply_parameters" in p and "reply_to_message_id" in p:
                 bad("invalid reply parameters")
             allow = flag(reply.get("allow_sending_without_reply", p.get("allow_sending_without_reply")))
-            return group_message(engine, gid, actor_id, p["text"], mid, allow_missing=allow)
+            from .formatting import format_text
+            text, entities = format_text(p)
+            return group_message(engine, gid, actor_id, text, mid, allow_missing=allow, entities=entities)
         if method == "editMessageText":
-            if set(p) != {"chat_id", "message_id", "text"} or not valid_text(p.get("text")):
+            if set(p) - {"chat_id", "message_id", "text", "parse_mode", "entities"}:
                 bad("invalid edit parameters")
-            return edit_message(engine, gid, number(p["message_id"]), actor_id, p["text"], False)
+            from .formatting import format_text
+            text, entities = format_text(p)
+            return edit_message(engine, gid, number(p["message_id"]), actor_id, text, False, entities=entities)
         if method in ("deleteMessage", "deleteMessages"):
             if method == "deleteMessage":
                 if set(p) != {"chat_id", "message_id"}:

@@ -26,7 +26,7 @@ export function renderIntegrations(){
 <span class="code-key">endpoint</span>     = local sandbox address
 <span class="code-key">token</span>        = synthetic credential
 <span class="code-key">test</span>         = arrange → act → assert</code></pre></div><p class="fine">Targets: aiogram, python-telegram-bot. Not verified support.</p></article>
-    <article class="integration-card"><div class="integration-top"><strong>Node.js</strong><span>PLANNED</span></div><h3>Use the same test environment.</h3><p>Point a framework client at the same proposed Go runtime and verify the expected updates and replies.</p><div class="concept-code"><div class="code-head">Conceptual configuration · not executable</div><pre><code><span class="code-comment">// Existing Node.js application</span>
+    <article class="integration-card"><div class="integration-top"><strong>Node.js</strong><span>PLANNED</span></div><h3>Use the same test environment.</h3><p>Point a framework client at the same local sandbox and verify the expected updates and replies.</p><div class="concept-code"><div class="code-head">Conceptual configuration · not executable</div><pre><code><span class="code-comment">// Existing Node.js application</span>
 <span class="code-key">client</span>       = existing bot framework
 <span class="code-key">apiRoot</span>      = local sandbox address
 <span class="code-key">token</span>        = synthetic credential

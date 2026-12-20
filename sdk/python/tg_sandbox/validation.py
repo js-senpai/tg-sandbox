@@ -22,7 +22,7 @@ def validate_bot_shape(method, params):
         bad("invalid deletion parameters")
     if method == "answerCallbackQuery" and not params.get("callback_query_id"):
         bad("invalid or unsupported callback answer")
-    if method in ("sendDocument", "sendPhoto", "sendMediaGroup") and not number("chat_id") >= 1:
+    if method in ("sendDocument", "sendPhoto", "sendVideo", "sendAudio", "sendVoice", "sendAnimation", "sendVideoNote", "sendSticker", "sendMediaGroup") and not number("chat_id") >= 1:
         bad("invalid chat")
     if method == "getFile" and len(params) != 1:
         bad("invalid file parameters")

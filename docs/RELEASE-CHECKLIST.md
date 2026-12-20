@@ -1,5 +1,12 @@
 # Release checklist — current gates only
 
+## 0.3.0
+
+- [x] Prepare both SDK manifests and run local language, shared contract and site suites.
+- [ ] Merge to protected main and verify hosted checks.
+- [ ] Run release-all and verify both registry installations.
+- [ ] Update release evidence after publication.
+
 ## Published 0.2.3
 
 - [x] Merge persistent-token fix PR #25 to protected `main` at `f7cdbecef191c664ec3f94f9973d792376ced59a`; four PR and post-merge workflow categories passed.

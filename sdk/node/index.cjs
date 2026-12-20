@@ -44,9 +44,10 @@ function albumParts(items,incoming){
  const files=[],media=[];
  let groupKind;
  for(const item of items){
-  if(!item||typeof item!=='object'||!['photo','document'].includes(item.type)||groupKind&&item.type!==groupKind)throw Error('Invalid media group type');
+  if(!item||typeof item!=='object'||!['photo','document','video','audio'].includes(item.type)||groupKind&&item.type!==groupKind&&!(['photo','video'].includes(groupKind)&&['photo','video'].includes(item.type)))throw Error('Invalid media group type');
   groupKind=item.type;
-  for(const key of Object.keys(item))if(!['type','bytes','filename','fileId','caption'].includes(key))throw Error('Invalid media group field');
+  const extras=item.type==='video'?['duration','width','height']:item.type==='audio'?['duration','title','performer']:[];
+  for(const key of Object.keys(item))if(!['type','bytes','filename','fileId','caption',...extras].includes(key))throw Error('Invalid media group field');
   let ref;
   if(item.fileId!==undefined){
    if(incoming||item.bytes!==undefined||item.filename!==undefined)throw Error('Invalid media group source');
@@ -56,7 +57,7 @@ function albumParts(items,incoming){
    files.push({kind,bytes:item.bytes,filename:item.filename});
    ref='attach://'+kind;
   }
-  media.push({type:item.type,media:ref,caption:mediaCaption(item.caption)});
+  media.push({type:item.type,media:ref,caption:mediaCaption(item.caption),...Object.fromEntries(extras.filter(key=>Object.hasOwn(item,key)).map(key=>[key,item[key]]))});
  }
  return {files,media};
 }

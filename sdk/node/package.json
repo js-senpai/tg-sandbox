@@ -1,6 +1,6 @@
 {
   "name": "tg-sandbox",
-  "version": "0.2.3",
+  "version": "0.3.0",
   "private": false,
   "description": "Local Telegram Bot API sandbox for Node.js",
   "homepage": "https://tg-sandbox.pages.dev/",
@@ -48,6 +48,9 @@
     "LICENSE",
     "PROJECT-LICENSE.md",
     "runtime.cjs",
+    "formatting.cjs",
+    "interactions.cjs",
+    "messages-extra.cjs",
     "engine-cli.cjs",
     "studio/",
     "mcp.cjs",

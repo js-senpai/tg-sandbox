@@ -14,7 +14,7 @@
         {
           "id": "choose-stack",
           "title": "Choose your stack",
-          "body": "<div class=\"docs-start-grid\"><a href=\"/docs/installation/node/\"><span class=\"docs-stack-icon\">JS</span><strong>Node.js</strong><span>Local SDK · grammY · Telegraf</span><small>Start with Node.js →</small></a><a href=\"/docs/installation/python/\"><span class=\"docs-stack-icon\">PY</span><strong>Python</strong><span>Local SDK · aiogram · PTB</span><small>Start with Python →</small></a></div><p>See the language-specific installation guides for registry and source installation. Historical RC1 registry packages still use the Go runtime.</p>"
+          "body": "<div class=\"docs-start-grid\"><a href=\"/docs/installation/node/\"><span class=\"docs-stack-icon\">JS</span><strong>Node.js</strong><span>Local SDK · grammY · Telegraf</span><small>Start with Node.js →</small></a><a href=\"/docs/installation/python/\"><span class=\"docs-stack-icon\">PY</span><strong>Python</strong><span>Local SDK · aiogram · PTB</span><small>Start with Python →</small></a></div><p>See the language-specific installation guides for registry and source installation.</p>"
         },
         {
           "id": "quick-path",
@@ -24,12 +24,12 @@
         {
           "id": "availability",
           "title": "What is available today?",
-          "body": "<div class=\"docs-table\"><table><thead><tr><th>Component</th><th>Status</th></tr></thead><tbody><tr><td>Standalone Node.js and Python engines</td><td>Standalone SDKs · <a href=\"https://www.npmjs.com/package/tg-sandbox\">npm</a> / <a href=\"https://pypi.org/project/tg-sandbox/\">PyPI</a></td></tr><tr><td>Studio, Business, MCP, Mini Apps, virtual Stars</td><td>Implemented supported slices; see evidence and open gates</td></tr><tr><td>Selected framework integrations</td><td>Local fixtures tested; hosted cross-platform matrix remains open</td></tr><tr><td>Historical v0.1.0-rc.1</td><td>Published RC1 packages use the historical Go runtime</td></tr></tbody></table></div><p><a href=\"/docs/features/\">Capabilities</a> · <a href=\"/compatibility/\">Verified framework versions</a></p>"
+          "body": "<div class=\"docs-table\"><table><thead><tr><th>Component</th><th>Status</th></tr></thead><tbody><tr><td>Standalone Node.js and Python engines</td><td>Standalone SDKs · <a href=\"https://www.npmjs.com/package/tg-sandbox\">npm</a> / <a href=\"https://pypi.org/project/tg-sandbox/\">PyPI</a></td></tr><tr><td>Studio, Business, MCP, Mini Apps, virtual Stars</td><td>Implemented supported slices; see evidence and open gates</td></tr><tr><td>Selected framework integrations</td><td>Local fixtures tested; hosted cross-platform matrix remains open</td></tr><tr><td>Historical v0.1.0-rc.1</td><td>Historical source release</td></tr></tbody></table></div><p><a href=\"/docs/features/\">Capabilities</a> · <a href=\"/compatibility/\">Verified framework versions</a></p>"
         },
         {
           "id": "registry-release",
           "title": "Package release status",
-          "body": "<p>Check <a href=\"https://www.npmjs.com/package/tg-sandbox\">npm</a> and <a href=\"https://pypi.org/project/tg-sandbox/\">PyPI</a> for available standalone SDK versions. Both registries published version 0.2.3. The protected-main release workflow verifies clean installs and README metadata for each release. Shared behavior fixtures passed 49/49 scenarios and method validation passed 47/47 checks locally.</p><p><strong>Historical RC1:</strong> <a href=\"https://www.npmjs.com/package/tg-sandbox/v/0.1.0-rc.1\">npm 0.1.0-rc.1</a> and <a href=\"https://pypi.org/project/tg-sandbox/0.1.0rc1/\">PyPI 0.1.0rc1</a> use the historical Go runtime. Their checks apply to RC1 only. <a href=\"https://github.com/js-senpai/tg-sandbox/actions/runs/50051336121\">Historical verification run</a>.</p>"
+          "body": "<p>Check <a href=\"https://www.npmjs.com/package/tg-sandbox\">npm</a> and <a href=\"https://pypi.org/project/tg-sandbox/\">PyPI</a> for available standalone SDK versions. Both registries published version 0.2.3. Clean installations and README metadata passed <a href=\"https://github.com/js-senpai/tg-sandbox/actions/runs/50429491145\">release verification</a>. Shared behavior fixtures passed 49/49 scenarios and method validation passed 47/47 checks locally.</p><p><strong>Historical RC1:</strong> <a href=\"https://www.npmjs.com/package/tg-sandbox/v/0.1.0-rc.1\">npm 0.1.0-rc.1</a> and <a href=\"https://pypi.org/project/tg-sandbox/0.1.0rc1/\">PyPI 0.1.0rc1</a> are historical releases. Their checks apply to RC1 only. <a href=\"https://github.com/js-senpai/tg-sandbox/actions/runs/50051336121\">Historical verification run</a>.</p>"
         },
         {
           "id": "where-next",
@@ -47,7 +47,7 @@
         {
           "id": "status",
           "title": "Development status",
-          "body": "<p>Standalone Node.js and Python engines are available as separate SDK packages. Local Node.js and Python suites passed. Shared behavior fixtures passed 49/49 scenarios and method validation passed 47/47 checks; local integration fixtures passed for Telegraf, grammY, aiogram and python-telegram-bot. Linux runtime suites and Windows smoke checks passed in <a href=\"https://github.com/js-senpai/tg-sandbox/actions/runs/50341538662\">the main CI run</a>. Both 0.2.3 registry installations and README metadata are verified by the protected-main <a href=\"https://github.com/js-senpai/tg-sandbox/actions/workflows/publish-engines.yml\">release workflow</a>. Historical RC1 packages continue to use the Go runtime. <a href=\"/docs/#registry-release\">Release status</a> · <a href=\"/roadmap/\">Roadmap</a>.</p>"
+          "body": "<p>Standalone Node.js and Python engines are available as separate SDK packages. Local Node.js and Python suites passed. Shared behavior fixtures passed 49/49 scenarios and method validation passed 47/47 checks; local integration fixtures passed for Telegraf, grammY, aiogram and python-telegram-bot. Linux runtime suites and Windows smoke checks passed in <a href=\"https://github.com/js-senpai/tg-sandbox/actions/runs/50341538662\">the main CI run</a>. Both 0.2.3 registry installations and README metadata passed <a href=\"https://github.com/js-senpai/tg-sandbox/actions/runs/50429491145\">release verification</a>. <a href=\"/docs/#registry-release\">Release status</a> · <a href=\"/roadmap/\">Roadmap</a>.</p>"
         },
         {
           "id": "node",
@@ -62,7 +62,7 @@
         {
           "id": "storage",
           "title": "Local state and safety",
-          "body": "<p>Both engines bind to IPv4 loopback and use synthetic credentials. Keep the SDK configuration private. Optional persistence restores virtual state, not credentials: a restarted engine issues a new bot token, and the old token no longer authenticates. Reconfigure framework clients from the current SDK configuration. The database uses a new format; Go databases are not migrated, so retain the matching Go release to read historical data. Use a private directory and a single writer per database.</p><p>Open the Studio using the URL exposed by the SDK. Webhook and Mini App destinations require explicit local authorization.</p>"
+          "body": "<p>Both engines bind to IPv4 loopback and use synthetic credentials. Keep the SDK configuration private. Optional persistence uses a new database format. Legacy databases are not migrated. Retain the matching release to read historical data. Use a private directory and a single writer per database.</p><p>Open the Studio using the URL exposed by the SDK. Webhook and Mini App destinations require explicit local authorization.</p>"
         }
       ]
     },
@@ -75,12 +75,12 @@
         {
           "id": "engine-migration",
           "title": "Standalone engine status",
-          "body": "<p>The standalone Node.js engine uses a new database format. Existing Go databases are not migrated.</p><p><a href=\"/docs/development/\">Development setup</a> · <a href=\"/roadmap/\">Roadmap</a>.</p>"
+          "body": "<p>The standalone Node.js engine uses a new database format. Existing databases from older releases are not migrated.</p><p><a href=\"/docs/development/\">Development setup</a> · <a href=\"/roadmap/\">Roadmap</a>.</p>"
         },
         {
           "id": "release-status",
           "title": "Release status",
-          "body": "<aside class=\"docs-note\"><strong>Registry installation</strong><p>Version 0.2.3 is available on <a href=\"https://www.npmjs.com/package/tg-sandbox/v/0.2.3\">npm</a>. The historical Go-based RC1 uses a different runtime.</p></aside>"
+          "body": "<aside class=\"docs-note\"><strong>Registry installation</strong><p>Version 0.2.3 is available on <a href=\"https://www.npmjs.com/package/tg-sandbox/v/0.2.3\">npm</a>.</p></aside>"
         },
         {
           "id": "requirements",
@@ -90,7 +90,7 @@
         {
           "id": "distribution",
           "title": "Native distribution",
-          "body": "<p>The standalone SDK is distributed through <a href=\"https://www.npmjs.com/package/tg-sandbox\">npm</a>. Registry versions and historical Go-based RC1 packages have different runtime requirements.</p>"
+          "body": "<p>The standalone SDK is distributed through <a href=\"https://www.npmjs.com/package/tg-sandbox\">npm</a>.</p>"
         },
         {
           "id": "available-now",
@@ -120,12 +120,12 @@
         {
           "id": "engine-migration",
           "title": "Standalone engine status",
-          "body": "<p>The standalone Python engine uses a new database format. Existing Go databases are not migrated.</p><p><a href=\"/docs/development/\">Development setup</a> · <a href=\"/roadmap/\">Roadmap</a>.</p>"
+          "body": "<p>The standalone Python engine uses a new database format. Existing databases from older releases are not migrated.</p><p><a href=\"/docs/development/\">Development setup</a> · <a href=\"/roadmap/\">Roadmap</a>.</p>"
         },
         {
           "id": "release-status",
           "title": "Release status",
-          "body": "<aside class=\"docs-note\"><strong>Registry installation</strong><p>Version 0.2.3 is available on <a href=\"https://pypi.org/project/tg-sandbox/0.2.3/\">PyPI</a>. The historical Go-based RC1 uses a different runtime.</p></aside>"
+          "body": "<aside class=\"docs-note\"><strong>Registry installation</strong><p>Version 0.2.3 is available on <a href=\"https://pypi.org/project/tg-sandbox/0.2.3/\">PyPI</a>.</p></aside>"
         },
         {
           "id": "requirements",
@@ -135,7 +135,7 @@
         {
           "id": "distribution",
           "title": "Native distribution",
-          "body": "<p>The standalone SDK is distributed through <a href=\"https://pypi.org/project/tg-sandbox/\">PyPI</a>. Registry versions and historical Go-based RC1 packages have different runtime requirements.</p>"
+          "body": "<p>The standalone SDK is distributed through <a href=\"https://pypi.org/project/tg-sandbox/\">PyPI</a>.</p>"
         },
         {
           "id": "available-now",
@@ -385,12 +385,12 @@
         {
           "id": "architecture",
           "title": "Standalone engines and shared contract",
-          "body": "<p>Independent Node.js and Python engines serve the shared HTTP Bot API subset and separate authenticated Control API. Each includes the local Studio and optional SQLite persistence. Shared contracts check behavior across engines; the historical Go implementation is no longer the current runtime.</p>"
+          "body": "<p>Independent Node.js and Python engines serve the shared HTTP Bot API subset and separate authenticated Control API. Each includes the local Studio and optional SQLite persistence. Shared contracts check behavior across engines; the current engines are independent implementations.</p>"
         },
         {
           "id": "bot-api",
           "title": "Bot API wire contract",
-          "body": "<div class=\"docs-table\"><table><thead><tr><th>Route / method</th><th>Status</th></tr></thead><tbody><tr><td>/bot{token}/{method}</td><td>Bounded supported method subset</td></tr><tr><td>/file/bot{token}/{path}</td><td>Supported local media downloads</td></tr><tr><td>Shared HTTP contract scenarios</td><td>Run against both standalone engines</td></tr><tr><td>Selected framework and feature scenarios</td><td>See versioned evidence and limits</td></tr></tbody></table></div><p>This is not full Bot API parity; coverage applies to the implemented methods and tested scenarios. Never send real tokens.</p>"
+          "body": "<div class=\"docs-table\"><table><thead><tr><th>Route / method</th><th>Status</th></tr></thead><tbody><tr><td>/bot{token}/{method}</td><td>Supported method subset</td></tr><tr><td>/file/bot{token}/{path}</td><td>Supported local media downloads</td></tr><tr><td>getMe · getUpdates · sendMessage</td><td>Tested</td></tr><tr><td>Other methods</td><td>See coverage and explicit limits</td></tr></tbody></table></div><p>Never send real tokens.</p>"
         },
         {
           "id": "control-api",
@@ -446,7 +446,7 @@
         {
           "id": "not-installable",
           "title": "Local source install or historical registry package?",
-          "body": "<aside class=\"docs-note\"><strong>Check the package version</strong><p>Use the <a href=\"/docs/installation/node/\">Node.js</a> or <a href=\"/docs/installation/python/\">Python</a> installation guide. Historical RC1 packages use the Go runtime.</p></aside><p>Follow the <a href=\"https://github.com/js-senpai/tg-sandbox\">repository</a> for verified releases.</p>"
+          "body": "<aside class=\"docs-note\"><strong>Check the package version</strong><p>Use the <a href=\"/docs/installation/node/\">Node.js</a> or <a href=\"/docs/installation/python/\">Python</a> installation guide.</p></aside><p>Follow the <a href=\"https://github.com/js-senpai/tg-sandbox\">repository</a> for verified releases.</p>"
         },
         {
           "id": "connection",

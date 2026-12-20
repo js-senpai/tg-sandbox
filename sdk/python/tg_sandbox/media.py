@@ -12,6 +12,73 @@ from email.parser import BytesParser
 from email.policy import default as email_policy
 
 from .engine import ApiError, bad, clone, integer
+from .formatting import format_text, assign
+
+
+MEDIA_METHODS = {
+    "sendDocument": "document", "sendPhoto": "photo", "sendVideo": "video",
+    "sendAudio": "audio", "sendVoice": "voice", "sendAnimation": "animation",
+    "sendVideoNote": "video_note", "sendSticker": "sticker",
+}
+MEDIA_FIELDS = {
+    "video": {"duration", "width", "height"}, "audio": {"duration", "performer", "title"},
+    "voice": {"duration"}, "animation": {"duration", "width", "height"},
+    "video_note": {"duration", "length"}, "sticker": {"emoji"},
+}
+
+
+def typed_mime(kind, data):
+    signatures = {
+        "mp4": len(data) >= 8 and data[4:8] == b"ftyp",
+        "webm": data.startswith(b"\x1a\x45\xdf\xa3"),
+        "mp3": data.startswith(b"ID3") or len(data) >= 2 and data[0] == 255 and data[1] & 224 == 224,
+        "ogg": data.startswith(b"OggS"),
+        "gif": data.startswith((b"GIF87a", b"GIF89a")),
+        "webp": len(data) >= 12 and data.startswith(b"RIFF") and data[8:12] == b"WEBP",
+        "png": data.startswith(b"\x89PNG\r\n\x1a\n"),
+        "tgs": data.startswith(b"\x1f\x8b"),
+    }
+    supported = {
+        "video": {"mp4": "video/mp4", "webm": "video/webm"},
+        "audio": {"mp3": "audio/mpeg", "mp4": "audio/mp4"},
+        "voice": {"ogg": "audio/ogg", "mp3": "audio/mpeg", "mp4": "audio/mp4"},
+        "animation": {"gif": "image/gif", "mp4": "video/mp4"},
+        "video_note": {"mp4": "video/mp4"},
+        "sticker": {"webp": "image/webp", "png": "image/png", "tgs": "application/x-tgsticker", "webm": "video/webm"},
+    }
+    for signature, mime in supported[kind].items():
+        if signatures[signature]:
+            return mime
+    bad("unsupported local media signature")
+
+
+def typed_media(kind, metadata, params):
+    result = clone(metadata)
+    for key in sorted(MEDIA_FIELDS[kind]):
+        if key in ("title", "performer", "emoji"):
+            if key in params:
+                value = params[key]
+                if not isinstance(value, str) or len(value) > 256:
+                    bad("invalid media metadata")
+                result[key] = value
+        else:
+            value = integer(params.get(key, 0))
+            if not 0 <= value <= 2147483647:
+                bad("invalid media metadata")
+            result[key] = value
+    if kind == "sticker":
+        result.update(type="regular", width=0, height=0,
+                      is_animated=metadata["mime_type"] == "application/x-tgsticker",
+                      is_video=metadata["mime_type"] == "video/webm")
+    if kind in ("voice", "video_note", "sticker"):
+        result.pop("file_name", None)
+    if kind in ("video_note", "sticker"):
+        result.pop("mime_type", None)
+    return result
+
+
+def stored_kind(stored):
+    return stored.get("kind", "photo" if stored["photo"] else "document")
 
 
 def parse_multipart(content_type, raw):
@@ -87,7 +154,7 @@ def photo_size(data):
     bad("invalid or unsupported photo")
 
 
-def store_file(engine, kind, filename, data):
+def store_file(engine, kind, filename, data, params=None):
     if (not isinstance(filename, str) or filename in ("", ".", "..") or len(filename.encode()) > 255
             or any(c in "/\\:" or ord(c) < 32 or ord(c) == 127 for c in filename)):
         bad("invalid document name")
@@ -103,11 +170,17 @@ def store_file(engine, kind, filename, data):
         photo = {"file_id": file_id, "file_unique_id": unique, "width": width, "height": height, "file_size": len(data)}
     mime = ("image/png" if data.startswith(b"\x89PNG\r\n\x1a\n") else "image/jpeg" if data.startswith(b"\xff\xd8")
             else "text/plain; charset=utf-8" if all(c in (9, 10, 13) or c >= 32 for c in data[:512]) else "application/octet-stream")
+    if kind in MEDIA_FIELDS:
+        mime = typed_mime(kind, data)
+        file_id = "sandbox-doc-" + hashlib.sha256(f"{kind}:{bot}:{unique}:{filename}".encode()).hexdigest()
     meta = {"file_id": file_id, "file_unique_id": unique, "file_name": filename, "mime_type": mime, "file_size": len(data)}
     files = engine.state["documents"]
     if file_id not in files and (len(files) >= 256 or sum(v["metadata"]["file_size"] for v in files.values()) + len(data) > 8 * 1024 * 1024):
         raise ApiError(429, "Sandbox document capacity reached")
-    files[file_id] = {"metadata": meta, "data": base64.b64encode(data).decode(), "photo": photo}
+    record = {"metadata": meta, "data": base64.b64encode(data).decode(), "photo": photo}
+    if kind in MEDIA_FIELDS:
+        record.update(kind=kind, typed=typed_media(kind, meta, params or {}))
+    files[file_id] = record
     return files[file_id]
 
 
@@ -115,10 +188,11 @@ def send_one(engine, kind, p, incoming=False, enqueue=True):
     files = p.get("__files", {})
     field = "user_id" if incoming else "chat_id"
     uid = integer(p.get(field, 100001 if incoming else 0))
-    if set(p) - {field, "caption", kind, "__files"}:
+    caption_fields = {"caption", "caption_entities", "parse_mode"} if kind not in ("video_note", "sticker") else set()
+    if set(p) - ({field, kind, "__files"} | caption_fields | MEDIA_FIELDS.get(kind, set())):
         bad("unsupported document parameter")
-    caption = p.get("caption", "")
-    if not isinstance(caption, str) or len(caption) > 1024 or uid < 1:
+    caption, entities = format_text(p, "caption", caption=True)
+    if uid < 1:
         bad("invalid document caption or chat")
     account = engine.state["accounts"].get(str(uid))
     if not account:
@@ -131,12 +205,12 @@ def send_one(engine, kind, p, incoming=False, enqueue=True):
         if len(files) != 1 or part not in files:
             bad("invalid document source")
         filename, data = files[part]
-        stored = store_file(engine, kind, filename, data)
+        stored = store_file(engine, kind, filename, data, p)
     else:
         if incoming:
             bad("invalid document source")
         stored = engine.state["documents"].get(p.get(kind))
-        if not stored or bool(stored["photo"]) != (kind == "photo"):
+        if not stored or stored_kind(stored) != kind:
             bad("unknown or mismatched media file_id")
     if incoming:
         account["started"] = True
@@ -145,10 +219,15 @@ def send_one(engine, kind, p, incoming=False, enqueue=True):
     msg.pop("text", None)
     if stored["photo"]:
         msg["photo"] = [clone(stored["photo"])]
+    elif kind in MEDIA_FIELDS:
+        msg[kind] = clone(stored["typed"])
+        if kind == "animation":
+            msg["document"] = clone(stored["metadata"])
     else:
         msg["document"] = clone(stored["metadata"])
     if caption:
         msg["caption"] = caption
+    assign(msg, entities, "caption_entities")
     if incoming and enqueue:
         engine.enqueue("message", msg)
     return msg
@@ -166,8 +245,10 @@ def media_group(engine, p, incoming):
         items = load_wire_json(items)
     if not isinstance(items, list) or not 2 <= len(items) <= 10:
         bad("invalid media group")
-    types = {item.get("type") for item in items if isinstance(item, dict)}
-    if len(types) != 1 or not types <= {"photo", "document"}:
+    if any(not isinstance(item, dict) or not isinstance(item.get("type"), str) for item in items):
+        bad("invalid media group")
+    types = {item["type"] for item in items}
+    if not (types <= {"photo", "video"} or types in ({"audio"}, {"document"})):
         bad("invalid media group")
     before = clone(engine.state)
     results = []
@@ -178,8 +259,9 @@ def media_group(engine, p, incoming):
             files = p.get("__files", {})
             part = ref[9:] if isinstance(ref, str) and ref.startswith("attach://") else None
             args = {"user_id" if incoming else "chat_id": p.get("user_id" if incoming else "chat_id", 100001)}
-            if "caption" in item:
-                args["caption"] = item["caption"]
+            for key in {"caption", "caption_entities", "parse_mode"} | MEDIA_FIELDS.get(kind, set()):
+                if key in item:
+                    args[key] = item[key]
             if part is not None and part in files:
                 args["__files"] = {kind: files[part]}
             elif not incoming and part is None:
@@ -208,23 +290,24 @@ def media_bot(engine, method, p):
         return {k: meta[k] for k in ("file_id", "file_unique_id", "file_size")} | {"file_path": folder + "/" + meta["file_id"]}
     if method == "editMessageCaption":
         uid, mid = integer(p.get("chat_id", 0)), integer(p.get("message_id", 0))
-        caption = p.get("caption", "")
-        if set(p) - {"chat_id", "message_id", "caption"} or not isinstance(caption, str) or len(caption) > 1024:
+        caption, entities = format_text(p, "caption", caption=True)
+        if set(p) - {"chat_id", "message_id", "caption", "caption_entities", "parse_mode"}:
             bad("invalid caption")
         msg = next((m for m in engine.state["messages"] if m["message_id"] == mid and m["chat"]["id"] == uid), None)
-        if not msg or not msg["from"]["is_bot"] or not ("document" in msg or "photo" in msg):
+        if not msg or not msg["from"]["is_bot"] or not any(kind in msg for kind in ("document", "photo", "video", "audio", "voice", "animation")):
             bad("caption cannot be edited")
-        if msg.get("caption", "") == caption:
+        if msg.get("caption", "") == caption and msg.get("caption_entities", []) == entities:
             bad("message is not modified")
         if caption:
             msg["caption"] = caption
         else:
             msg.pop("caption", None)
+        assign(msg, entities, "caption_entities")
         msg["edit_date"] = int(time.time())
         return msg
     if method == "sendMediaGroup":
         return media_group(engine, p, False)
-    return send_one(engine, "photo" if method == "sendPhoto" else "document", p)
+    return send_one(engine, MEDIA_METHODS[method], p)
 
 
 def download(root, path, query):
