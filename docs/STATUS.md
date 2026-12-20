@@ -1,8 +1,8 @@
 # Current project state
 
-## 0.3.0 release candidate — 2026-12-20
+## Published 0.3.0 SDKs — 2026-12-20
 
-Both engines include expanded message formatting, forwarding and copying, polls, reactions, inline queries and Business edits. Local verification passed 55 Node tests, 64 Python tests, 47 shared contract tests per engine and 41 site tests. The method inventory recognizes 65 of 194 documented methods; full Bot API parity is not established. Live Telegram comparisons remain unverified.
+Both engines include expanded message formatting, forwarding and copying, polls, reactions, inline queries and Business edits. Local verification passed 55 Node tests, 64 Python tests, 48 shared contract tests per engine and 41 site tests. The method inventory recognizes 65 of 194 documented methods; full Bot API parity is not established. Live Telegram comparisons remain unverified. Both packages were published from `e38a3e27d371305ddec3b74cdd62b57c4265f0bf`; [release run](https://github.com/js-senpai/tg-sandbox/actions/runs/50674741105) passed builds, tag creation, publication and clean registry installations. All four [main engine checks](https://github.com/js-senpai/tg-sandbox/actions/runs/50674431062) passed.
 
 ## Telegram behavior corrections — 2026-12-20
 
