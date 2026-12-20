@@ -14,6 +14,16 @@ class TelegramConformance(unittest.TestCase):
     bot = test_advanced.AdvancedContract.bot
     user = test_advanced.AdvancedContract.user
 
+    def test_default_webhook_update_types_and_missing_text_error(self):
+        kinds = self.bot("getWebhookInfo")["allowed_updates"]
+        for kind in ("poll", "poll_answer", "inline_query"):
+            self.assertIn(kind, kinds)
+        for kind in ("chat_member", "message_reaction", "message_reaction_count"):
+            self.assertNotIn(kind, kinds)
+        status, result = self.request("/bot" + self.config["bot_token"] + "/sendMessage", {})
+        self.assertEqual(status, 400)
+        self.assertEqual(result["description"], "Bad Request: invalid message entities or parse mode")
+
     def test_text_formatting_and_explicit_entities(self):
         data = {"chat_id": 100001}
         msg = self.bot("sendMessage", {**data, "parse_mode": "HTML",

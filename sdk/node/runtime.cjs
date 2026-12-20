@@ -57,7 +57,7 @@ function formatted(q,key='text'){
   const result=format(q[key]??(key==='caption'?'':undefined),q.parse_mode,q[field]);
   if(key==='text'&&!textOK(result.text)||key==='caption'&&Array.from(result.text).length>1024)bad('invalid formatted text');
   return {...result,entities:result.entities??textEntities(result.text)};
- }catch{bad('invalid text entities')}
+ }catch{bad('invalid message entities or parse mode')}
 }
 function applyFormatted(m,result,key='text'){
  const field=key==='caption'?'caption_entities':'entities';
