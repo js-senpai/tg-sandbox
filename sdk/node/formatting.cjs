@@ -33,9 +33,10 @@ function html(input){
    if(active.type&&text.length>active.offset){delete active.tag;active.length=text.length-active.offset;entities.push(active)}
    continue;
   }
-  const open=/^<([a-z-]+)([^>]*)>$/i.exec(value);
-  if(!open)formatError();
-  const tag=open[1].toLowerCase(),attrs=open[2].trim();
+  if(!value.endsWith('>'))formatError();
+  let end=1;while(end<value.length-1&&/[a-z-]/i.test(value[end]))end++;
+  if(end===1)formatError();
+  const tag=value.slice(1,end).toLowerCase(),attrs=value.slice(end,-1).trim();
   if(!Object.hasOwn(styles,tag))formatError();
   const entity={tag,type:styles[tag],offset:text.length};
   const attr=(key)=>new RegExp('^'+key+'\\s*=\\s*("([^"]*)"|\'([^\']*)\')$','i').exec(attrs);

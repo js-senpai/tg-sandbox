@@ -47,6 +47,10 @@ class TelegramConformance(unittest.TestCase):
         self.bot("sendMessage", {**data, "text": "😀 text",
                                   "entities": [{"type": "bold", "offset": 1, "length": 1}]}, 400)
 
+    def test_long_invalid_html_tag_is_rejected(self):
+        self.bot("sendMessage", {"chat_id": 100001, "parse_mode": "HTML",
+                                 "text": "<" + "a" * 10000 + "!>"}, 400)
+
     def test_formatting_nesting_and_blockquotes(self):
         data = {"chat_id": 100001}
         nested = self.bot("sendMessage", {**data, "parse_mode": "HTML",
