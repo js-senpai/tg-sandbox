@@ -49,7 +49,7 @@ function create(ctx){
    if(!p.miniAppAllowed||q.url!==p.miniAppAllowed)fail(403,'Forbidden: Mini App destination is not authorized');
    const a=account(p,q.user_id);if(a.blocked)fail(403,'Forbidden: virtual user has blocked bot');
    const items=p.miniAppStorage[q.user_id]??={};
-   if(q.operation==='get')return Object.fromEntries(q.keys.map(k=>[k,items[k]??'']));
+   if(q.operation==='get')return Object.fromEntries(q.keys.filter(k=>Object.hasOwn(items,k)).map(k=>[k,items[k]]));
    if(q.operation==='get_keys')return Object.keys(items).sort();
    if(q.operation==='remove'){for(const k of q.keys)delete items[k];return true}
    if(!Object.hasOwn(items,q.key)&&Object.keys(items).length>=1024)fail(429,'Sandbox CloudStorage key capacity reached');

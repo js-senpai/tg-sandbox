@@ -1,8 +1,22 @@
 # TG Sandbox — canonical handoff
 
+## 0.3.0 release preparation — 2026-12-20
+
+The Node.js and Python SDK manifests are prepared for 0.3.0. Local suites and shared contracts pass. Full Telegram Bot API parity remains open: 65 of 194 documented methods are recognized, and recognition does not establish complete behavioral parity. Release publication requires the protected-main workflow.
+
 ## Telegram behavior corrections — 2026-12-20
 
 Local work on `codex/remove-go-site-mentions` from `e538730`: both engines now generate HTTP(S) URL entities in text messages, inherit Business owner activation across linked bot memberships and normalize case-insensitive Bot API method names. See the [execution plan](plans/2026-12-20-telegram-behavior.md) for current verification and remaining coverage gaps. No package publication or deployment performed.
+
+## Published SDKs 0.2.3 — 2026-12-19
+
+Both packages were published from protected `main` at `f7cdbecef191c664ec3f94f9973d792376ced59a` by `release-all` run [50493888273](https://github.com/js-senpai/tg-sandbox/actions/runs/50493888273). Builds, shared contracts, installed-package smokes, immutable tags, npm/PyPI publication, registry descriptions and clean public installs all passed. Tags `node-v0.2.3` and `python-v0.2.3` point at that commit. [npm 0.2.3](https://www.npmjs.com/package/tg-sandbox/v/0.2.3) · [PyPI 0.2.3](https://pypi.org/project/tg-sandbox/0.2.3/).
+
+## Persistent token fix — 0.2.3
+
+The owner corrected the earlier BUG-1 decision: token rotation remains expected for non-persistent starts, while a database-backed world retains root and additional bot tokens across restart. The fix merged in PR #25; all four PR and post-merge workflow categories passed. The `release-all` run passed both builds, contracts, trusted publication, registry descriptions, and clean public installs. No site deployment was requested. See the [bug-fix plan](plans/2026-12-19-persistent-token-fix.md) and [release plan](plans/2026-12-19-release-0.2.3.md).
+
+The audit fixes merged through PR #22 at `4456566e922b701ee192bbb3c17eb504b328c178`; all four PR and four post-merge workflows passed. Version preparation merged through PR #23. The uploaded audit remains in `attachments/` and is not part of source changes. See [QA execution plan](plans/2026-12-19-qa-audit-fixes.md), [0.2.2 release plan](plans/2026-12-19-release-0.2.2.md), and [0.2.3 release plan](plans/2026-12-19-release-0.2.3.md).
 
 ## Published SDKs
 

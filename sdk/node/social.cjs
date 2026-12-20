@@ -21,10 +21,10 @@ function create(ctx) {
    }
   }
  }
- function fields(q,allowed,required=[]) {
-  if(!q||typeof q!=='object'||Array.isArray(q)||!only(q,allowed)||required.some(k=>!Object.hasOwn(q,k)))bad('invalid business parameters');
+ function fields(q,allowed,required=[],message='invalid group parameters') {
+  if(!q||typeof q!=='object'||Array.isArray(q)||!only(q,allowed)||required.some(k=>!Object.hasOwn(q,k)))bad(message);
  }
- function bool(v){if(typeof v!=='boolean')bad('invalid business parameters');return v}
+ function bool(v,message='invalid group parameters'){if(typeof v!=='boolean')bad(message);return v}
  function cid(b,id){const c=Object.values(b.connections).find(c=>c.id===id);if(!c)bad('business connection not found');return c}
  const key=(id,uid)=>id+':'+uid;
  const now=b=>b.clock||time();
@@ -48,7 +48,7 @@ function create(ctx) {
     case 'business/chats':return Object.values(b.chats).sort((a,b)=>a.business_connection_id.localeCompare(b.business_connection_id)||a.chat_id-b.chat_id);
     case 'business/clock':return {unix_time:now(b)};
     case 'business/messages':case 'business/reads':{
-     fields(q,['business_connection_id'],['business_connection_id']);const c=cid(b,q.business_connection_id);
+     fields(q,['business_connection_id'],['business_connection_id'],'invalid business parameters');const c=cid(b,q.business_connection_id);
      const list=b.messages.filter(m=>m.business_connection_id===c.id);
      return route.endsWith('messages')?list:list.filter(m=>b.reads.includes(m.message_id)).map(m=>m.message_id).sort((a,b)=>a-b);
     }
@@ -58,14 +58,14 @@ function create(ctx) {
   if(method!=='POST')fail(405,'Method not allowed');
   switch(route){
    case 'business/eligibility':{
-    fields(q,['enabled'],['enabled']);const enabled=bool(q.enabled);
+    fields(q,['enabled'],['enabled'],'invalid business parameters');const enabled=bool(q.enabled,'invalid business parameters');
     const ids=Object.keys(b.connections).filter(id=>b.connections[id].is_enabled&&!enabled).map(Number);
     for(let i=0;i<ids.length;i++)queue(p,'business_connection');
     if(p.allowed.business_connection!==false&&p.updates.length+ids.length>10000)fail(429,'Sandbox update capacity reached');
     b.eligible=enabled;disable(p,b,ids);return {enabled};
    }
    case 'business/accounts':{
-    fields(q,['user_id','enabled'],['user_id','enabled']);const uid=number(q.user_id),enabled=bool(q.enabled);
+    fields(q,['user_id','enabled'],['user_id','enabled'],'invalid business parameters');const uid=number(q.user_id),enabled=bool(q.enabled,'invalid business parameters');
     const a=p.accounts[uid];if(!a)bad('user not found');
     const members=a.shared_identity?Object.values(getStates()).filter(v=>v.accounts[uid]?.shared_identity):[p];
     for(const v of members)if(!enabled&&business(v).connections[uid]?.is_enabled)queue(v,'business_connection');
@@ -73,11 +73,11 @@ function create(ctx) {
     return {user_id:uid,enabled};
    }
    case 'business/connections':{
-    fields(q,['user_id','is_enabled','rights'],['user_id','is_enabled']);
-    const uid=number(q.user_id),enabled=bool(q.is_enabled),a=p.accounts[uid];if(!a)bad('user not found');
+    fields(q,['user_id','is_enabled','rights'],['user_id','is_enabled'],'invalid business parameters');
+    const uid=number(q.user_id),enabled=bool(q.is_enabled,'invalid business parameters'),a=p.accounts[uid];if(!a)bad('user not found');
     if(enabled&&(!b.eligible||!b.owners[uid]))fail(403,'Forbidden: business connection not enabled by owner or bot');
     const old=b.connections[uid];if(!old&&!enabled)bad('business connection not found');
-    if(q.rights!==undefined){fields(q.rights,rightsKeys);for(const v of Object.values(q.rights))bool(v)}
+    if(q.rights!==undefined){fields(q.rights,rightsKeys,[],'invalid business parameters');for(const v of Object.values(q.rights))bool(v,'invalid business parameters')}
     const c=old?clone(old):{id:'sandbox-business-'+p.bot.id+'-'+uid,user:clone(a.user),user_chat_id:uid,date:time(),rights:{}};
     c.is_enabled=enabled;
     if(q.rights!==undefined)c.rights=Object.fromEntries(Object.entries(q.rights).filter(([,v])=>v));
@@ -85,8 +85,8 @@ function create(ctx) {
     return c;
    }
    case 'business/chats':{
-    fields(q,['business_connection_id','chat_id','enabled'],['business_connection_id','chat_id','enabled']);
-    const c=cid(b,q.business_connection_id),uid=number(q.chat_id),enabled=bool(q.enabled);
+    fields(q,['business_connection_id','chat_id','enabled'],['business_connection_id','chat_id','enabled'],'invalid business parameters');
+    const c=cid(b,q.business_connection_id),uid=number(q.chat_id),enabled=bool(q.enabled,'invalid business parameters');
     if(!p.accounts[uid]||uid===c.user_chat_id)bad('business connection or chat not found');
     if(enabled&&!c.is_enabled)fail(403,'Forbidden: business connection disabled');
     const k=key(c.id,uid);let ch=b.chats[k];
@@ -95,12 +95,12 @@ function create(ctx) {
     ch.enabled=enabled;b.chats[k]=ch;return ch;
    }
    case 'business/clock':{
-    fields(q,['advance_seconds'],['advance_seconds']);const n=number(q.advance_seconds);
+    fields(q,['advance_seconds'],['advance_seconds'],'invalid business parameters');const n=number(q.advance_seconds);
     if(!Number.isSafeInteger(n)||n<=0||n>366*86400||now(b)+n>253402300799)bad('invalid business clock advance');
     b.clock=now(b)+n;return {unix_time:b.clock};
    }
    case 'business/messages':{
-    fields(q,['business_connection_id','chat_id','text'],['business_connection_id','chat_id','text']);
+    fields(q,['business_connection_id','chat_id','text'],['business_connection_id','chat_id','text'],'invalid business parameters');
     if(!textOK(q.text))bad('invalid business message');
     const c=cid(b,q.business_connection_id),uid=number(q.chat_id),a=p.accounts[uid];
     if(!a||uid===c.user_chat_id)bad('business connection or chat not found');
@@ -116,7 +116,7 @@ function create(ctx) {
   }
  }
  function edit(p,b,q){
-  const keys=['business_connection_id','chat_id','message_id','text'];fields(q,keys,keys);
+  const keys=['business_connection_id','chat_id','message_id','text'];fields(q,keys,keys,'invalid business parameters');
   const c=cid(b,q.business_connection_id),uid=number(q.chat_id),m=find(b,c,number(q.message_id));
   if(m.chat.id!==uid||!textOK(q.text))bad('invalid business edit');
   if(!active(b,c,uid)||m.sender_business_bot)fail(403,'Forbidden: business edit not permitted');
@@ -125,7 +125,7 @@ function create(ctx) {
   emit(p,'edited_business_message',m);return m;
  }
  function del(p,b,q,fixture){
-  const keys=['business_connection_id','message_ids',...(fixture?['chat_id']:[])];fields(q,keys,keys);
+  const keys=['business_connection_id','message_ids',...(fixture?['chat_id']:[])];fields(q,keys,keys,'invalid business parameters');
   const c=cid(b,q.business_connection_id);let ids=q.message_ids;
   if(typeof ids==='string'){try{ids=JSON.parse(ids)}catch{bad('invalid business delete parameters')}}
   if(!Array.isArray(ids)||!ids.length||ids.length>100||ids.some(v=>!idOK(v))||new Set(ids).size!==ids.length)bad('invalid business delete parameters');
@@ -143,17 +143,17 @@ function create(ctx) {
  }
  function businessBot(p,method,q){
   const b=business(p);
-  if(method==='getBusinessConnection'){fields(q,['business_connection_id'],['business_connection_id']);return cid(b,q.business_connection_id)}
+  if(method==='getBusinessConnection'){fields(q,['business_connection_id'],['business_connection_id'],'invalid business parameters');return cid(b,q.business_connection_id)}
   if(method==='deleteBusinessMessages')return del(p,b,q,false);
   if(method==='readBusinessMessage'){
-   const keys=['business_connection_id','chat_id','message_id'];fields(q,keys,keys);
+   const keys=['business_connection_id','chat_id','message_id'];fields(q,keys,keys,'invalid business parameters');
    const c=cid(b,q.business_connection_id),uid=number(q.chat_id),m=find(b,c,number(q.message_id));
    if(m.chat.id!==uid)bad('business message not found');
    if(!c.rights.can_read_messages||!active(b,c,uid,true)||m.sender_business_bot)fail(403,'Forbidden: business read not permitted');
    if(!b.reads.includes(m.message_id))b.reads.push(m.message_id);return true;
   }
   const keys=['business_connection_id','chat_id','text',...(method==='editMessageText'?['message_id']:[])];
-  fields(q,[...keys,'parse_mode','entities'],keys);
+  fields(q,[...keys,'parse_mode','entities',...(method==='sendMessage'?['reply_parameters']:[])],keys,'invalid business parameters');
   const c=cid(b,q.business_connection_id),uid=number(q.chat_id),a=p.accounts[uid],result=formatted(q);
   if(!a||uid===c.user_chat_id)bad('invalid business message');
   if(method==='editMessageText'){
@@ -165,14 +165,33 @@ function create(ctx) {
   }
   if(!c.rights.can_reply||!active(b,c,uid,true))fail(403,'Forbidden: business reply not permitted');
   if(b.messages.length>=10000)fail(429,'Sandbox business message capacity reached');
+  let rp=q.reply_parameters;
+  if(typeof rp==='string'){try{rp=JSON.parse(rp)}catch{bad('invalid business reply parameters')}}
+  if(rp!==undefined)fields(rp,['message_id','allow_sending_without_reply'],['message_id'],'invalid business reply parameters');
+  const replyId=rp===undefined?0:number(rp.message_id),allowMissing=rp?.allow_sending_without_reply===true;
+  if(rp!==undefined&&(!Number.isSafeInteger(replyId)||replyId<1||rp.allow_sending_without_reply!==undefined&&typeof rp.allow_sending_without_reply!=='boolean'))bad('invalid business reply parameters');
+  const reply=replyId?b.messages.find(m=>m.business_connection_id===c.id&&m.chat.id===uid&&m.message_id===replyId):undefined;
+  if(replyId&&!reply&&!allowMissing)bad('business message to reply not found');
   const m={message_id:++b.nextMessage,from:clone(p.accounts[c.user_chat_id].user),chat:userChat(a.user),date:now(b),text:result.text,business_connection_id:c.id,sender_business_bot:bot(p)};
+  if(reply){m.reply_to_message=clone(reply);delete m.reply_to_message.reply_to_message}
   applyFormatted(m,result);b.messages.push(m);return m;
  }
  function socialBot(p,method,q){
   if(['getBusinessConnection','readBusinessMessage','deleteBusinessMessages'].includes(method)||['sendMessage','editMessageText'].includes(method)&&Object.hasOwn(q,'business_connection_id'))return businessBot(p,method,q);
   if(method==='deleteMessages'){
    if(Object.keys(q).length!==2)bad('invalid deletion parameters');
-   if(!Number.isSafeInteger(number(q.chat_id))||number(q.chat_id)>=0)bad('invalid group message IDs');
+   const chatId=number(q.chat_id);
+   if(!Number.isSafeInteger(chatId))bad('invalid deletion parameters');
+   if(chatId>0){
+    let ids=q.message_ids;if(typeof ids==='string'){try{ids=JSON.parse(ids)}catch{bad('invalid message IDs')}}
+    if(!Array.isArray(ids)||!ids.length||ids.length>100||ids.some(id=>!idOK(number(id)))||new Set(ids.map(number)).size!==ids.length)bad('invalid message IDs');
+    const a=p.accounts[chatId];if(!a||!a.started)bad('chat not found');
+    const messages=ids.map(id=>p.messages.find(m=>m.chat.id===chatId&&m.message_id===number(id)));
+    if(messages.some(m=>!m))bad('message to delete not found');
+    if(messages.some(m=>Date.now()/1000-m.date>=172800))bad('message cannot be deleted');
+    const selected=new Set(ids.map(number));p.messages=p.messages.filter(m=>m.chat.id!==chatId||!selected.has(m.message_id));return true;
+   }
+   if(chatId===0)bad('invalid group message IDs');
   }
   return groupBot(p,method,q);
  }
@@ -183,7 +202,7 @@ function create(ctx) {
  const groupMethods=new Set(['getChat','getChatMember','getChatMemberCount','getChatAdministrators',
   'banChatMember','unbanChatMember','restrictChatMember','promoteChatMember','setChatPermissions',
   'setChatTitle','setChatDescription','leaveChat']);
- const groupRights=['can_change_info','can_post_messages','can_edit_messages','can_delete_messages','can_restrict_members','can_promote_members'];
+ const groupRights=['can_change_info','can_post_messages','can_edit_messages','can_delete_messages','can_restrict_members','can_promote_members','can_pin_messages'];
  const permissionNames=['can_send_audios','can_send_documents','can_send_photos','can_send_videos','can_send_video_notes',
   'can_send_voice_notes','can_send_polls','can_send_other_messages','can_add_web_page_previews','can_react_to_messages',
   'can_edit_tag','can_change_info','can_invite_users','can_pin_messages','can_manage_topics'];

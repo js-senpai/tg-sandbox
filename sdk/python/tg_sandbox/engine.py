@@ -180,6 +180,7 @@ class LocalEngine:
         self.revision = None
         self.last_payload = None
         self.state = new_state()
+        self.tokens = {"123456": "123456:" + secrets.token_hex(24)}
         if database_path is not None:
             self.db, row = open_database(database_path)
             try:
@@ -188,12 +189,23 @@ class LocalEngine:
                     self.state = json.loads(self.last_payload)
                     if not isinstance(self.state, dict) or "bot" not in self.state or "accounts" not in self.state:
                         raise ValueError("Invalid Python sandbox database state")
+                    credentials = self.state.pop("_credentials", {})
+                    if not isinstance(credentials, dict) or any(
+                            not isinstance(bot_id, str) or not bot_id.isdigit()
+                            or not isinstance(token, str)
+                            or not re.fullmatch(re.escape(bot_id) + r":[a-f0-9]{48}", token)
+                            for bot_id, token in credentials.items()):
+                        raise ValueError("Invalid Python sandbox database credentials")
+                    valid_bot_ids = {"123456", *(str(bot_id) for bot_id in self.state.get("partitions", {}))}
+                    if not set(credentials).issubset(valid_bot_ids):
+                        raise ValueError("Invalid Python sandbox database credentials")
+                    self.tokens.update(credentials)
                     self.state["snapshots"] = {}
                     self.state["faults"] = {}
             except BaseException:
                 self.db.close()
                 raise
-        self.token = "123456:" + secrets.token_hex(24)
+        self.token = self.tokens["123456"]
         self.key = secrets.token_hex(24)
         self.root = self
         self.mini_app_allowed = ""
@@ -375,6 +387,7 @@ class LocalEngine:
             def durable(state):
                 return {k: v for k, v in state.items() if k not in ("snapshots", "faults")}
             payload = {**durable(root.state), "partitions": {str(k): durable(v.state) for k, v in root.partitions.items() if v is not root}}
+            payload["_credentials"] = dict(root.tokens)
             serialized = json.dumps(payload, ensure_ascii=False)
             if serialized == root.last_payload:
                 return
@@ -398,7 +411,7 @@ class LocalEngine:
         child.root = self
         child.state = state
         child.state["bot"]["id"] = bot_id
-        child.token = str(bot_id) + ":" + secrets.token_hex(24)
+        child.token = self.tokens.setdefault(str(bot_id), str(bot_id) + ":" + secrets.token_hex(24))
         child.key = self.key
         child.lock = self.lock
         child.changed = self.changed

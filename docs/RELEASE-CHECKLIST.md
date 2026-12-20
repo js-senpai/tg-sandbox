@@ -1,10 +1,31 @@
 # Release checklist — current gates only
 
-## Published 0.2.1
+## 0.3.0
+
+- [x] Prepare both SDK manifests and run local language, shared contract and site suites.
+- [ ] Merge to protected main and verify hosted checks.
+- [ ] Run release-all and verify both registry installations.
+- [ ] Update release evidence after publication.
+
+## Published 0.2.3
+
+- [x] Merge persistent-token fix PR #25 to protected `main` at `f7cdbecef191c664ec3f94f9973d792376ced59a`; four PR and post-merge workflow categories passed.
+- [x] Publish both standalone packages via protected-main `release-all` run [50493888273](https://github.com/js-senpai/tg-sandbox/actions/runs/50493888273).
+- [x] Verify immutable tags `node-v0.2.3` and `python-v0.2.3` point to the release commit.
+- [x] Verify npm and PyPI descriptions and clean installs from both registries in the release workflow.
+- [x] Refresh repository website source to 0.2.3. No website deployment requested or performed.
+
+## Published 0.2.2
+
+- [x] Publish both standalone SDKs through protected-main `release-all` at `61a4f028d48f1081ca187d9fd06ba7db0f6ad59a`.
+- [x] Verify both builds, shared contracts, installed-package smokes, registry descriptions and public installations in [release run 50457741428](https://github.com/js-senpai/tg-sandbox/actions/runs/50457741428).
+- [x] Verify immutable tags `node-v0.2.2` and `python-v0.2.2` point to the release commit.
+- [ ] Deploy the site refresh and check the public documentation routes.
+
+## Historical 0.2.1 publication
 
 - [x] Publish Node.js and Python 0.2.1 through the release workflow.
 - [x] Verify registry descriptions and clean installations in [release verification](https://github.com/js-senpai/tg-sandbox/actions/runs/50429491145).
-- [ ] Deploy the site refresh and check the public documentation routes.
 
 
 ## Workflow-driven release

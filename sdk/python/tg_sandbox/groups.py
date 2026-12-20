@@ -14,7 +14,7 @@ GROUP_BOT_METHODS = frozenset({
     "setChatPermissions", "setChatTitle", "setChatDescription", "leaveChat",
 })
 _RIGHTS = ("can_change_info", "can_post_messages", "can_edit_messages",
-           "can_delete_messages", "can_restrict_members", "can_promote_members")
+           "can_delete_messages", "can_restrict_members", "can_promote_members", "can_pin_messages")
 _PERMISSIONS = ("can_send_audios", "can_send_documents", "can_send_photos", "can_send_videos",
                 "can_send_video_notes", "can_send_voice_notes", "can_send_polls",
                 "can_send_other_messages", "can_add_web_page_previews", "can_react_to_messages",
@@ -375,6 +375,34 @@ def initial_state():
 def group_bot(engine, method, p):
     with transaction(engine, method not in ("getChat", "getChatMember", "getChatMemberCount", "getChatAdministrators")):
         gid = number(p.get("chat_id"))
+        if method == "deleteMessages" and gid > 0:
+            if set(p) != {"chat_id", "message_ids"}:
+                bad("invalid deletion parameters")
+            ids = p["message_ids"]
+            if isinstance(ids, str):
+                try:
+                    ids = load_wire_json(ids)
+                except ValueError:
+                    bad("invalid message IDs")
+            if not isinstance(ids, list) or not 1 <= len(ids) <= 100:
+                bad("invalid message IDs")
+            ids = [number(value) for value in ids]
+            if min(ids) <= 0 or len(ids) != len(set(ids)):
+                bad("invalid message IDs")
+            account = engine.state["accounts"].get(str(gid))
+            if not account or not account.get("started"):
+                bad("chat not found")
+            matches = [next((m for m in engine.state["messages"]
+                             if m["chat"]["id"] == gid and m["message_id"] == mid), None)
+                       for mid in ids]
+            if any(message is None for message in matches):
+                bad("message to delete not found")
+            if any(int(time.time()) - message["date"] >= 48 * 3600 for message in matches):
+                bad("message cannot be deleted")
+            selected = set(ids)
+            engine.state["messages"] = [m for m in engine.state["messages"]
+                                         if m["chat"]["id"] != gid or m["message_id"] not in selected]
+            return True
         if method == "getChat" and gid > 0:
             if set(p) != {"chat_id"}:
                 bad("invalid chat parameters")
@@ -504,7 +532,7 @@ def group_bot(engine, method, p):
             "promoteChatMember": set(_RIGHTS),
         }.get(method, set())
         if set(p) - allowed:
-            bad("unsupported moderation parameter")
+            bad("invalid group parameters")
         uid = number(p.get("user_id"))
         if number(p.get("until_date")) != 0:
             bad("only permanent moderation is supported")

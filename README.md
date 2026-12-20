@@ -8,10 +8,10 @@ TG Sandbox is an independent local Telegram Bot API simulator and developer tool
 
 ## Standalone SDKs
 
-TG Sandbox provides independent Node.js and Python engines with the same local HTTP contract. Check [npm](https://www.npmjs.com/package/tg-sandbox) and [PyPI](https://pypi.org/project/tg-sandbox/) for published versions. Both packages are published at version 0.2.1.
+TG Sandbox provides independent Node.js and Python engines with the same local HTTP contract. Check [npm](https://www.npmjs.com/package/tg-sandbox) and [PyPI](https://pypi.org/project/tg-sandbox/) for published versions. Both packages are published at version 0.2.2.
 
 ```sh
-npm install tg-sandbox@0.2.1
+npm install tg-sandbox@0.2.2
 ```
 
 ```js
@@ -27,7 +27,7 @@ try {
 ```
 
 ```sh
-python -m pip install tg-sandbox==0.2.1
+python -m pip install tg-sandbox==0.2.2
 ```
 
 ```python

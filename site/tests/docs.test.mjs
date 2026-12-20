@@ -26,7 +26,7 @@ test('registry installation guides distinguish standalone SDKs from historical w
  for(const lang of ['node','python']){
   const page=pages.find(p=>p.path==='/docs/installation/'+lang+'/');
   assert.match(page.title,lang==='node'?/Node\.js/:/Python/);
-  assert.match(page.body,lang==='node'?/npm install tg-sandbox@0\.2\.1/:/pip install tg-sandbox==0\.2\.1/);
+  assert.match(page.body,lang==='node'?/npm install tg-sandbox@0\.2\.3/:/pip install tg-sandbox==0\.2\.3/);
   assert.match(page.body,lang==='node'?/npmjs\.com\/package\/tg-sandbox/:/pypi\.org\/project\/tg-sandbox/);
   assert.match(page.body,/\/path\/to\/tg-sandbox\/sdk\//);
   assert.match(page.body,/historical/i);

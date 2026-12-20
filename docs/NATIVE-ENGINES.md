@@ -39,11 +39,15 @@ Both engines bind to IPv4 loopback and generate synthetic credentials. Keep the 
 
 An optional database path enables persistence in the new versioned format. Each engine owns its format. Do not open a Python database with Node.js, or the reverse. Do not point either engine at a Go database. The first release does not include a Go database importer. Keep the matching Go release to read historical databases. Use a private directory and a single active writer per database. A stale writer fails when it attempts to persist a mutation.
 
+Persistence restores virtual state and each bot's token, so existing Bot API clients remain authenticated after a database-backed restart. Databases created by an older version that did not store credentials receive fresh bot tokens on first open, and retain those tokens on later restarts. The session control key remains process-local; use the current `sandbox.config` when attaching a client.
+
 ## SDK connections and integrations
 
 The owning client starts and stops the engine. `Sandbox.attach(config)` connects to an existing engine and leaves it running when closed. Keep the configuration private because it contains a control key. Scoped clients returned by `forBot` or `for_bot` also leave the engine running.
 
 Use `sandbox.adapters.telegraf()` or `sandbox.adapters.grammy()` as the Node framework options. Python provides `sandbox.adapters.ptb()` and `sandbox.adapters.aiogram()`. The application owns its framework polling loop. Python SDK calls are synchronous and can be used from async applications through `asyncio.to_thread`.
+
+`Sandbox.start()` waits for engine readiness (10 seconds by default). Framework startup is separate: its first `getUpdates` long poll may wait for the requested timeout, up to the supported 50 seconds, before returning. This can look like a pause while the framework is starting; it does not mean the sandbox failed to start.
 
 The package READMEs contain first-test examples. The supported API is a bounded HTTP subset. The engines do not implement MTProto, connect to production Telegram, or process real payments.
 

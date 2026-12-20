@@ -62,7 +62,9 @@ class LocalEngineTests(unittest.TestCase):
             sandbox.allow_mini_app(url)
             self.assertTrue(sandbox.mini_app_storage(100001, url, "set", key="name", value="hello"))
             self.assertEqual(sandbox.mini_app_storage(100001, url, "get", keys=["name", "missing"]),
-                             {"name": "hello", "missing": ""})
+                             {"name": "hello"})
+            self.assertTrue(sandbox.mini_app_storage(100001, url, "remove", keys=["name"]))
+            self.assertEqual(sandbox.mini_app_storage(100001, url, "get", keys=["name"]), {})
             launch = sandbox.mini_app_launch(100001, url, auth_date=123)
             self.assertIn("hash=", launch["init_data"])
             self.assertEqual(launch["platform"], "web")

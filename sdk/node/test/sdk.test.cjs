@@ -3,6 +3,7 @@ const assert=require('node:assert/strict');
 const {Sandbox}=require('../index.cjs');
 test('owned process, attached client, actual bot reply and isolation',async()=>{
  const a=await Sandbox.start();
+ const firstToken=a.token;
  try{
   const b=await Sandbox.attach(a.config);
   try{
@@ -20,7 +21,7 @@ test('owned process, attached client, actual bot reply and isolation',async()=>{
   }finally{await b.stop()}
   assert.equal((await a.messages()).length,2);
   const c=await Sandbox.start();
-  try{assert.deepEqual(await c.messages(),[])}finally{await c.stop()}
+  try{assert.notEqual(c.token,firstToken);assert.deepEqual(await c.messages(),[])}finally{await c.stop()}
  }finally{await a.stop();await a.stop()}
  await assert.rejects(a.messages());
 });
@@ -52,7 +53,8 @@ test('persistent history and queue survive owned process restart',async()=>{
   await s.botApi('sendMessage',{chat_id:100001,text:'Saved'});
   await s.stop();
   s=await Sandbox.start({databasePath});
-  assert.notEqual(s.token,oldToken);
+  assert.equal(s.token,oldToken);
+  assert.equal((await fetch(s.apiRoot+'/bot'+oldToken+'/getMe')).status,200);
   assert.deepEqual((await s.messages()).map(m=>m.text),['/start','Saved']);
   assert.equal((await s.botApi('getUpdates'))[0].message.text,'/start');
   await s.botApi('getUpdates',{offset:2});
@@ -60,6 +62,42 @@ test('persistent history and queue survive owned process restart',async()=>{
   s=await Sandbox.start({databasePath});
   assert.deepEqual(await s.botApi('getUpdates'),[]);
  }finally{if(s)await s.stop();await fs.rm(dir,{recursive:true,force:true})}
+});
+
+test('legacy persistent database mints a token once and then retains it',async()=>{
+ const fs=require('node:fs/promises'),os=require('node:os'),path=require('node:path');
+ const {DatabaseSync}=require('node:sqlite');
+ const dir=await fs.mkdtemp(path.join(os.tmpdir(),'tg-legacy-token-'));
+ const databasePath=path.join(dir,'sandbox.sqlite');let s;
+ try{
+  s=await Sandbox.start({databasePath});await s.stop();
+  const db=new DatabaseSync(databasePath);
+  const payload=JSON.parse(db.prepare('SELECT payload FROM sandbox_state WHERE id=1').get().payload);
+  delete payload._credentials;
+  db.prepare('UPDATE sandbox_state SET payload=? WHERE id=1').run(JSON.stringify(payload));db.close();
+  s=await Sandbox.start({databasePath});const firstToken=s.token;await s.stop();
+  s=await Sandbox.start({databasePath});assert.equal(s.token,firstToken);
+ }finally{if(s)await s.stop();await fs.rm(dir,{recursive:true,force:true})}
+});
+
+test('Bot API errors preserve wire code, description, status, and retry delay',async()=>{
+ const s=await Sandbox.start();
+ try{
+  await assert.rejects(s.botApi('getUpdates',{timeout:51}),e=>{
+   assert.equal(e.status,400);
+   assert.equal(e.error_code,400);
+   assert.match(e.description,/timeout/i);
+   return true;
+  });
+  await s.setFault({method:'sendMessage',kind:'rate_limit',count:1,retry_after:3});
+  await assert.rejects(s.botApi('sendMessage',{chat_id:100001,text:'limited'}),e=>{
+   assert.equal(e.status,429);
+   assert.equal(e.error_code,429);
+   assert.match(e.description,/retry after/i);
+   assert.equal(e.retryAfter,3);
+   return true;
+  });
+ }finally{await s.stop()}
 });
 
 test('virtual accounts, private histories and blocked state through SDK',async()=>{
@@ -117,7 +155,8 @@ test('multiple bot clients isolate updates and persist independently',async()=>{
   await bot.stop();assert.equal((await root.listBots()).length,2);
   await root.stop();root=await Sandbox.start({databasePath});
   const restored=await root.forBot(id);
-  assert.notEqual(restored.token,token);
+  assert.equal(restored.token,token);
+  assert.equal((await fetch(root.apiRoot+'/bot'+token+'/getMe')).status,200);
   assert.deepEqual((await restored.messages()).map(m=>m.text),['child']);
   assert.deepEqual((await root.messages()).map(m=>m.text),['root']);
   await restored.stop();
@@ -408,8 +447,11 @@ test('WebApp CloudStorage through native runtime and scoped SDK',async()=>{
    const run=(method,...args)=>new Promise((resolve,reject)=>storage[method](...args,(err,value)=>err?reject(Error(err)):resolve(value)));
    assert.equal(await run('setItem','answer','42'),true);
    assert.equal(await run('getItem','answer'),'42');
-   assert.deepEqual(await child.miniAppStorage(uid,url,{operation:'get',keys:['answer']}),{answer:''});
+   assert.deepEqual(await child.miniAppStorage(uid,url,{operation:'get',keys:['answer']}),{});
    assert.deepEqual(await root.miniAppStorage(uid,url,{operation:'get_keys'}),['answer']);
+   await root.miniAppStorage(uid,url,{operation:'remove',keys:['answer']});
+   assert.deepEqual(await root.miniAppStorage(uid,url,{operation:'get',keys:['answer']}),{});
+   assert.equal(await run('getItem','answer'),'');
    await root.allowMiniApp('');
    await assert.rejects(run('getItem','answer'),/CloudStorage operation failed/);
    host.dispose();

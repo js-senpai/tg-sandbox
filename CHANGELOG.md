@@ -1,10 +1,23 @@
 # Changelog
 
-## Unreleased — Telegram behavior corrections
+## 0.3.0 — 2026-12-20
 
+- Add formatted message and caption handling, Business edits, message forwarding and copying, location and contact messages, polls, reactions and inline query fixtures.
 - Generate plain HTTP(S) URL entities with UTF-16 coordinates in private, group, channel and Business text messages; refresh entities on edits.
 - Preserve account-wide Business owner mode when attaching linked users to child bots and recover missing projections in existing databases and snapshots.
 - Accept case-insensitive Bot API method names, including multipart media calls, while retaining method validation and per-bot authorization.
+
+## 0.2.3 — 2026-12-19
+
+- Preserve each bot's token across SQLite-backed restarts in the Node and Python engines. Existing databases without stored credentials mint tokens once on first open; non-persistent worlds still receive new tokens on each start.
+- Clarify persistence and attachment behavior in SDK and engine documentation.
+
+## 0.2.2 — 2026-12-19
+
+- Preserve Bot API error codes and descriptions in both SDKs, including existing retry metadata.
+- Accept `can_pin_messages`, allow private `deleteMessages`, support Business reply parameters, and use group-specific validation errors.
+- Omit absent Mini App storage keys from host helper results while keeping the browser CloudStorage facade compatible.
+- Clarify persistent credential rotation and Stars cancellation semantics; correct contract-test discovery and update compatibility guidance.
 
 ## Unreleased — published SDK documentation
 

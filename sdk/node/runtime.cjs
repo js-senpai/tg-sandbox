@@ -9,6 +9,11 @@ const {TextDecoder}=require('node:util');
 const {format}=require('./formatting.cjs');
 const clone=x=>structuredClone(x);
 const secret=()=>randomBytes(24).toString('hex');
+function validCredentials(credentials,states){
+ if(!credentials||typeof credentials!=='object'||Array.isArray(credentials))return false;
+ const ids=new Set(Object.keys(states).map(String));
+ return Object.keys(credentials).length<=ids.size&&Object.entries(credentials).every(([id,token])=>ids.has(id)&&typeof token==='string'&&new RegExp('^'+id+':[a-f0-9]{48}$').test(token));
+}
 class Failure extends Error {
  constructor(status,message,extra){super(message);this.status=status;this.extra=extra}
 }
@@ -65,7 +70,7 @@ function partition(id,name='Sandbox Bot',username='sandbox_fixture_bot'){
 }
 function createEngine({databasePath,port=0}={}){
  let states={123456:partition(123456)},db=null,revision=0,closed=false;
- const tokens={123456:'123456:'+secret()},key=secret(), transient={},traces={};
+ const tokens={},key=secret(), transient={},traces={};
  if(databasePath!==undefined){
   if(typeof databasePath!=='string'||!databasePath)throw Error('Invalid database path');
   const filename=path.resolve(databasePath);
@@ -98,7 +103,9 @@ function createEngine({databasePath,port=0}={}){
      catch{throw Error('Unsupported database format')}
      if(!row||row.version!==1||row.revision<0||row.payload_type!=='text')throw Error('Unsupported database format');
      let payload;try{payload=JSON.parse(row.payload)}catch{throw Error('Unsupported database format')}
-     if(!payload||!payload[123456]||Object.keys(payload).length>32)throw Error('Unsupported database format');
+     const credentials=payload?._credentials??{};
+     const state=payload&&typeof payload==='object'?Object.fromEntries(Object.entries(payload).filter(([k])=>k!=='_credentials')):null;
+     if(!state||!state[123456]||Object.keys(state).length>32||!validCredentials(credentials,state))throw Error('Unsupported database format');
     }
    }finally{inspect.close()}
    const after=privateFile(filename);
@@ -108,7 +115,7 @@ function createEngine({databasePath,port=0}={}){
   try{
    db.exec('PRAGMA journal_mode=DELETE; CREATE TABLE IF NOT EXISTS sandbox_state (id INTEGER PRIMARY KEY CHECK(id=1), version INTEGER NOT NULL, revision INTEGER NOT NULL, payload TEXT NOT NULL)');
    const row=db.prepare('SELECT version,revision,payload FROM sandbox_state WHERE id=1').get();
-   if(row){if(row.version!==1||row.revision<0||Buffer.byteLength(row.payload)>67108864)throw Error('Unsupported database version');states=JSON.parse(row.payload);if(!states[123456]||Object.keys(states).length>32)throw Error('Invalid database state');revision=row.revision;}
+   if(row){if(row.version!==1||row.revision<0||Buffer.byteLength(row.payload)>67108864)throw Error('Unsupported database version');const payload=JSON.parse(row.payload);if(!payload||typeof payload!=='object'||Array.isArray(payload))throw Error('Invalid database state');const credentials=payload._credentials??{};states=Object.fromEntries(Object.entries(payload).filter(([k])=>k!=='_credentials'));if(!states[123456]||Object.keys(states).length>32||!validCredentials(credentials,states))throw Error('Invalid database state');Object.assign(tokens,credentials);revision=row.revision;}
    else db.prepare('INSERT INTO sandbox_state VALUES(1,1,0,?)').run(JSON.stringify(states));
   }catch(e){db.close();throw e}
  }
@@ -116,11 +123,12 @@ function createEngine({databasePath,port=0}={}){
   if(!db)return;
   const durable=clone(states);
   for(const p of Object.values(durable)){p.webhook=null;p.webhookAllowed='';p.miniAppAllowed='';p.faults={};p.snapshots={}}
+  durable._credentials=clone(tokens);
   const r=db.prepare('UPDATE sandbox_state SET payload=?, revision=revision+1 WHERE id=1 AND revision=?').run(JSON.stringify(durable),revision);
   if(r.changes!==1)throw Error('Stale database revision');
   revision++;
  }
- function tokenFor(id){return tokens[id]??=(id+':'+secret())}
+ function tokenFor(id){if(!tokens[id]){tokens[id]=id+':'+secret();persist()}return tokens[id]}
  function bot(p,language=''){return {...p.bot,first_name:p.profile['name:'+language]??p.profile['name:']??p.bot.first_name}}
  function enqueue(p,kind,m){
   if(kind==='message'&&!p.messageUpdates||kind==='callback_query'&&!p.callbackUpdates||p.allowed[kind]===false)return;
