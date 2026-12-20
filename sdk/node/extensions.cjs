@@ -2,7 +2,7 @@
 const {createHmac,createHash}=require('node:crypto');
 const {png,jpeg}=require('./photo.cjs');
 function create(ctx){
- const {clone,fail,bad,textOK,nameOK,idOK,number,only,account,message,enqueue,bot,userChat,markup,tokenFor,getStates,control:runControl,persist}=ctx;
+ const {clone,fail,bad,textOK,nameOK,idOK,number,only,account,message,formatted,applyFormatted,enqueue,bot,userChat,markup,tokenFor,getStates,control:runControl,persist}=ctx;
  const activeScenarios=new Set();
  const payments=require('./payments.cjs').create(ctx);
  const social=require('./social.cjs').create(ctx);
@@ -177,16 +177,49 @@ function create(ctx){
   if(!width||!height||width>4096||height>4096||width*height>4000000)bad('invalid or unsupported photo');
   return {width,height};
  }
+ const mediaMethods={sendDocument:'document',sendPhoto:'photo',sendVideo:'video',sendAudio:'audio',sendVoice:'voice',sendAnimation:'animation',sendVideoNote:'video_note',sendSticker:'sticker'};
+ const typedFields={video:['duration','width','height'],audio:['duration','performer','title'],voice:['duration'],animation:['duration','width','height'],video_note:['duration','length'],sticker:['emoji']};
+ function mediaKind(data,kind){
+  const ascii=(start,end)=>data.subarray(start,end).toString('ascii');
+  const mp4=ascii(4,8)==='ftyp',webm=data.subarray(0,4).equals(Buffer.from('1a45dfa3','hex'));
+  const mp3=ascii(0,3)==='ID3'||data[0]===0xff&&(data[1]&0xe0)===0xe0;
+  const gif=['GIF87a','GIF89a'].includes(ascii(0,6)),ogg=ascii(0,4)==='OggS';
+  const webp=ascii(0,4)==='RIFF'&&ascii(8,12)==='WEBP';
+  const png=data.subarray(0,8).equals(Buffer.from('89504e470d0a1a0a','hex'));
+  const tgs=data[0]===0x1f&&data[1]===0x8b;
+  const mime=({video:mp4?'video/mp4':webm?'video/webm':null,
+   audio:mp3?'audio/mpeg':mp4?'audio/mp4':null,voice:ogg?'audio/ogg':mp3?'audio/mpeg':mp4?'audio/mp4':null,
+   animation:gif?'image/gif':mp4?'video/mp4':null,video_note:mp4?'video/mp4':null,
+   sticker:webp?'image/webp':png?'image/png':tgs?'application/x-tgsticker':webm?'video/webm':null})[kind];
+  if(!mime)bad('invalid or unsupported media type');
+  return mime;
+ }
+ function typedMedia(kind,q,data,metadata){
+  const mime=mediaKind(data,kind),out={file_id:metadata.file_id,file_unique_id:metadata.file_unique_id,file_size:metadata.file_size};
+  for(const key of typedFields[kind]){
+   if(['performer','title','emoji'].includes(key)){
+    if(q[key]!==undefined){if(typeof q[key]!=='string'||Array.from(q[key]).length>256)bad('invalid media metadata');out[key]=q[key]}
+   }else{
+    const value=number(q[key]);if(!Number.isSafeInteger(value)||value<0||value>2147483647)bad('invalid media metadata');
+    out[key]=value;
+   }
+  }
+  if(['video','audio','animation'].includes(kind))out.file_name=metadata.file_name;
+  if(!['video_note','sticker'].includes(kind))out.mime_type=mime;
+  if(kind==='sticker')Object.assign(out,{type:'regular',width:0,height:0,is_animated:mime==='application/x-tgsticker',is_video:mime==='video/webm'});
+  return out;
+ }
  function media(p,kind,q,incoming){
-  const allowed=[incoming?'user_id':'chat_id','caption',kind,'_files'];
+  const allowed=[incoming?'user_id':'chat_id',kind,'_files',...(['sticker','video_note'].includes(kind)?[]:['caption','parse_mode','caption_entities']),...(typedFields[kind]??[])];
   if(q.method!==undefined){
-   if(incoming||!q._files||q.method!==(kind==='photo'?'sendPhoto':'sendDocument'))bad('invalid multipart method');
+   if(incoming||!q._files||typeof q.method!=='string'||mediaMethods[Object.keys(mediaMethods).find(method=>method.toLowerCase()===q.method.toLowerCase())]!==kind)bad('invalid multipart method');
    allowed.push('method');
   }
   if(!only(q,allowed))bad('unsupported document parameter');
   const id=number(incoming?q.user_id:q.chat_id,incoming?100001:0),a=account(p,id);
   if(a.blocked||!incoming&&!a.started)fail(403,'Forbidden: virtual chat inaccessible');
-  if(q.caption!==undefined&&(typeof q.caption!=='string'||Array.from(q.caption).length>1024))bad('invalid document caption');
+  const caption=formatted(q,'caption');
+  if(['sticker','video_note'].includes(kind)&&caption.text)bad('unsupported media caption');
   const files=q._files??{},ref=q[kind];let file=Object.hasOwn(files,kind)?files[kind]:undefined,stored;
   if(Object.keys(files).length){
    if(Object.keys(files).length!==1)bad('invalid document upload');
@@ -209,32 +242,39 @@ function create(ctx){
     const dims=photoSize(data);id='sandbox-photo-'+digest('photo:'+p.bot.id+':'+unique);metadata.file_id=id;
     photo={file_id:id,file_unique_id:unique,...dims,file_size:data.length};
    }
-   stored={metadata,data:file.data,...(photo?{photo}:{})};
+   if(Object.hasOwn(typedFields,kind)){
+    id='sandbox-doc-'+digest(kind+':'+p.bot.id+':'+unique+':'+name);
+    metadata.file_id=id;metadata.mime_type=mediaKind(data,kind);
+    stored={metadata,data:file.data,kind,media:typedMedia(kind,q,data,metadata)};
+   }else stored={metadata,data:file.data,...(photo?{photo}:{})};
    if(!p.documents[id]&&(Object.keys(p.documents).length>=256||Object.values(p.documents).reduce((n,d)=>n+Buffer.from(d.data,'base64').length,data.length)>8388608))fail(429,'Sandbox document capacity reached');
   }else{
    stored=typeof ref==='string'&&Object.hasOwn(p.documents,ref)?p.documents[ref]:undefined;
-   if(incoming||!stored||!!stored.photo!==(kind==='photo'))bad('unknown or mismatched media file_id');
+   if(incoming||!stored||(stored.kind??(stored.photo?'photo':'document'))!==kind)bad('unknown or mismatched media file_id');
   }
   p.documents[stored.metadata.file_id]=stored;
   if(incoming)a.started=true;
   const m=message(p,incoming?a.user:bot(p),userChat(a.user));
-  if(stored.photo)m.photo=[clone(stored.photo)];else m.document=clone(stored.metadata);
-  if(q.caption)m.caption=q.caption;
+  if(stored.photo)m.photo=[clone(stored.photo)];else if(stored.kind){m[stored.kind]=clone(stored.media);if(stored.kind==='animation')m.document=clone(stored.metadata)}else m.document=clone(stored.metadata);
+  if(caption.text)applyFormatted(m,caption,'caption');
   if(incoming)enqueue(p,'message',m);
   return m;
  }
  function mediaGroup(p,q,incoming){
   const allowed=[incoming?'user_id':'chat_id','media','_files'];
-  if(q.method!==undefined){if(incoming||!q._files||q.method!=='sendMediaGroup')bad('invalid multipart method');allowed.push('method')}
+  if(q.method!==undefined){if(incoming||!q._files||typeof q.method!=='string'||q.method.toLowerCase()!=='sendmediagroup')bad('invalid multipart method');allowed.push('method')}
   if(!only(q,allowed))bad('unsupported media group parameter');
   let items=q.media;if(typeof items==='string'){try{items=JSON.parse(items)}catch{bad('invalid media group')}}
   if(!Array.isArray(items)||items.length<2||items.length>10)bad('invalid media group');
-  const kind=items[0]?.type,files=q._files??{},used=new Set(),result=[];
-  if(!['photo','document'].includes(kind))bad('invalid media group');
+  const first=items[0]?.type,files=q._files??{},used=new Set(),result=[];
+  const kinds=['photo','video'].includes(first)?['photo','video']:[first];
+  if(!['photo','video','audio','document'].includes(first))bad('invalid media group');
   const group='sandbox-album-'+p.bot.id+'-'+(p.nextMessage+1),updates=p.updates.length;
   for(const item of items){
-   if(!item||item.type!==kind||!only(item,['type','media','caption'])||typeof item.media!=='string')bad('invalid media group');
-   const args={[incoming?'user_id':'chat_id']:incoming?q.user_id:q.chat_id,caption:item.caption};
+   const kind=item?.type;
+   if(!item||!kinds.includes(kind)||!only(item,['type','media','caption','parse_mode','caption_entities',...(typedFields[kind]??[])])||typeof item.media!=='string')bad('invalid media group');
+   const args={[incoming?'user_id':'chat_id']:incoming?q.user_id:q.chat_id,caption:item.caption,parse_mode:item.parse_mode,caption_entities:item.caption_entities};
+   for(const field of typedFields[kind]??[])if(Object.hasOwn(item,field))args[field]=item[field];
    if(item.media.startsWith('attach://')){
     const name=item.media.slice(9);if(!/^[A-Za-z0-9_-]{1,128}$/.test(name)||!files[name])bad('invalid media attachment');
     used.add(name);args._files={[kind]:files[name]};
@@ -246,7 +286,7 @@ function create(ctx){
   return result;
  }
  function botExtended(p,method,q){
-  if(method==='sendDocument'||method==='sendPhoto')return media(p,method==='sendPhoto'?'photo':'document',q,false);
+  if(Object.hasOwn(mediaMethods,method))return media(p,mediaMethods[method],q,false);
   if(method==='sendMediaGroup')return mediaGroup(p,q,false);
   if(method==='getFile'){
    const d=Object.keys(q).length===1&&typeof q.file_id==='string'&&p.documents&&Object.hasOwn(p.documents,q.file_id)?p.documents[q.file_id]:undefined;if(!d)bad('unknown file_id');
@@ -255,9 +295,9 @@ function create(ctx){
   }
   if(method==='editMessageCaption'){
    const m=p.messages.find(m=>m.chat.id===number(q.chat_id)&&m.message_id===number(q.message_id));
-   if(!m||!m.from.is_bot||!m.document&&!m.photo)bad('caption cannot be edited');
-   const caption=q.caption??'';if(typeof caption!=='string'||Array.from(caption).length>1024||caption===m.caption)bad('invalid caption');
-   const n=clone(m);n.caption=caption;n.edit_date=Math.floor(Date.now()/1000);p.messages[p.messages.indexOf(m)]=n;return n;
+   if(!m||!m.from.is_bot||!m.document&&!m.photo&&!m.video&&!m.audio&&!m.voice&&!m.animation)bad('caption cannot be edited');
+   const caption=formatted(q,'caption');if(caption.text===(m.caption??'')&&JSON.stringify(m.caption_entities??[])===JSON.stringify(caption.entities))bad('invalid caption');
+   const n=clone(m);applyFormatted(n,caption,'caption');n.edit_date=Math.floor(Date.now()/1000);p.messages[p.messages.indexOf(m)]=n;return n;
   }
   fail(404,'Not Found: method not implemented');
  }
@@ -266,6 +306,6 @@ function create(ctx){
   if(route==='media-groups')return mediaGroup(p,q,true);
   fail(404,'Unknown control method');
  }
- return {bot:botCall,control,socialBot:social.bot,isRunning:()=>activeScenarios.size>0};
+ return {bot:botCall,control,socialBot:social.bot,socialGroup:social.groupMessage,linkedGroups:social.linked,shareBusinessOwner:social.shareBusinessOwner,reconcileSharedOwners:social.reconcileSharedOwners,isRunning:()=>activeScenarios.size>0};
 }
 module.exports={create};

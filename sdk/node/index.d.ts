@@ -4,6 +4,7 @@ export interface SandboxConfig {
  readonly bot_token: string;
  readonly control_key: string;
 }
+export interface MessageEntity { type: string; offset: number; length: number; url?: string; user?: User; language?: string; custom_emoji_id?: string; }
 export interface Message {
  message_id: number;
  from?: User;
@@ -15,10 +16,19 @@ export interface Message {
  chat: Chat;
  date: number;
  text?: string;
+ entities?: MessageEntity[];
  caption?: string;
+ caption_entities?: MessageEntity[];
  media_group_id?: string;
  document?: Document;
  photo?: PhotoSize[];
+ video?: Video;
+ audio?: Audio;
+ voice?: Voice;
+ animation?: Video;
+ video_note?: VideoNote;
+ sticker?: Sticker;
+ poll?: Poll;
  edit_date?: number;
  business_connection_id?: string;
  sender_business_bot?: User;
@@ -32,8 +42,15 @@ export interface GroupMembership { status: 'creator' | 'administrator' | 'member
 export interface VirtualGroup { chat: Chat & {type: 'group' | 'supergroup' | 'channel'; title: string}; owner_id: number; members: Record<string, GroupMembership>; messages_disabled?: boolean; description?: string; }
 export interface Document { file_id: string; file_unique_id: string; file_name: string; mime_type: string; file_size: number; }
 export interface PhotoSize { file_id: string; file_unique_id: string; width: number; height: number; file_size: number; }
-export interface MediaUpload { type: 'photo' | 'document'; bytes: Uint8Array; filename: string; caption?: string; }
-export interface MediaReuse { type: 'photo' | 'document'; fileId: string; caption?: string; }
+export interface FileMedia { file_id: string; file_unique_id: string; file_size: number; }
+export interface Video extends FileMedia { width: number; height: number; duration: number; file_name?: string; mime_type?: string; }
+export interface Audio extends FileMedia { duration: number; file_name?: string; mime_type?: string; performer?: string; title?: string; }
+export interface Voice extends FileMedia { duration: number; mime_type?: string; }
+export interface VideoNote extends FileMedia { length: number; duration: number; }
+export interface Sticker extends FileMedia { type: 'regular'; width: number; height: number; is_animated: boolean; is_video: boolean; emoji?: string; }
+export interface Poll { id: string; question: string; options: {text: string; voter_count: number}[]; total_voter_count: number; is_closed: boolean; is_anonymous: boolean; type: 'regular' | 'quiz'; allows_multiple_answers: boolean; correct_option_id?: number; explanation?: string; }
+export interface MediaUpload { type: 'photo' | 'document' | 'video' | 'audio'; bytes: Uint8Array; filename: string; caption?: string; duration?: number; width?: number; height?: number; title?: string; performer?: string; }
+export interface MediaReuse { type: 'photo' | 'document' | 'video' | 'audio'; fileId: string; caption?: string; duration?: number; width?: number; height?: number; title?: string; performer?: string; }
 export interface SandboxFile { file_id: string; file_unique_id: string; file_size: number; file_path: string; }
 export interface ReplyKeyboardState { keyboard: string[][]; one_time_keyboard: boolean; resize_keyboard: boolean; hidden: boolean; }
 export interface UserProfile { first_name: string; username?: string; language_code?: string; is_premium?: boolean; }

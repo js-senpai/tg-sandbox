@@ -1,5 +1,9 @@
 # TG Sandbox — canonical handoff
 
+## Telegram behavior corrections — 2026-12-20
+
+Local work on `codex/remove-go-site-mentions` from `e538730`: both engines now generate HTTP(S) URL entities in text messages, inherit Business owner activation across linked bot memberships and normalize case-insensitive Bot API method names. See the [execution plan](plans/2026-12-20-telegram-behavior.md) for current verification and remaining coverage gaps. No package publication or deployment performed.
+
 ## Published SDKs
 
 Both 0.2.1 packages are public. [Release verification](https://github.com/js-senpai/tg-sandbox/actions/runs/50429491145) passed descriptions and clean installs. The site should link to the published versions.

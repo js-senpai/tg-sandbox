@@ -96,6 +96,29 @@ class MediaContract(unittest.TestCase):
         updates = self.json(self.bot + "getUpdates", {})
         self.assertEqual([u["message"]["media_group_id"] for u in updates], [album[0]["media_group_id"]] * 2)
 
+    def test_media_caption_formatting(self):
+        msg = self.upload(self.bot + "sendDocument", {
+            "chat_id": 100001, "caption": "😀 <b>Report</b>", "parse_mode": "HTML"},
+            {"document": ("report.txt", b"synthetic report")})
+        self.assertEqual(msg["caption"], "😀 Report")
+        self.assertEqual(msg["caption_entities"], [{"type": "bold", "offset": 3, "length": 6}])
+        data = {"chat_id": 100001, "message_id": msg["message_id"], "caption": "😀 updated",
+                "caption_entities": [{"type": "italic", "offset": 3, "length": 7}]}
+        updated = self.json(self.bot + "editMessageCaption", data)
+        self.assertEqual(updated["caption"], data["caption"])
+        self.assertEqual(updated["caption_entities"], data["caption_entities"])
+        cleared = self.json(self.bot + "editMessageCaption", {
+            "chat_id": 100001, "message_id": msg["message_id"], "caption": "plain"})
+        self.assertEqual(cleared["caption"], "plain")
+        self.assertNotIn("caption_entities", cleared)
+
+    def test_case_insensitive_multipart_method(self):
+        fields = {"chat_id": 100001, "method": "SENDDOCUMENT"}
+        files = {"document": ("sample.txt", b"synthetic")}
+        message = self.upload(self.bot + "sEnDdOcUmEnT", fields, files)
+        self.assertEqual(message["document"]["file_name"], "sample.txt")
+        self.upload(self.bot + "sEnDdOcUmEnT", dict(fields, method="SENDPHOTO"), files, status=400)
+
 
 if __name__ == "__main__":
     unittest.main()

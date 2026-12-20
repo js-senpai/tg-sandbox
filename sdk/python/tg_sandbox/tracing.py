@@ -3,16 +3,24 @@ import json
 import time
 
 METHODS = frozenset("""
-getMe getUpdates getWebhookInfo setWebhook deleteWebhook sendMessage editMessageText
+getMe getUpdates sendPoll stopPoll setMessageReaction answerInlineQuery getWebhookInfo setWebhook deleteWebhook sendMessage editMessageText
 editMessageReplyMarkup deleteMessage deleteMessages answerCallbackQuery sendDocument
-sendPhoto sendMediaGroup editMessageCaption getFile getChat getChatMember
+sendPhoto sendVideo sendAudio sendVoice sendAnimation sendVideoNote sendSticker sendMediaGroup editMessageCaption getFile getChat getChatMember
 getChatMemberCount getChatAdministrators banChatMember unbanChatMember restrictChatMember
 promoteChatMember setChatPermissions setChatTitle setChatDescription leaveChat
 getBusinessConnection readBusinessMessage deleteBusinessMessages setMyName getMyName
 setMyDescription getMyDescription setMyShortDescription getMyShortDescription
 setMyCommands getMyCommands deleteMyCommands createInvoiceLink sendInvoice
 answerPreCheckoutQuery getMyStarBalance refundStarPayment getStarTransactions editUserStarSubscription
+sendChatAction sendLocation sendContact sendVenue forwardMessage copyMessage forwardMessages copyMessages
 """.split())
+
+
+_CANONICAL_METHODS = {name.lower(): name for name in METHODS}
+
+
+def canonical_method(name):
+    return _CANONICAL_METHODS.get(name.lower(), name)
 
 
 def record(engine, method, verb, headers, started, status, fault, result):

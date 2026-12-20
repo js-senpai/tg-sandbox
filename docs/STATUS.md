@@ -1,5 +1,11 @@
 # Current project state
 
+## Telegram behavior corrections — 2026-12-20
+
+The Node.js and Python engines now recognize plain HTTP(S) URLs in incoming and outgoing text messages, preserve UTF-16 entity offsets, and recompute entities on edits. Shared users attached to child bots inherit the existing Business owner setting; older missing projections are repaired on database open and snapshot restore. Bot eligibility, individual connection consent and unrelated account isolation are enforced. Bot API method names are case-insensitive across HTTP requests, including multipart uploads.
+
+See [verification and compatibility gaps](plans/2026-12-20-telegram-behavior.md) for local test results, documented limits and the independent contract review. Hosted CI, live Telegram comparison and publication remain pending.
+
 ## Published SDKs
 
 Node.js and Python 0.2.1 are published. [Release verification](https://github.com/js-senpai/tg-sandbox/actions/runs/50429491145) passed registry README checks and clean installations for both packages.

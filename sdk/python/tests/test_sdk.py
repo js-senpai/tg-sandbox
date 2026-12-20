@@ -3,6 +3,8 @@ import unittest
 import tempfile
 import json
 import threading
+import sqlite3
+from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from unittest.mock import patch
@@ -221,6 +223,150 @@ class SandboxTests(unittest.TestCase):
                 root.send_message("root", user_id=alice)
                 self.assertEqual([m["text"] for m in root.messages(alice)], ["root"])
                 self.assertEqual([m["text"] for m in child.messages(alice)], ["child"])
+
+    def test_bot_api_formatting_and_business_edit(self):
+        with Sandbox.start() as root:
+            message = root.bot_api("sendMessage", chat_id=100001, text="<b>Hello</b> 😀 <a href='https://example.org'>link</a>", parse_mode="HTML")
+            self.assertEqual(message["text"], "Hello 😀 link")
+            self.assertEqual(message["entities"], [
+                {"type": "bold", "offset": 0, "length": 5},
+                {"type": "text_link", "offset": 9, "length": 4, "url": "https://example.org"},
+            ])
+            edited = root.bot_api("editMessageText", chat_id=100001, message_id=message["message_id"], text="*bold*", parse_mode="MarkdownV2")
+            self.assertEqual(edited["entities"], [{"type": "bold", "offset": 0, "length": 4}])
+            explicit = root.bot_api("sendMessage", chat_id=100001, text="😀word", entities=[{"type": "italic", "offset": 2, "length": 4}])
+            self.assertEqual(explicit["entities"], [{"type": "italic", "offset": 2, "length": 4}])
+            with self.assertRaisesRegex(RuntimeError, "HTTP 400"):
+                root.bot_api("sendMessage", chat_id=100001, text="😀word", entities=[{"type": "italic", "offset": 1, "length": 4}])
+            peer = root.create_user("Customer")["user"]["id"]
+            root.set_business_eligibility(True)
+            root.set_business_account(100001, True)
+            conn = root.set_business_connection(100001, True, {"can_reply": True})
+            cid = conn["id"]
+            root.select_business_chat(cid, peer, True)
+            root.inject_business_message(cid, peer, "Question")
+            reply = root.bot_api("sendMessage", business_connection_id=cid, chat_id=peer, text="*Answer*", parse_mode="MarkdownV2")
+            changed = root.bot_api("editMessageText", business_connection_id=cid, chat_id=peer, message_id=reply["message_id"], text="<i>Changed</i>", parse_mode="HTML")
+            self.assertEqual(changed["text"], "Changed")
+            self.assertEqual(changed["entities"], [{"type": "italic", "offset": 0, "length": 7}])
+            root.advance_business_clock(86400)
+            with self.assertRaisesRegex(RuntimeError, "HTTP 403"):
+                root.bot_api("editMessageText", business_connection_id=cid, chat_id=peer, message_id=reply["message_id"], text="Expired")
+
+
+    def test_bot_api_caption_formatting(self):
+        with Sandbox.start() as root:
+            uploaded = root.send_document(100001, b"file", "test.txt")
+            file_id = uploaded["document"]["file_id"]
+            message = root.bot_api("sendDocument", chat_id=100001, document=file_id, caption="<b>Caption</b>", parse_mode="HTML")
+            self.assertEqual(message["caption"], "Caption")
+            self.assertEqual(message["caption_entities"], [{"type": "bold", "offset": 0, "length": 7}])
+            edited = root.bot_api("editMessageCaption", chat_id=100001, message_id=message["message_id"], caption="Caption", caption_entities=[{"type": "italic", "offset": 0, "length": 7}])
+            self.assertEqual(edited["caption_entities"], [{"type": "italic", "offset": 0, "length": 7}])
+            album = root.bot_api("sendMediaGroup", chat_id=100001, media=[
+                {"type": "document", "media": file_id, "caption": "*One*", "parse_mode": "MarkdownV2"},
+                {"type": "document", "media": file_id, "caption": "Two", "caption_entities": [{"type": "underline", "offset": 0, "length": 3}]},
+            ])
+            self.assertEqual(album[0]["caption_entities"], [{"type": "bold", "offset": 0, "length": 3}])
+            self.assertEqual(album[1]["caption_entities"], [{"type": "underline", "offset": 0, "length": 3}])
+
+    def test_bot_api_typed_media_upload_reuse_and_download(self):
+        from tg_sandbox import _multipart
+        cases = [
+            ("sendVideo", "video", b"\x00\x00\x00\x14ftypisom", "video.mp4"),
+            ("sendAudio", "audio", b"ID3sample", "audio.mp3"),
+            ("sendVoice", "voice", b"OggSsample", "voice.ogg"),
+            ("sendAnimation", "animation", b"GIF89asample", "animation.gif"),
+            ("sendVideoNote", "video_note", b"\x00\x00\x00\x14ftypisom", "note.mp4"),
+            ("sendSticker", "sticker", b"RIFF\x00\x00\x00\x00WEBPsample", "sticker.webp"),
+        ]
+        with Sandbox.start() as root:
+            for method, kind, data, name in cases:
+                with self.subTest(method=method):
+                    body, content_type = _multipart(kind, data, name, {"chat_id": 100001})
+                    message = root._request_once("/bot" + root.token + "/" + method, body, content_type=content_type)
+                    file_id = message[kind]["file_id"]
+                    self.assertEqual(root.download_file(file_id), data)
+                    self.assertEqual(root.bot_api(method, chat_id=100001, **{kind: file_id})[kind], message[kind])
+                    with self.assertRaisesRegex(RuntimeError, "HTTP 400"):
+                        root.bot_api("sendDocument", chat_id=100001, document=file_id)
+                    with self.assertRaisesRegex(RuntimeError, "HTTP 400"):
+                        root.bot_api(method, chat_id=100001, **{kind: "https://example.org/media"})
+                    invalid, invalid_type = _multipart(kind, b"bad bytes", name, {"chat_id": 100001})
+                    with self.assertRaisesRegex(RuntimeError, "HTTP 400"):
+                        root._request_once("/bot" + root.token + "/" + method, invalid, content_type=invalid_type)
+
+    def test_bot_api_video_audio_albums(self):
+        from tg_sandbox import _multipart
+        with Sandbox.start() as root:
+            def upload(method, kind, data, name):
+                raw, content_type = _multipart(kind, data, name, {"chat_id": 100001})
+                return root._request_once("/bot" + root.token + "/" + method, raw, content_type=content_type)[kind]["file_id"]
+            video = upload("sendVideo", "video", b"\x00\x00\x00\x14ftypisom", "clip.mp4")
+            audio = upload("sendAudio", "audio", b"ID3sample", "audio.mp3")
+            for kind, file_id in (("video", video), ("audio", audio)):
+                album = root.bot_api("sendMediaGroup", chat_id=100001, media=[
+                    {"type": kind, "media": file_id}, {"type": kind, "media": file_id},
+                ])
+                self.assertEqual(album[0][kind]["file_id"], file_id)
+                self.assertEqual(album[0]["media_group_id"], album[1]["media_group_id"])
+            with self.assertRaisesRegex(RuntimeError, "HTTP 400"):
+                root.bot_api("sendMediaGroup", chat_id=100001, media=[
+                    {"type": "video", "media": video}, {"type": "audio", "media": audio},
+                ])
+
+    def test_bot_api_methods_are_case_insensitive(self):
+        with Sandbox.start() as root:
+            self.assertEqual(root.bot_api("GETME"), root.bot_api("getMe"))
+            msg = root.bot_api("sendmessage", chat_id=100001, text="hello")
+            self.assertEqual(msg["text"], "hello")
+            self.assertEqual(root.bot_api("getupdates", timeout=0), [])
+
+    def test_business_owner_enabled_before_attachment(self):
+        with tempfile.TemporaryDirectory() as temp:
+            db = Path(temp) / "state.sqlite"
+            with Sandbox.start(database_path=db, timeout=60) as root:
+                owner = root.create_user("Owner")["user"]["id"]
+                root.set_business_account(owner, True)
+                with root.create_bot("Business", "late_business_bot") as child:
+                    child_id = child.bot_id
+                    child.attach_user(owner, root.bot_id)
+                    with self.assertRaisesRegex(RuntimeError, "HTTP 403"):
+                        child.set_business_connection(owner, True)
+                    child.set_business_eligibility(True)
+                    conn = child.set_business_connection(owner, True)
+                    self.assertTrue(conn["is_enabled"])
+                    self.assertEqual(root.business_connections(), [])
+                    root.set_business_account(owner, False)
+                    self.assertFalse(child.business_connections()[0]["is_enabled"])
+                    child.set_business_account(owner, True)
+                    self.assertIn(owner, root.business_accounts())
+                    self.assertTrue(child.set_business_connection(owner, True)["is_enabled"])
+            # Emulate persisted data written by an older engine that dropped the projection.
+            with closing(sqlite3.connect(db)) as conn, conn:
+                payload = json.loads(conn.execute("SELECT payload FROM sandbox_state WHERE id=1").fetchone()[0])
+                del payload["partitions"][str(child_id)]["business"]["owners"][str(owner)]
+                conn.execute("UPDATE sandbox_state SET payload=? WHERE id=1", (json.dumps(payload),))
+            with Sandbox.start(database_path=db, timeout=60) as root:
+                with root.for_bot(child_id) as child:
+                    self.assertIn(owner, child.business_accounts())
+                    self.assertIn(owner, root.business_accounts())
+                    self.assertTrue(child.business_connections()[0]["is_enabled"])
+                    root.set_business_account(owner, False)
+                    self.assertFalse(child.business_connections()[0]["is_enabled"])
+
+    def test_group_url_entities(self):
+        with Sandbox.start() as root:
+            owner = root.create_user("Owner")["user"]["id"]
+            group = root.create_group("Group", "supergroup", owner)
+            chat = group["chat"]["id"]
+            message = root.inject_group_message(chat, owner, "😀 https://example.com/path.")
+            self.assertEqual(message["entities"], [{"type": "url", "offset": 3, "length": 24}])
+            edited = root.edit_group_message(chat, owner, message["message_id"], "/start https://example.org")
+            self.assertEqual(edited["entities"], [
+                {"type": "bot_command", "offset": 0, "length": 6},
+                {"type": "url", "offset": 7, "length": 19},
+            ])
 
     def test_business_sdk_lifecycle(self):
         with Sandbox.start() as root:

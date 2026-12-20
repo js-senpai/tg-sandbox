@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Telegram behavior corrections
+
+- Generate plain HTTP(S) URL entities with UTF-16 coordinates in private, group, channel and Business text messages; refresh entities on edits.
+- Preserve account-wide Business owner mode when attaching linked users to child bots and recover missing projections in existing databases and snapshots.
+- Accept case-insensitive Bot API method names, including multipart media calls, while retaining method validation and per-bot authorization.
+
 ## Unreleased — published SDK documentation
 
 - Update installation guides and release status for npm and PyPI 0.2.1.

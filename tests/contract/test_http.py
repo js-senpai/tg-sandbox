@@ -73,6 +73,19 @@ class HttpContract(unittest.TestCase):
         self.assertEqual(self.request("/sandbox/v1/messages", key="wrong")[0], 401)
         self.assertEqual(self.request("/botwrong/getMe")[0], 401)
 
+    def test_bot_api_method_names_are_case_insensitive(self):
+        status, body = self.bot("GETME")
+        self.assertEqual(status, 200)
+        self.assertEqual(body, self.bot("getMe")[1])
+        status, body = self.bot("sEnDmEsSaGe", {"chat_id": 100001, "text": "Mixed case"})
+        self.assertEqual(status, 200)
+        self.assertEqual(body["result"]["text"], "Mixed case")
+        self.assertEqual(self.bot("gEtUpDaTeS", {"timeout": 0})[0], 200)
+        canonical = self.bot("unknownMethod", {})
+        mixed = self.bot("UnKnOwNmEtHoD", {})
+        self.assertEqual(canonical[0], 404)
+        self.assertEqual(mixed, canonical)
+
     def test_message_roundtrip_and_offset(self):
         status, body = self.control("messages", {"text": "Привет 👋"})
         self.assertEqual(status, 200)

@@ -92,6 +92,117 @@ class AdvancedContract(unittest.TestCase):
         self.assertEqual(len(self.ctl("business/messages?business_connection_id=" + cid)), 2)
         self.assertEqual(self.ctl("messages"), [])
 
+    def test_group_message_url_entities(self):
+        gid = self.ctl("groups", {"title": "Links", "type": "supergroup", "owner_id": 100001})["chat"]["id"]
+        self.ctl("groups/privacy", {"enabled": False})
+        text = "/start 😀 https://example.org/a and https://example.net"
+        expected = [
+            {"type": "bot_command", "offset": 0, "length": 6},
+            {"type": "url", "offset": 10, "length": 21},
+            {"type": "url", "offset": 36, "length": 19},
+        ]
+        msg = self.ctl(f"groups/{gid}/messages", {"user_id": 100001, "text": text})
+        self.assertEqual(msg.get("entities"), expected)
+        updates = self.bot("getUpdates", {"timeout": 0})
+        matching = [u["message"] for u in updates if u.get("message", {}).get("text") == text]
+        self.assertEqual(len(matching), 1)
+        self.assertEqual(matching[0].get("entities"), expected)
+        history = self.ctl("messages?chat_id=" + str(gid))
+        self.assertEqual(history[-1].get("entities"), expected)
+
+    def test_url_entity_lifecycle_across_chat_types(self):
+        text = "🚀 (https://example.org/a(1)), https://example.net/😀! https://"
+        urls = ("https://example.org/a(1)", "https://example.net/😀")
+        expected = [
+            {"type": "url", "offset": len(text[:text.index(url)].encode("utf-16-le")) // 2,
+             "length": len(url.encode("utf-16-le")) // 2}
+            for url in urls
+        ]
+
+        incoming = self.ctl("messages", {"text": text})
+        self.assertEqual(incoming.get("entities"), expected)
+        outgoing = self.bot("sendMessage", {"chat_id": 100001, "text": text})
+        self.assertEqual(outgoing.get("entities"), expected)
+        edited = self.bot("editMessageText", {
+            "chat_id": 100001, "message_id": outgoing["message_id"], "text": "No URL"})
+        self.assertNotIn("entities", edited)
+
+        for kind in ("supergroup", "channel"):
+            gid = self.ctl("groups", {"title": kind, "type": kind, "owner_id": 100001})["chat"]["id"]
+            if kind == "channel":
+                self.ctl(f"groups/{gid}/members", {
+                    "user_id": 123456, "status": "administrator",
+                    "rights": {"can_post_messages": True, "can_edit_messages": True}})
+            incoming = self.ctl(f"groups/{gid}/messages", {"user_id": 100001, "text": "No URL"})
+            updated = self.ctl(f"groups/{gid}/edit", {
+                "user_id": 100001, "message_id": incoming["message_id"], "text": text})
+            self.assertEqual(updated.get("entities"), expected)
+            outgoing = self.bot("sendMessage", {"chat_id": gid, "text": text})
+            self.assertEqual(outgoing.get("entities"), expected)
+            edited = self.bot("editMessageText", {
+                "chat_id": gid, "message_id": outgoing["message_id"], "text": "No URL"})
+            self.assertNotIn("entities", edited)
+
+        owner, peer = self.user("Owner"), self.user("Customer")
+        self.ctl("business/eligibility", {"enabled": True})
+        self.ctl("business/accounts", {"user_id": owner, "enabled": True})
+        cid = self.ctl("business/connections", {
+            "user_id": owner, "is_enabled": True, "rights": {"can_reply": True}})["id"]
+        data = {"business_connection_id": cid, "chat_id": peer}
+        self.ctl("business/chats", {**data, "enabled": True})
+        incoming = self.ctl("business/messages", {**data, "text": text})
+        self.assertEqual(incoming.get("entities"), expected)
+        outgoing = self.bot("sendMessage", {**data, "text": text})
+        self.assertEqual(outgoing.get("entities"), expected)
+        edited = self.ctl("business/edit", {
+            **data, "message_id": incoming["message_id"], "text": "No URL"})
+        self.assertNotIn("entities", edited)
+
+    def test_child_business_after_enabling_owner_before_attach(self):
+        owner = self.user("Owner")
+        self.ctl("business/accounts", {"user_id": owner, "enabled": True})
+        bot = self.ctl("bots", {"first_name": "Child", "username": "child_contract_bot"})
+        child_id = bot["bot"]["id"]
+        scope = f"bots/{child_id}/"
+        self.ctl(scope + f"users/{owner}/attach", {"source_bot_id": 123456})
+        data = {"user_id": owner, "is_enabled": True, "rights": {"can_reply": True}}
+        self.ctl(scope + "business/connections", data, 403)
+        self.ctl(scope + "business/eligibility", {"enabled": True})
+        conn = self.ctl(scope + "business/connections", data)
+        self.assertTrue(conn["is_enabled"])
+        self.assertEqual(conn["user"]["id"], owner)
+        self.assertEqual(self.ctl("business/connections"), [])
+        self.assertEqual(self.call("/bot" + bot["bot_token"] + "/getBusinessConnection",
+                                   {"business_connection_id": conn["id"]}), conn)
+        self.ctl("business/accounts", {"user_id": owner, "enabled": False})
+        self.assertFalse(self.ctl(scope + "business/connections")[0]["is_enabled"])
+
+    def test_business_owner_status_propagates_only_to_shared_identity(self):
+        owner = self.user("Owner")
+        linked = self.ctl("bots", {"first_name": "Linked", "username": "linked_contract_bot"})
+        separate = self.ctl("bots", {"first_name": "Separate", "username": "separate_contract_bot"})
+        linked_scope = f"bots/{linked['bot']['id']}/"
+        separate_scope = f"bots/{separate['bot']['id']}/"
+        self.ctl(linked_scope + f"users/{owner}/attach", {"source_bot_id": 123456})
+        for scope in ("", linked_scope, separate_scope):
+            self.ctl(scope + "business/eligibility", {"enabled": True})
+        data = {"user_id": owner, "is_enabled": True, "rights": {"can_reply": True}}
+        self.ctl(linked_scope + "business/connections", data, 403)
+        self.ctl("business/accounts", {"user_id": owner, "enabled": True})
+        for scope in ("", linked_scope):
+            self.assertIn(owner, self.ctl(scope + "business/accounts"))
+            self.assertTrue(self.ctl(scope + "business/connections", data)["is_enabled"])
+        self.assertNotIn(owner, self.ctl(separate_scope + "business/accounts"))
+        self.ctl(separate_scope + "business/connections", data, 400)
+        self.ctl(linked_scope + "business/accounts", {"user_id": owner, "enabled": False})
+        for scope in ("", linked_scope):
+            self.assertNotIn(owner, self.ctl(scope + "business/accounts"))
+            self.assertFalse(self.ctl(scope + "business/connections")[0]["is_enabled"])
+        # Fixture users have equal IDs but are local to each bot until explicitly linked.
+        self.ctl("business/accounts", {"user_id": 100001, "enabled": True})
+        self.ctl(separate_scope + "business/connections",
+                 {"user_id": 100001, "is_enabled": True}, 403)
+
     def test_stars_checkout_and_replay(self):
         uid = self.user("Buyer")
         self.ctl("messages", {"user_id": uid, "text": "/start"})
